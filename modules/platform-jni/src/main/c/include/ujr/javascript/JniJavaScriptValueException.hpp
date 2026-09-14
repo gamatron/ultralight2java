@@ -15,6 +15,8 @@ namespace ujr {
         static void throw_if_valid(JSContextRef context, JSValueRef exception /* owned! */);
 
         explicit JniJavaScriptValueException(JSGlobalContextRef context, JSValueRef value);
+        JniJavaScriptValueException(const JniJavaScriptValueException &other);
+        JniJavaScriptValueException &operator=(const JniJavaScriptValueException &) = delete;
         ~JniJavaScriptValueException() override;
 
         [[nodiscard]] JniGlobalRef<jthrowable> translate_to_java() const override;

@@ -1,101 +1,47 @@
-################################
-# Set up 3rdparty dependencies #
-################################
-
-# Set the architecture information for ultralight
-if (CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(ULTRALIGHT_ARCH "x64")
-elseif (CMAKE_SIZEOF_VOID_P EQUAL 4)
-    set(ULTRALIGHT_ARCH "x86")
-else ()
-    message(FATAL_ERROR "Unsupported pointer size ${CMAKE_SIZEOF_VOID_P}")
-endif ()
-
-# Set the OS information for ultralight
-if (WIN32)
-    set(ULTRALIGHT_OS_NAME "win")
-    set(ULTRALIGHT_LINK_DIRECTORY "lib")
-elseif (APPLE)
-    set(ULTRALIGHT_OS_NAME "mac")
-    set(ULTRALIGHT_LINK_DIRECTORY "bin")
-elseif (UNIX)
-    set(ULTRALIGHT_OS_NAME "linux")
-    set(ULTRALIGHT_LINK_DIRECTORY "bin")
-else ()
-    message(FATAL_ERROR "Unsupported operating system")
-endif ()
-
-# Ultralight
-set(ULTRALIGHT_DIR "${CMAKE_CURRENT_BINARY_DIR}/ultralight-${ULTRALIGHT_OS_NAME}-${ULTRALIGHT_ARCH}")
-set(ULTRALIGHT_ARCHIVE "${ULTRALIGHT_DIR}/ultralight.7z")
-# c909371f1047810ad7598745025b646d42635645
-#
-# https://github.com/ultralight-ux/Ultralight/commit/c909371f1047810ad7598745025b646d42635645
-set(ULTRALIGHT_VERSION "c909371")
-
-# Check the version of ultralight
-set(ULTRALIGHT_VERSION_FILE "${ULTRALIGHT_DIR}/.version")
-if (EXISTS "${ULTRALIGHT_VERSION_FILE}")
-    # The version file exists, read it
-    file(READ "${ULTRALIGHT_VERSION_FILE}" ULTRALIGHT_INSTALLED_VERSION)
-endif ()
-
-# Check if the installed version matches the target version
-if (NOT "${ULTRALIGHT_VERSION}" STREQUAL "${ULTRALIGHT_INSTALLED_VERSION}")
-    # Versions do not match, erase the installed version
-    file(REMOVE_RECURSE "${ULTRALIGHT_DIR}")
-endif ()
-
-# Check if the ultralight directory exists
-if (NOT EXISTS "${ULTRALIGHT_DIR}")
-    # It does not, download ultralight and extract it
-    file(DOWNLOAD
-            "https://ultralight-sdk.sfo2.cdn.digitaloceanspaces.com/ultralight-sdk-${ULTRALIGHT_VERSION}-${ULTRALIGHT_OS_NAME}-${ULTRALIGHT_ARCH}.7z"
-            "${ULTRALIGHT_ARCHIVE}"
-            SHOW_PROGRESS
-            STATUS ULTRALIGHT_DOWNLOAD_STATUS
-            LOG ULTRALIGHT_DOWNLOAD_LOG
-            )
-
-    # Extract the status from the download return value
-    list(GET ULTRALIGHT_DOWNLOAD_STATUS 0 ULTRALIGHT_DOWNLOAD_ERROR_CODE)
-    list(GET ULTRALIGHT_DOWNLOAD_STATUS 1 ULTRALIGHT_DOWNLOAD_ERROR_MESSAGE)
-
-    # Check the download status
-    if(NOT ULTRALIGHT_DOWNLOAD_ERROR_CODE EQUAL 0)
-        # Download failed
-        message(SEND_ERROR "Failed to download Ultralight: ${ULTRALIGHT_DOWNLOAD_ERROR_MESSAGE}\n\n${ULTRALIGHT_DOWNLOAD_LOG}")
+# Use one complete, local SDK; never mix downloaded headers and DLLs.
+if(NOT DEFINED UJR_SDK_DIR)
+    message(FATAL_ERROR "Set UJR_SDK_DIR to the Ultralight 1.4.1 SDK directory")
+endif()
+get_filename_component(ULTRALIGHT_DIR "${UJR_SDK_DIR}" ABSOLUTE)
+if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "This SDK distribution supports Windows x64 only")
+endif()
+foreach(required VERSION.txt include/Ultralight/Ultralight.h include/Ultralight/ConsoleMessage.h resources/icudt67l.dat resources/cacert.pem)
+    if(NOT EXISTS "${ULTRALIGHT_DIR}/${required}")
+        message(FATAL_ERROR "Incomplete Ultralight SDK: missing ${required} in ${ULTRALIGHT_DIR}")
     endif()
-
-    # Extract it
-    execute_process(
-            COMMAND "${CMAKE_COMMAND}" -E tar xvf "${ULTRALIGHT_ARCHIVE}"
-            WORKING_DIRECTORY "${ULTRALIGHT_DIR}"
-            RESULT_VARIABLE EXTRACT_ERROR
-    )
-
-    if(EXTRACT_ERROR)
-        message(FATAL_ERROR "Failed to extract the ultralight zip archive")
-    endif()
-
-    # Delete the archive file
-    file(REMOVE "${ULTRALIGHT_ARCHIVE}")
-
-    # Write the version file
-    file(WRITE "${ULTRALIGHT_VERSION_FILE}" "${ULTRALIGHT_VERSION}")
-endif ()
-
-# Add the ultralight target
+endforeach()
+file(READ "${ULTRALIGHT_DIR}/VERSION.txt" ULTRALIGHT_VERSION)
+string(STRIP "${ULTRALIGHT_VERSION}" ULTRALIGHT_VERSION)
+if(NOT ULTRALIGHT_VERSION MATCHES "^1\\.4\\.1(-|$)")
+    message(FATAL_ERROR "Expected Ultralight 1.4.1, found ${ULTRALIGHT_VERSION}")
+endif()
+message(STATUS "Ultralight SDK: ${ULTRALIGHT_VERSION} (${ULTRALIGHT_DIR})")
 add_library(ultralight INTERFACE)
 target_include_directories(ultralight INTERFACE "${ULTRALIGHT_DIR}/include")
-target_link_directories(ultralight INTERFACE "${ULTRALIGHT_DIR}/${ULTRALIGHT_LINK_DIRECTORY}")
-target_link_libraries(ultralight INTERFACE AppCore Ultralight UltralightCore WebCore)
-
-# Installation
-file(GLOB ULTRALIGHT_SHARED_LIBRARIES_INSTALL "${ULTRALIGHT_DIR}/bin/*")
-install(FILES ${ULTRALIGHT_SHARED_LIBRARIES_INSTALL} TYPE LIB)
-file(GLOB ULTRALIGHT_RESOURCES_INSTALL "${ULTRALIGHT_DIR}/resources/*")
-install(FILES ${ULTRALIGHT_RESOURCES_INSTALL} TYPE DATA)
-
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/ultralight.ident" "${ULTRALIGHT_OS_NAME}-${ULTRALIGHT_ARCH}")
-
+foreach(lib AppCore Ultralight UltralightCore WebCore)
+    foreach(ext bin/${lib}.dll lib/${lib}.lib)
+        if(NOT EXISTS "${ULTRALIGHT_DIR}/${ext}")
+            message(FATAL_ERROR "Incomplete Ultralight SDK: missing ${ext}")
+        endif()
+    endforeach()
+    # Verify the actual PE machine, not just the directory name or host bitness.
+    file(READ "${ULTRALIGHT_DIR}/bin/${lib}.dll" pe_offset OFFSET 60 LIMIT 4 HEX)
+    string(SUBSTRING "${pe_offset}" 0 2 b0)
+    string(SUBSTRING "${pe_offset}" 2 2 b1)
+    string(SUBSTRING "${pe_offset}" 4 2 b2)
+    string(SUBSTRING "${pe_offset}" 6 2 b3)
+    math(EXPR machine_offset "0x${b3}${b2}${b1}${b0} + 4")
+    file(READ "${ULTRALIGHT_DIR}/bin/${lib}.dll" machine OFFSET ${machine_offset} LIMIT 2 HEX)
+    if(NOT machine STREQUAL "6486")
+        message(FATAL_ERROR "${lib}.dll is not an x64 PE binary")
+    endif()
+    add_library(ultralight_${lib} SHARED IMPORTED)
+    set_target_properties(ultralight_${lib} PROPERTIES
+        IMPORTED_IMPLIB "${ULTRALIGHT_DIR}/lib/${lib}.lib"
+        IMPORTED_LOCATION "${ULTRALIGHT_DIR}/bin/${lib}.dll")
+    target_link_libraries(ultralight INTERFACE ultralight_${lib})
+    install(FILES "${ULTRALIGHT_DIR}/bin/${lib}.dll" DESTINATION lib)
+endforeach()
+install(DIRECTORY "${ULTRALIGHT_DIR}/resources/" DESTINATION share)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/ultralight.ident" "win-x64")

@@ -4,6 +4,19 @@
 
 ###### Complete rewrite of the original Java wrapper for the [Ultralight](https://ultralig.ht) web engine
 
+## Local Ultralight 1.4.1 port (Windows x64)
+
+This checkout builds against the SDK in `sdk/` and includes an offline Java / LWJGL **3.4.2** demo.
+Both CPU bitmap rendering and real GPU rendering through a Java/LWJGL OpenGL GPUDriver are implemented.
+
+```powershell
+./scripts/build.ps1
+./scripts/run-demo.ps1 --cpu
+./scripts/run-demo.ps1 --gpu
+```
+
+See [build, runtime and verification instructions](docs/DEMO.md). Build uses JDK 11; the demo is tested on JDK 25 because the old local JDK 11 bundles a C++ runtime incompatible with WebCore 1.4.1. The published snapshot instructions below describe the original upstream library, not this local port.
+
 # About
 
 This project is a Java wrapper for the [Ultralight](https://ultralig.ht) web engine which focuses on providing a 

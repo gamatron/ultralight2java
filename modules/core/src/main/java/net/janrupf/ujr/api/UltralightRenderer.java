@@ -112,6 +112,9 @@ public class UltralightRenderer {
         renderer.update();
     }
 
+    /** Advance display animations, smooth scrolling and requestAnimationFrame before render. */
+    public void refreshDisplay(long displayId) { renderer.refreshDisplay(displayId); }
+
     /**
      * Render all active views to their respective render-targets/surfaces.
      * <p>

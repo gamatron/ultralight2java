@@ -198,15 +198,14 @@ namespace ujr {
         native_access::JNIUlViewListener::ON_CHANGE_CURSOR.invoke(env, j_listener, j_view, j_cursor);
     }
 
-    void ViewListener::OnAddConsoleMessage(
-        ultralight::View *caller,
-        ultralight::MessageSource source,
-        ultralight::MessageLevel level,
-        const ultralight::String &message,
-        uint32_t line_number,
-        uint32_t column_number,
-        const ultralight::String &source_id
-    ) {
+    void ViewListener::OnAddConsoleMessage(ultralight::View *caller,
+                                           const ultralight::ConsoleMessage &entry) {
+        auto source = entry.source();
+        auto level = entry.level();
+        auto message = entry.message();
+        auto line_number = entry.line_number();
+        auto column_number = entry.column_number();
+        auto source_id = entry.source_id();
         using native_access::UlMessageLevel;
         using native_access::UlMessageSource;
 
@@ -248,6 +247,7 @@ namespace ujr {
             case ultralight::kMessageSource_ContentBlocker:
                 j_source = UlMessageSource::CONTENT_BLOCKER.get(env);
                 break;
+            default: // Sources introduced in 1.4 map to the legacy OTHER category.
             case ultralight::kMessageSource_Other:
                 j_source = UlMessageSource::OTHER.get(env);
                 break;

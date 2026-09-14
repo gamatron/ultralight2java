@@ -16,7 +16,7 @@ fun determineProjectVersion(): String {
         val revStdoutCollector = ByteArrayOutputStream()
         val revExecution = exec {
             executable = "git"
-            args = listOf("rev-parse", "--short=16", "HEAD")
+            args = listOf("-c", "safe.directory=${rootDir.invariantSeparatorsPath}", "rev-parse", "--short=16", "HEAD")
             isIgnoreExitValue = true
             standardOutput = revStdoutCollector
         }
@@ -25,7 +25,7 @@ fun determineProjectVersion(): String {
             val diffStdoutCollector = ByteArrayOutputStream()
             val diffExecution = exec {
                 executable = "git"
-                args = listOf("diff", "--stat")
+                args = listOf("-c", "safe.directory=${rootDir.invariantSeparatorsPath}", "diff", "--stat")
                 isIgnoreExitValue = true
                 standardOutput = diffStdoutCollector
             }

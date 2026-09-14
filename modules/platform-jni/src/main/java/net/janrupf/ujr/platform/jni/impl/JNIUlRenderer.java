@@ -57,6 +57,9 @@ public class JNIUlRenderer implements UlRenderer {
 
     private native void nativeRender();
 
+    @Override public void refreshDisplay(long displayId) { nativeRefreshDisplay(displayId); }
+    private native void nativeRefreshDisplay(long displayId);
+
     @Override
     public void renderOnly(UltralightView[] views) {
         nativeRenderOnly(views);

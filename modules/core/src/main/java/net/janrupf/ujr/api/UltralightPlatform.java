@@ -60,6 +60,12 @@ public class UltralightPlatform {
         platform.setConfig(config);
     }
 
+    /** @return the version reported by the loaded native Ultralight library */
+    public String version() { return platform.version(); }
+
+    /** Install an OpenGL-oriented GPU driver before creating the renderer. Null disables it. */
+    public void setGPUDriver(net.janrupf.ujr.api.gpu.UltralightGPUDriver driver) { platform.setGPUDriver(driver); }
+
     // TODO: get/set Font loader with Java objects
 
     /**

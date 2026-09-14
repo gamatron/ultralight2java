@@ -1,0 +1,47 @@
+# Build locally without changing user-wide Java, Gradle or Git configuration.
+param([Parameter(ValueFromRemainingArguments=$true)][string[]]$GradleArgs)
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path $PSScriptRoot -Parent
+$oldJava = $env:JAVA_HOME
+$oldGradle = $env:GRADLE_USER_HOME
+$oldCmake = $env:CMAKE
+try {
+    $buildHome = $env:UJR_BUILD_JAVA_HOME
+    if (-not $buildHome) {
+        $jdk = Get-ChildItem 'C:/Program Files/Eclipse Adoptium' -Directory -Filter 'jdk-11*' | Sort-Object Name -Descending | Select-Object -First 1
+        if ($jdk) { $buildHome = $jdk.FullName }
+    }
+    if (-not $buildHome -or -not (Test-Path (Join-Path $buildHome 'bin/javac.exe'))) { throw 'Set UJR_BUILD_JAVA_HOME to a JDK 11 installation.' }
+    $env:JAVA_HOME = $buildHome
+    $env:GRADLE_USER_HOME = Join-Path $projectRoot '.gradle-user-home'
+    $cmakeCandidates = @(
+        $env:CMAKE,
+        (Join-Path $projectRoot '.tools/python/cmake/data/bin/cmake.exe'),
+        'C:/Program Files/CMake/bin/cmake.exe'
+    )
+    $cmakeCommand = Get-Command cmake -ErrorAction SilentlyContinue
+    if ($cmakeCommand) { $cmakeCandidates += $cmakeCommand.Source }
+    $env:CMAKE = $cmakeCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    if (-not $env:CMAKE) { throw 'CMake >= 3.25 is required. Set CMAKE or install into .tools/python using pip.' }
+    $vswhere = 'C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe'
+    if (-not (Test-Path $vswhere)) { throw 'Visual Studio C++ Build Tools are required.' }
+    $visualStudio = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $visualStudio) { throw 'Install the Visual Studio x64 C++ toolchain and Windows SDK.' }
+    $runtimeHome = $env:UJR_RUNTIME_JAVA_HOME
+    if (-not $runtimeHome) {
+        $runtimeJdk = Get-ChildItem 'C:/Program Files/Eclipse Adoptium' -Directory -Filter 'jdk-25*' | Sort-Object Name -Descending | Select-Object -First 1
+        if ($runtimeJdk) { $runtimeHome = $runtimeJdk.FullName }
+    }
+    $runtimeArgs = @()
+    if ($runtimeHome) { $runtimeArgs = @("-Pujr.runtimeJavaHome=$runtimeHome") }
+    if (-not $GradleArgs) { $GradleArgs = @('build', ':examples:ultralight-java-reborn-example-glfw:installDist') }
+    Push-Location $projectRoot
+    try {
+        & ./gradlew.bat --no-daemon '-Pujr.nativeReleaseBuild=true' '-Pujr.version=0.1.0-ultralight1.4.1' @runtimeArgs @GradleArgs
+        if ($LASTEXITCODE -ne 0) { throw "Gradle failed with exit code $LASTEXITCODE" }
+    } finally { Pop-Location }
+} finally {
+    $env:JAVA_HOME = $oldJava
+    $env:GRADLE_USER_HOME = $oldGradle
+    $env:CMAKE = $oldCmake
+}

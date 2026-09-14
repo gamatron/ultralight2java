@@ -37,6 +37,7 @@ import java.util.stream.Stream;
 public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
     private final CommonPlatformOptions commonPlatformOptions;
     private final BundledResources bundledResources;
+    private Path nativeExtractionDirectory;
 
     UJRJniPlatformProvider(PlatformEnvironmentOptionContainer options) {
         this.commonPlatformOptions = options.require(CommonPlatformOptions.class); // Always present
@@ -53,16 +54,15 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
         List<HashedResource> natives = bundledResources.getForPlatform(this.commonPlatformOptions.platformIdentification());
 
         // We need to extract the natives to a temporary directory and load them from there
-        Path nativesDir = this.commonPlatformOptions.temporaryDirectory().resolve("natives");
-        boolean useSymlinks = this.commonPlatformOptions.platformIdentification().supportsFeature(PlatformFeatures.SYMBOLIC_LINKS);
-
-        if (!Files.isDirectory(nativesDir)) {
-            try {
-                Files.createDirectories(nativesDir);
-            } catch (IOException e) {
-                throw new InvalidPlatformEnvironmentException("Failed to create natives directory", e);
-            }
+        final Path nativesDir;
+        try {
+            Files.createDirectories(this.commonPlatformOptions.temporaryDirectory());
+            nativesDir = Files.createTempDirectory(this.commonPlatformOptions.temporaryDirectory(), "natives-");
+            nativeExtractionDirectory = nativesDir;
+        } catch (IOException e) {
+            throw new InvalidPlatformEnvironmentException("Failed to create isolated native directory", e);
         }
+        boolean useSymlinks = this.commonPlatformOptions.platformIdentification().supportsFeature(PlatformFeatures.SYMBOLIC_LINKS);
 
         for (HashedResource nat : natives) {
             if (!nat.type().equals("library")) {
@@ -159,11 +159,10 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
 
     @Override
     public void cleanup() {
-        // This is a rather fragile attempt at cleaning up the native memory
-        System.gc();
-        ObjectCollector.processRound();
+        ObjectCollector.collectAll();
 
-        try (Stream<Path> files = Files.walk(this.commonPlatformOptions.temporaryDirectory())) {
+        if (nativeExtractionDirectory == null) return;
+        try (Stream<Path> files = Files.walk(nativeExtractionDirectory)) {
             //noinspection ResultOfMethodCallIgnored
             files.sorted(Comparator.reverseOrder()).map(Path::toFile).forEach(File::delete);
         } catch (IOException e) {

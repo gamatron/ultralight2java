@@ -33,6 +33,15 @@ namespace ujr {
     JniException::JniException(std::variant<JniGlobalRef<jthrowable>, std::exception_ptr> exception)
         : exception(std::move(exception)) {}
 
+    JniException::JniException(const JniException &other) : exception(nullptr) {
+        if (std::holds_alternative<JniGlobalRef<jthrowable>>(other.exception)) {
+            exception = std::get<JniGlobalRef<jthrowable>>(other.exception)
+                            .clone_as_global(JniEnv::from_thread());
+        } else {
+            exception = std::get<std::exception_ptr>(other.exception);
+        }
+    }
+
     bool JniException::rethrow(const JniEnv &env) const {
         if (env->ExceptionCheck()) {
             return false;

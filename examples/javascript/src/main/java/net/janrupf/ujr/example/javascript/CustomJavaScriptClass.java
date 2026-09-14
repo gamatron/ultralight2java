@@ -50,7 +50,8 @@ public class CustomJavaScriptClass {
         // You can use this to clean up resources.
 
         // NOTE: DO NOT CALL ANYTHING RELATED TO JSContext IN THIS METHOD!
-        LOGGER.info("Finalizing JavaScript object {}", object);
+        // Logging object would invoke JSValue.toString(), which requires a live context.
+        LOGGER.info("Finalizing JavaScript object (Java identity {})", System.identityHashCode(object));
     }
 
     private static boolean onHasProperty(JSContext context, JSObject object, String name) {

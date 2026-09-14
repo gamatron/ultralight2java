@@ -1,4 +1,7 @@
 .gradle
+.gradle-user-home/
+.tools/
+sdk/
 build/
 cmake-build-*/
 !gradle/wrapper/gradle-wrapper.jar
@@ -24,3 +27,7 @@ bin/
 
 .DS_Store
 hs_err_pid*
+
+.lwjgl/
+/build-*.log
+/smoke-*.log

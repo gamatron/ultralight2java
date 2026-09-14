@@ -12,16 +12,37 @@
 #include <Ultralight/platform/Config.h>
 #include <Ultralight/platform/Platform.h>
 #include <Ultralight/Renderer.h>
+#include <Ultralight/Ultralight.h>
 
 #include <stdexcept>
 
 #include "ujr/Platform.hpp"
+#include "ujr/GPUDriver.hpp"
 #include "ujr/Renderer.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/wrapper/clipboard/Clipboard.hpp"
 #include "ujr/wrapper/filesystem/Filesystem.hpp"
 #include "ujr/wrapper/logger/Logger.hpp"
 #include "ujr/wrapper/surface/SurfaceFactory.hpp"
+
+JNIEXPORT void JNICALL
+Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetGPUDriver(JNIEnv *env, jobject self, jobject driver) {
+    ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIUlPlatform;
+        auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (collector->renderer_created) throw std::runtime_error("GPUDriver must be set before creating the renderer");
+        auto j_driver = env.wrap_argument(driver);
+        auto *replacement = j_driver.is_valid() ? new ujr::GPUDriver(j_driver.clone_as_global()) : nullptr;
+        ultralight::Platform::instance().set_gpu_driver(replacement);
+        delete collector->gpu_driver;
+        collector->gpu_driver = replacement;
+    });
+}
+
+JNIEXPORT jstring JNICALL
+Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeVersion(JNIEnv *env, jobject) {
+    return env->NewStringUTF(UltralightVersionString());
+}
 
 JNIEXPORT void JNICALL
 Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetConfig(JNIEnv *env, jobject self, jobject config) {
@@ -310,8 +331,11 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSurfaceFactory(JNIEnv
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeCreateRenderer(JNIEnv *env, jobject) {
+Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeCreateRenderer(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
+        using ujr::native_access::JNIUlPlatform;
+        auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        collector->renderer_created = true;
         auto ul_renderer = ultralight::Renderer::Create();
         auto renderer = ujr::Renderer::wrap(env, ul_renderer);
 
@@ -321,12 +345,16 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeCreateRenderer(JNIEnv
 
 namespace ujr {
     PlatformCollector::PlatformCollector()
-        : logger(nullptr)
+        : gpu_driver(nullptr)
+        , renderer_created(false)
+        , logger(nullptr)
         , filesystem(nullptr)
         , clipboard(nullptr)
         , surface_factory(nullptr) {}
 
     void PlatformCollector::collect() {
+        ultralight::Platform::instance().set_gpu_driver(nullptr);
+        delete gpu_driver;
         delete logger;
         delete filesystem;
         delete clipboard;

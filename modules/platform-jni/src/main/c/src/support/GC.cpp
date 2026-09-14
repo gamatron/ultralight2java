@@ -3,6 +3,10 @@
 #include "net_janrupf_ujr_platform_jni_gc_ObjectCollector_native_access.hpp"
 
 #include "ujr/util/JniEntryGuard.hpp"
+#include "ujr/Platform.hpp"
+#include "ujr/Renderer.hpp"
+#include <algorithm>
+#include <vector>
 
 JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_gc_ObjectCollector_nativeCollect(
     JNIEnv *env, jclass /* self */, jlongArray collectors
@@ -14,8 +18,18 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_gc_ObjectCollector_nati
         // We can't use critical access here as collectors may interact with JNI
         jlong *collectors_ptr = env->GetLongArrayElements(collectors, nullptr);
 
+        if (!collectors_ptr) return;
+        std::vector<ujr::NativeCollector *> pending;
         for (size_t i = 0; collectors_ptr[i] != 0; i++) {
-            auto collector = reinterpret_cast<ujr::NativeCollector *>(collectors_ptr[i]);
+            pending.push_back(reinterpret_cast<ujr::NativeCollector *>(collectors_ptr[i]));
+        }
+        auto priority = [](ujr::NativeCollector *item) {
+            if (dynamic_cast<ujr::PlatformCollector *>(item)) return 2;
+            if (dynamic_cast<ujr::RendererCollector *>(item)) return 1;
+            return 0;
+        };
+        std::stable_sort(pending.begin(), pending.end(), [&](auto a, auto b) { return priority(a) < priority(b); });
+        for (auto collector : pending) {
 
             try {
                 collector->collect();

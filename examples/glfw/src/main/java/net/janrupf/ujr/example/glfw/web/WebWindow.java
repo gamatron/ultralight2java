@@ -11,67 +11,57 @@ import net.janrupf.ujr.api.event.UlScrollEventType;
 import net.janrupf.ujr.example.glfw.web.listener.WebViewListener;
 import net.janrupf.ujr.example.glfw.web.listener.WebViewLoadListener;
 import net.janrupf.ujr.example.glfw.window.Window;
-import net.janrupf.ujr.example.glfw.shaders.WebDrawParameters;
-import net.janrupf.ujr.example.glfw.surface.GlfwSurface;
+import net.janrupf.ujr.example.glfw.render.CpuRenderBackend;
+import net.janrupf.ujr.example.glfw.render.RenderBackend;
 import net.janrupf.ujr.example.glfw.window.WindowStateListener;
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengles.GLES30;
 
 /**
  * Composite wrapper around a GLFW window and an Ultralight view
  * that allows for easy rendering of the view to the window.
  */
-public class WebWindow implements WindowStateListener {
+public class WebWindow implements WindowStateListener, AutoCloseable {
     private final Window inner;
     private final UltralightView view;
 
-    private WebDrawParameters drawParameters;
+    private final RenderBackend backend;
+    private boolean closed;
+    private final WebViewListener listener;
 
     private double mouseX;
     private double mouseY;
 
-    public WebWindow(Window inner, UltralightView view) {
+    public WebWindow(Window inner, UltralightView view, RenderBackend backend) {
+        this.backend = backend;
         this.inner = inner;
         this.view = view;
 
         // Make sure we receive all events
         this.inner.setStateListener(this);
-        this.view.setViewListener(new WebViewListener(this));
+        this.listener = new WebViewListener(this);
+        this.view.setViewListener(listener);
         this.view.setLoadListener(new WebViewLoadListener());
     }
 
     public void renderToFramebuffer() {
-        // When this method is called, the current active context is
-        // the root context. For this reason, we need to switch to
-        // the window specific context before we can render to the
-        // window framebuffer.
-
-        // Get the surface of the view - as we have set a custom surface factory,
-        // this will be a GlfwSurface
-        GlfwSurface surface = (GlfwSurface) view.surface();
-
-        // Switch to the window specific context
+        int[] size = inner.framebufferSize();
+        if (size[0] <= 0 || size[1] <= 0) return;
         inner.activateContext();
-
-        if (drawParameters == null) {
-            // Initialize the draw parameters if we haven't done that yet
-            drawParameters = new WebDrawParameters();
-        }
-
-        // Activate the shader program
-        drawParameters.activateShaderProgram();
-
-        // Bind the surface texture
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, surface.getTexture());
-
-        // Tell our shader which texture to draw
-        drawParameters.setUniforms(0);
-
-        // Draw a triangle
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 6);
+        backend.initialize();
+        backend.render(view, size[0], size[1]);
         inner.swapBuffers();
     }
+
+    @Override
+    public void close() {
+        if (closed) return;
+        closed = true;
+        inner.activateContext();
+        backend.close();
+        inner.close();
+    }
+
+    public String lastConsoleMessage() { return listener.lastConsoleMessage(); }
 
     public UltralightView getView() {
         return view;
@@ -83,7 +73,11 @@ public class WebWindow implements WindowStateListener {
 
     @Override
     public void onFramebufferSizeChange(int width, int height) {
-        view.resize(width, height);
+        if (width <= 0 || height <= 0) return;
+        int[] logical = inner.windowSize();
+        if (logical[0] <= 0 || logical[1] <= 0) return;
+        view.setDeviceScale((double) width / logical[0]);
+        backend.resize(view, width, height);
     }
 
     @Override
@@ -156,7 +150,7 @@ public class WebWindow implements WindowStateListener {
 
         view.fireScrollEvent(
                 new UltralightScrollEventBuilder(UlScrollEventType.BY_PIXEL)
-                        .deltaY((int) (x * 50))
+                        .deltaX((int) (x * 50))
                         .deltaY((int) (y * 50))
                         .build()
         );
@@ -178,7 +172,7 @@ public class WebWindow implements WindowStateListener {
     public void onKey(int key, int scancode, int action, int mods) {
         UltralightKeyEventBuilder builder;
 
-        if (action == GLFW.GLFW_PRESS) {
+        if (action == GLFW.GLFW_PRESS || action == GLFW.GLFW_REPEAT) {
             builder = UltralightKeyEventBuilder.rawDown();
         } else if (action == GLFW.GLFW_RELEASE) {
             builder = UltralightKeyEventBuilder.up();
@@ -186,7 +180,7 @@ public class WebWindow implements WindowStateListener {
             return;
         }
 
-        builder.nativeKeyCode(scancode)
+        builder.autoRepeat(action == GLFW.GLFW_REPEAT).nativeKeyCode(scancode)
                 .virtualKeyCode(KeyboardTranslator.glfwKeyToUltralight(key))
                 .keyIdentifier(UlKeyEvent.keyIdentifierFromVirtualKeyCode(builder.virtualKeyCode))
                 .modifiers(KeyboardTranslator.glfwModifiersToUltralight(mods));

@@ -27,7 +27,7 @@ public interface UlView {
 
     boolean isLoading();
 
-    // TODO: RenderTarget
+    default net.janrupf.ujr.api.gpu.UltralightRenderTarget renderTarget() { throw new UnsupportedOperationException("Render target not supported"); }
 
     UltralightSurface surface();
 

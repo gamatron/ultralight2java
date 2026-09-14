@@ -203,6 +203,9 @@ public class UltralightView {
         view.resize(width, height);
     }
 
+    /** @return a snapshot of the accelerated view's render target */
+    public net.janrupf.ujr.api.gpu.UltralightRenderTarget renderTarget() { return view.renderTarget(); }
+
     // TODO: lockJSContext
 
     // Skipped javascriptVM

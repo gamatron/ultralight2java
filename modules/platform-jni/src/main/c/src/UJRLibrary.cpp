@@ -1,8 +1,38 @@
 #include <jni.h>
+#ifdef _WIN32
+#include <Windows.h>
+#include <vector>
+#include <cstdio>
+namespace {
+    bool compatible_msvc_runtime() {
+        HMODULE runtime = GetModuleHandleW(L"msvcp140.dll");
+        if (!runtime) return false;
+        wchar_t path[32768];
+        if (!GetModuleFileNameW(runtime, path, 32768)) return false;
+        DWORD unused = 0;
+        DWORD size = GetFileVersionInfoSizeW(path, &unused);
+        std::vector<unsigned char> info(size);
+        if (!size || !GetFileVersionInfoW(path, 0, size, info.data())) return false;
+        VS_FIXEDFILEINFO *version = nullptr;
+        UINT length = 0;
+        if (!VerQueryValueW(info.data(), L"\\", reinterpret_cast<void **>(&version), &length)) return false;
+        return HIWORD(version->dwFileVersionMS) > 14 ||
+               (HIWORD(version->dwFileVersionMS) == 14 && LOWORD(version->dwFileVersionMS) >= 40);
+    }
+}
+#endif
 
 #include "ujr/util/JniEnv.hpp"
 
 extern "C" [[maybe_unused]] jint JNI_OnLoad(JavaVM *vm, void *) {
+#ifdef _WIN32
+    if (!compatible_msvc_runtime()) {
+        std::fputs("Ultralight 1.4.1 requires Microsoft C++ runtime 14.40 or newer. "
+                   "This JVM loaded an older msvcp140.dll. Use a current JDK (tested: JDK 25); "
+                   "updating only the system redistributable may not replace the JDK's bundled DLL.\n", stderr);
+        return JNI_ERR;
+    }
+#endif
     ujr::JniEnv::init(vm);
 
     // Unload will not be called when the version is not supported, which

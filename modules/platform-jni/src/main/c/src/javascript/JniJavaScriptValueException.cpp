@@ -18,6 +18,11 @@ namespace ujr {
         : context(context)
         , value(value) {}
 
+    JniJavaScriptValueException::JniJavaScriptValueException(const JniJavaScriptValueException &other)
+        : JniException(other), context(JSGlobalContextRetain(other.context)), value(other.value) {
+        JSValueProtect(context, value);
+    }
+
     JniJavaScriptValueException::~JniJavaScriptValueException() {
         JSValueUnprotect(context, value);
         JSGlobalContextRelease(context);

@@ -50,6 +50,18 @@ namespace ujr {
     }
 } // namespace ujr
 
+JNIEXPORT jbyteArray JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeRenderTarget(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) -> jbyteArray {
+        using ujr::native_access::JNIUlView;
+        auto *view = reinterpret_cast<ultralight::View *>(JNIUlView::HANDLE.get(env, self));
+        if (!view->is_accelerated()) throw std::runtime_error("renderTarget requires an accelerated view");
+        auto target = view->render_target();
+        auto data = env->NewByteArray(sizeof(target));
+        if (data) env->SetByteArrayRegion(data, 0, sizeof(target), reinterpret_cast<const jbyte *>(&target));
+        return data;
+    });
+}
+
 JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeUrl(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
@@ -635,6 +647,8 @@ namespace ujr {
         , load_listener(nullptr) {}
 
     void ViewCollector::collect() {
+        if (view_listener && view->view_listener() == view_listener) view->set_view_listener(nullptr);
+        if (load_listener && view->load_listener() == load_listener) view->set_load_listener(nullptr);
         delete view_listener;
         delete load_listener;
         view->Release();

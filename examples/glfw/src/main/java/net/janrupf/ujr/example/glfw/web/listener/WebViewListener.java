@@ -8,6 +8,20 @@ import net.janrupf.ujr.example.glfw.web.WebWindow;
 
 public class WebViewListener implements UltralightViewListener {
     private final WebWindow window;
+    private String lastConsoleMessage;
+
+    public String lastConsoleMessage() { return lastConsoleMessage; }
+
+    @Override
+    public void onAddConsoleMessage(UltralightView view,
+            net.janrupf.ujr.api.listener.UlMessageSource source,
+            net.janrupf.ujr.api.listener.UlMessageLevel level, String message,
+            long line, long column, String sourceId) {
+        lastConsoleMessage = message;
+        org.apache.logging.log4j.LogManager.getLogger(WebViewListener.class)
+                .info("HTML console [{}]: {}", level, message);
+    }
+
 
     public WebViewListener(WebWindow window) {
         this.window = window;

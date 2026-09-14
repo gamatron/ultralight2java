@@ -14,6 +14,8 @@ public interface UlRenderer {
 
     void update();
 
+    default void refreshDisplay(long displayId) { throw new UnsupportedOperationException("Display refresh not supported by provider"); }
+
     void render();
 
     void renderOnly(UltralightView[] views);

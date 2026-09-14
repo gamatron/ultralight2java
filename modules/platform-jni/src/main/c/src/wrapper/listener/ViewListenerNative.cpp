@@ -14,6 +14,32 @@
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/View.hpp"
 
+namespace {
+// The legacy Java callback has no JS argument list. Preserve its scalar fields.
+class LegacyConsoleMessage final : public ultralight::ConsoleMessage {
+public:
+    ultralight::MessageSource source_;
+    ultralight::MessageLevel level_;
+    ultralight::String message_, source_id_;
+    uint32_t line_, column_;
+    LegacyConsoleMessage(ultralight::MessageSource source, ultralight::MessageLevel level,
+                         ultralight::String message, uint32_t line, uint32_t column,
+                         ultralight::String source_id)
+        : source_(source), level_(level), message_(message), source_id_(source_id),
+          line_(line), column_(column) {}
+    ultralight::MessageSource source() const override { return source_; }
+    ultralight::MessageType type() const override { return ultralight::kMessageType_Log; }
+    ultralight::MessageLevel level() const override { return level_; }
+    ultralight::String message() const override { return message_; }
+    uint32_t line_number() const override { return line_; }
+    uint32_t column_number() const override { return column_; }
+    ultralight::String source_id() const override { return source_id_; }
+    JSContextRef argument_context() const override { return nullptr; }
+    uint32_t num_arguments() const override { return 0; }
+    JSValueRef argument_at(uint32_t) const override { return nullptr; }
+};
+}
+
 JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_listener_JNIUlViewListenerNative_nativeOnChangeTitle(
     JNIEnv *env, jobject self, jobject view, jstring title
 ) {
@@ -241,8 +267,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_listener_JNIUlViewListenerNative_nativ
             throw std::runtime_error("Unknown message level");
         }
 
-        listener->OnAddConsoleMessage(
-            ul_view,
+        LegacyConsoleMessage entry(
             ul_source,
             ul_level,
             j_message.to_utf16(),
@@ -250,6 +275,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_listener_JNIUlViewListenerNative_nativ
             static_cast<uint32_t>(column_number),
             j_source_id.to_utf16()
         );
+        listener->OnAddConsoleMessage(ul_view, entry);
     });
 }
 

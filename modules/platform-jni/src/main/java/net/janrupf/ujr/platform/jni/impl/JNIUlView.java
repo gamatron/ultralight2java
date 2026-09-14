@@ -29,6 +29,12 @@ public class JNIUlView implements UlView {
     }
 
     @Override
+    public net.janrupf.ujr.api.gpu.UltralightRenderTarget renderTarget() {
+        return new net.janrupf.ujr.api.gpu.UltralightRenderTarget(nativeRenderTarget());
+    }
+    private native byte[] nativeRenderTarget();
+
+    @Override
     public String url() {
         return nativeUrl();
     }

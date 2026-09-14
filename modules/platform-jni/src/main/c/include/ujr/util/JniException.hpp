@@ -34,7 +34,7 @@ namespace ujr {
         explicit JniException(std::variant<JniGlobalRef<jthrowable>, std::exception_ptr> exception);
 
     public:
-        JniException(const JniException &other) = delete;
+        JniException(const JniException &other);
         JniException(JniException &&other) noexcept;
 
         JniException &operator=(const JniException &other) = delete;

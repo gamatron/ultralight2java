@@ -8,6 +8,7 @@
 #include "ujr/support/GC.hpp"
 
 namespace ujr {
+    class GPUDriver;
     class Platform {
     public:
         explicit Platform() = delete;
@@ -17,6 +18,8 @@ namespace ujr {
 
     class PlatformCollector : public NativeCollector {
     public:
+        GPUDriver *gpu_driver;
+        bool renderer_created;
         ultralight::Logger *logger;
         ultralight::FileSystem *filesystem;
         ultralight::Clipboard *clipboard;

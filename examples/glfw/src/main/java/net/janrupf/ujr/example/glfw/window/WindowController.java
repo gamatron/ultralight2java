@@ -3,10 +3,10 @@ package net.janrupf.ujr.example.glfw.window;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengles.GLES;
-import org.lwjgl.opengles.GLES32;
-import org.lwjgl.opengles.GLESCapabilities;
-import org.lwjgl.system.Configuration;
+import org.lwjgl.opengl.GL;
+
+
+
 import org.lwjgl.system.MemoryUtil;
 
 import java.util.HashMap;
@@ -18,6 +18,7 @@ public class WindowController implements AutoCloseable {
     private static final Logger LOGGER = LogManager.getLogger(WindowController.class);
 
     private final long rootWindow;
+    private final org.lwjgl.opengl.GLCapabilities rootCapabilities;
     private final Set<Window> windows;
     private final Map<Integer, Long> standardCursors;
 
@@ -33,37 +34,27 @@ public class WindowController implements AutoCloseable {
         LOGGER.info("GLFW initialized!");
         LOGGER.debug("Using GLFW {}", GLFW.glfwGetVersionString());
 
-        // Create an invisible root window, this will hold the OpenGLES 3.0 context
+        // Create an invisible root window, this will hold the OpenGL 3.0 context
         GLFW.glfwDefaultWindowHints();
-        GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_OPENGL_ES_API);
+        GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_OPENGL_API);
         GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_CREATION_API, GLFW.GLFW_NATIVE_CONTEXT_API);
         GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 0);
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 3);
+        GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
         GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
 
         rootWindow = GLFW.glfwCreateWindow(1, 1, "", 0, 0);
         LOGGER.debug("Created invisible root window {}", rootWindow);
 
+        if (rootWindow == 0) {
+            GLFW.glfwTerminate();
+            throw new IllegalStateException("OpenGL 3.3 context creation failed");
+        }
         GLFW.glfwMakeContextCurrent(rootWindow);
         GLFW.glfwSwapInterval(1);
 
-        if (System.getProperty("os.name").toLowerCase().contains("win")) {
-            // Most windows systems don't have OpenGLES available - however, for this
-            // example just using the OpenGL library works fine
-            Configuration.OPENGLES_LIBRARY_NAME.set("opengl32");
-        }
-
-        GLESCapabilities capabilities = GLES.createCapabilities();
-        LOGGER.info("OpenGL ES initialized!");
-
-        if (capabilities.GL_KHR_debug) {
-            LOGGER.info("Enabling OpenGL ES debug output");
-            GLES32.glEnable(GLES32.GL_DEBUG_OUTPUT);
-            GLES32.glDebugMessageCallback((source, type, id, severity, length, message, userParam) -> {
-                String messageString = MemoryUtil.memUTF8(message, length);
-                LOGGER.debug("OpenGL ES debug message: {}", messageString);
-            }, 0);
-        }
+        rootCapabilities = GL.createCapabilities();
+        LOGGER.info("Desktop OpenGL {}", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
 
         this.standardCursors = new HashMap<>();
         int[] cursors = {
@@ -88,6 +79,7 @@ public class WindowController implements AutoCloseable {
     }
 
     public void terminate() {
+        for (Window window : new HashSet<>(windows)) { window.close(); }
         LOGGER.debug("Destroying cursors...");
         for (Map.Entry<Integer, Long> entry : standardCursors.entrySet()) {
             LOGGER.trace("Destroying cursor {} -> {}...", entry.getKey(), entry.getValue());
@@ -106,16 +98,17 @@ public class WindowController implements AutoCloseable {
 
     public Window createWindow(long width, long height, String title) {
         GLFW.glfwDefaultWindowHints();
-        GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_OPENGL_ES_API);
+        GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_OPENGL_API);
         GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_CREATION_API, GLFW.GLFW_NATIVE_CONTEXT_API);
         GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 0);
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 3);
+        GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
         GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_TRUE);
         GLFW.glfwWindowHint(GLFW.GLFW_SAMPLES, 4);
 
         LOGGER.debug("Creating window with size {}x{} and title \"{}\"", width, height, title);
 
-        // Create a new window which shares the existing OpenGLES context so that we can use
+        // Create a new window which shares the existing OpenGL context so that we can use
         // the Ultralight views backed by PBO's and render into the windows framebuffer
         long handle = GLFW.glfwCreateWindow((int) width, (int) height, title, 0, rootWindow);
         if (handle == 0) {
@@ -143,6 +136,7 @@ public class WindowController implements AutoCloseable {
 
     public void activateRootContext() {
         GLFW.glfwMakeContextCurrent(rootWindow);
+        GL.setCapabilities(rootCapabilities);
     }
 
     public void processEvents() {
@@ -151,6 +145,6 @@ public class WindowController implements AutoCloseable {
     }
 
     public boolean windowsOpen() {
-        return !windows.isEmpty();
+        return windows.stream().anyMatch(Window::isOpen);
     }
 }

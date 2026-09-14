@@ -242,6 +242,7 @@ if (!importPrebuiltNatives) {
                 "-DUJR_JNI_HEADER_DIR=${tasks.getByName<JavaCompile>("compileJava").options.headerOutputDirectory.get()}",
                 "-DJAVA_HOME=$javaHome",
                 "-DCMAKE_BUILD_TYPE=$nativeConfiguration",
+                "-DUJR_SDK_DIR=${rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk").invariantSeparatorsPath}",
             )
         }
 

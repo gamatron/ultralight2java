@@ -11,6 +11,7 @@ public class UltralightJavaReborn implements AutoCloseable {
     private final PlatformEnvironment platformEnvironment;
 
     private Thread boundThread;
+    private boolean closed;
 
     /**
      * Retrieves the active Ultralight Java Reborn instance for the current thread.
@@ -23,7 +24,7 @@ public class UltralightJavaReborn implements AutoCloseable {
     public static UltralightJavaReborn getActiveInstance() {
         UltralightJavaReborn instance = THREAD_INSTANCE.get();
 
-        if (instance == null) {
+        if (instance == null || instance.closed) {
             throw new IllegalStateException("No Ultralight Java Reborn instance is active on this thread");
         }
 
@@ -61,6 +62,7 @@ public class UltralightJavaReborn implements AutoCloseable {
      *                               if this Ultralight Java Reborn instance is already bound to a thread
      */
     public void activate() {
+        if (closed) throw new IllegalStateException("This Ultralight environment is closed");
         if (THREAD_INSTANCE.get() != null) {
             throw new IllegalStateException("Another Ultralight Java Reborn instance is already active on this thread");
         } else if (this.boundThread != null) {
@@ -89,6 +91,7 @@ public class UltralightJavaReborn implements AutoCloseable {
      *                               instance
      */
     public void validateThread() {
+        if (closed) throw new IllegalStateException("This Ultralight environment is closed");
         if (!isOnCorrectThread()) {
             throw new IllegalStateException("This method must be called on the Ultralight Java Reborn thread");
         }
@@ -105,6 +108,9 @@ public class UltralightJavaReborn implements AutoCloseable {
 
     @Override
     public void close() {
-        this.platformEnvironment.cleanup();
+        if (closed) return;
+        if (boundThread != null) validateThread();
+        try { this.platformEnvironment.cleanup(); }
+        finally { closed = true; }
     }
 }

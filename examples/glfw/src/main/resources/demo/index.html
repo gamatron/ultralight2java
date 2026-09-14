@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><title>Ultralight 1.4.1 · Java + LWJGL</title>
+<style>
+* { box-sizing: border-box; } html { background: transparent; }
+body { margin: 0; padding: 40px; color: #e9edf7; font: 16px/1.6 Arial, sans-serif; }
+main { max-width: 1020px; margin: auto; } .tag { color: #70dec3; letter-spacing: 2px; font-size: 12px; }
+h1 { margin: 10px 0; font-size: 42px; line-height: 1.2; } p { color: #b7c2d9; }
+.card { padding: 26px; margin: 24px 0; background: rgba(65,85,127,.45); border: 1px solid #455879; border-radius: 16px; }
+button, input { font: inherit; border-radius: 8px; padding: 10px 18px; }
+button { background: #70dec3; color: #142b31; border: 0; cursor: pointer; margin-right: 15px; }
+button:hover { background: #a1efdb; } input { background: #132038; color: white; border: 1px solid #7385aa; width: 100%; margin-top: 10px; }
+#scroll { height: 135px; overflow: auto; background: #132038; border-radius: 8px; padding: 12px; }
+#scroll p { margin: 8px; } .swatches { display: flex; gap: 10px; margin-top: 20px; }
+.swatches span { display: inline-block; width: 45px; height: 12px; border-radius: 4px; }
+footer { color: #8193b5; font-size: 13px; } #probe { position: fixed; top: 0; left: 0; width: 8px; height: 8px; background: rgb(255,0,0); }
+#effects { display:flex; gap:28px; align-items:center; height:48px; margin:12px 0; }
+#effects div { width:65px; height:28px; border-radius:8px; background:linear-gradient(90deg,#ff7452,#7de9ca); }
+#blur { filter:blur(2px); } #shadow { filter:drop-shadow(4px 3px 3px #55bbee); }
+#basic { filter:grayscale(.7) sepia(.3); } #moving { animation:slide 2s infinite alternate ease-in-out; }
+@keyframes slide { from { transform:translateX(0); } to { transform:translateX(20px); } }
+</style></head><body><div id="probe"></div><main>
+<div class="tag">ULTRALIGHT UI SDK 1.4.1</div><h1>HTML v okně Java.</h1>
+<p>LWJGL 3.4.2 &middot; GLFW &middot; OpenGL 3.3<br>{{DESCRIPTION}}</p>
+<section class="card"><button id="counter" onclick="document.getElementById('count').textContent=String(++window.clicks)">Kliknout</button>
+<span>Počet kliknutí: <strong id="count">0</strong></span>
+<label for="text" style="display:block;margin-top:20px">Vyzkoušejte klávesnici, výběr textu a českou diakritiku</label>
+<input id="text" placeholder="Příliš žluťoučký kůň úpěl ďábelské ódy" autocomplete="off"></section>
+<section class="card"><div id="scroll"><p>Posuňte obsah kolečkem myši ↓</p><p>HTML a CSS načtené z přibaleného souboru.</p><p>JavaScript běží uvnitř Ultralight.</p><p>Žádné internetové připojení není potřeba.</p><p>Změna velikosti okna aktualizuje bitmapu.</p><p>Toto je poslední řádek.</p></div>
+<div class="swatches"><span style="background:#ff0000"></span><span style="background:#00ff00"></span><span style="background:#0000ff"></span></div>
+<div id="effects"><div id="blur"></div><div id="shadow"></div><div id="basic"></div>
+<svg width="50" height="36" viewBox="0 0 50 36"><path d="M 2 32 L 25 2 L 48 32 Z" fill="#78dfc4"/><circle cx="25" cy="23" r="5" fill="#142238"/></svg>
+<div id="moving"></div></div></section>
+<footer>{{FOOTER}}</footer>
+</main><script>window.frames=0;function frame(){window.frames++;requestAnimationFrame(frame);}requestAnimationFrame(frame);window.clicks=0; window.demoReady=true; console.log('Ultralight demo ready');</script></body></html>

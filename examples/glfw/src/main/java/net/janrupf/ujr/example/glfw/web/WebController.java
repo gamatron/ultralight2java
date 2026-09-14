@@ -7,7 +7,7 @@ import net.janrupf.ujr.example.glfw.window.WindowController;
 import net.janrupf.ujr.example.glfw.bridge.FilesystemBridge;
 import net.janrupf.ujr.example.glfw.bridge.GlfwClipboardBridge;
 import net.janrupf.ujr.example.glfw.bridge.LoggerBridge;
-import net.janrupf.ujr.example.glfw.surface.GlfwSurfaceFactory;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -21,9 +21,12 @@ public class WebController implements AutoCloseable {
     private final WindowController windowController;
     private final Set<WebWindow> windows;
     private final UltralightJavaReborn ujr;
+    private final net.janrupf.ujr.example.glfw.render.OpenGLGPUDriver gpu;
 
 
-    public WebController(WindowController windowController) {
+    public WebController(WindowController windowController) { this(windowController, false); }
+
+    public WebController(WindowController windowController, boolean accelerated) {
         this.windowController = windowController;
         this.windows = new HashSet<>();
 
@@ -37,17 +40,16 @@ public class WebController implements AutoCloseable {
 
         // Activate global bridge instances for Ultralight
         UltralightPlatform platform = UltralightPlatform.instance();
+        String version = platform.version();
+        LOGGER.info("Loaded Ultralight {} ({} rendering)", version, accelerated ? "GPU" : "CPU");
+        if (!version.startsWith("1.4.1")) throw new IllegalStateException("Expected Ultralight 1.4.1, loaded " + version);
+        windowController.activateRootContext();
+        gpu = accelerated ? new net.janrupf.ujr.example.glfw.render.OpenGLGPUDriver() : null;
+        platform.setGPUDriver(gpu);
         platform.usePlatformFontLoader();
         platform.setFilesystem(new FilesystemBridge());
         platform.setClipboard(new GlfwClipboardBridge());
         platform.setLogger(new LoggerBridge());
-
-        // Note the usage of the GlfwSurfaceFactory here.
-        // This is required to make Ultralight Java Reborn work custom surfaces.
-        // Technically, we could also use the default surface factory, but that would
-        // require us to deal with bitmaps and then upload them to OpenGLES.
-        // Using a custom surface factory allows us to directly use pixel buffer objects.
-        platform.setSurfaceFactory(new GlfwSurfaceFactory());
 
         platform.setConfig(
                 new UltralightConfigBuilder()
@@ -59,18 +61,25 @@ public class WebController implements AutoCloseable {
 
     public void terminate() {
         LOGGER.debug("Cleaning up Ultralight Java Reborn...");
-        ujr.cleanup();
+        for (WebWindow window : windows) { window.close(); }
+        windows.clear();
+        windowController.activateRootContext();
+        try { ujr.cleanup(); } finally { if (gpu != null) gpu.close(); }
     }
 
     public WebWindow createWindow(long width, long height, String title) {
         // Create a new view for the window
         UltralightView view = UltralightRenderer.getOrCreate().createView((int) width, (int) height,
                 new UltralightViewConfigBuilder()
+                        .accelerated(gpu != null)
                         .transparent(true)
                         .build());
 
-        WebWindow window = new WebWindow(this.windowController.createWindow(width, height, title), view);
+        WebWindow window = new WebWindow(this.windowController.createWindow(width, height, title), view,
+                gpu == null ? new net.janrupf.ujr.example.glfw.render.CpuRenderBackend() : new net.janrupf.ujr.example.glfw.render.GpuRenderBackend(gpu));
         windows.add(window);
+        int[] size = window.getWindow().framebufferSize();
+        window.onFramebufferSizeChange(size[0], size[1]);
 
         return window;
     }
@@ -80,12 +89,16 @@ public class WebController implements AutoCloseable {
     }
 
     public void render() {
+        windowController.activateRootContext();
+        UltralightRenderer.getOrCreate().refreshDisplay(0);
         UltralightRenderer.getOrCreate().render();
 
         for (WebWindow window : windows) {
             // Make sure to always start with the root context when drawing
-            windowController.activateRootContext();
-            window.renderToFramebuffer();
+            if (window.getWindow().isOpen()) {
+                windowController.activateRootContext();
+                window.renderToFramebuffer();
+            }
         }
 
         // We also want to make sure that the root context is active after rendering

@@ -4,6 +4,11 @@ plugins {
     id("application")
 }
 
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
 repositories {
     mavenCentral()
 }
@@ -48,14 +53,12 @@ dependencies {
     runtimeOnly(project(":modules:ultralight-java-reborn-platform-jni"))
 
     // LWJGL
-    implementation(platform("org.lwjgl:lwjgl-bom:3.3.2"))
+    implementation(platform("org.lwjgl:lwjgl-bom:3.4.2"))
 
     implementation(lwjglDep())
     runtimeOnly(lwjglNativeDep())
     implementation(lwjglDep("glfw"))
     runtimeOnly(lwjglNativeDep("glfw"))
-    implementation(lwjglDep("opengles"))
-    runtimeOnly(lwjglNativeDep("opengles"))
     implementation(lwjglDep("opengl"))
     runtimeOnly(lwjglNativeDep("opengl"))
 
@@ -64,3 +67,45 @@ dependencies {
     implementation("org.apache.logging.log4j:log4j-api")
     runtimeOnly("org.apache.logging.log4j:log4j-core")
 }
+
+distributions {
+    main {
+        contents {
+            from(rootProject.file("scripts/run-demo.ps1"))
+            from(rootProject.file("docs/GPU.md")) { into("docs") }
+            from(rootProject.file("docs/VERIFICATION.md")) { into("docs") }
+            from(rootProject.file("docs/DEMO.md")) { rename { "README.md" } }
+            from(rootProject.file("LICENSE")) { into("licenses/wrapper") }
+            from(rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk").resolve("license")) {
+                into("licenses/ultralight")
+            }
+        }
+    }
+}
+
+tasks.named<ProcessResources>("processResources") {
+    from(rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk").resolve("shaders/generated/temp")) {
+        include("*.glsl")
+        into("ultralight-shaders")
+    }
+}
+
+fun integrationTask(name: String, entrypoint: String, arguments: List<String>) {
+    tasks.register<JavaExec>(name) {
+        dependsOn("classes")
+        classpath = sourceSets.main.get().runtimeClasspath
+        mainClass.set(entrypoint)
+        val runtimeHome = providers.gradleProperty("ujr.runtimeJavaHome").orNull
+        if (runtimeHome != null) executable = file("$runtimeHome/bin/java.exe").absolutePath
+        jvmArgs("-Xcheck:jni", "-Dfile.encoding=UTF-8")
+        if (runtimeHome != null && file("$runtimeHome/release").readText().contains("JAVA_VERSION=\"25")) {
+            jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+        }
+        args(arguments)
+    }
+}
+integrationTask("smokeTest", "net.janrupf.ujr.example.glfw.GLFWExample",
+    listOf("--cpu", "--smoke-test", layout.buildDirectory.file("verification/smoke.png").get().asFile.absolutePath))
+integrationTask("gpuSmokeTest", "net.janrupf.ujr.example.glfw.GLFWExample",
+    listOf("--gpu", "--smoke-test", layout.buildDirectory.file("verification/gpu-smoke.png").get().asFile.absolutePath))
+integrationTask("gpuFailureTest", "net.janrupf.ujr.example.glfw.GPUFailureTest", emptyList())

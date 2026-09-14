@@ -1,7 +1,7 @@
 package net.janrupf.ujr.example.glfw.window;
 
 import org.lwjgl.glfw.*;
-import org.lwjgl.opengles.GLES30;
+import org.lwjgl.opengl.GL33C;
 import org.lwjgl.system.NativeResource;
 
 import java.util.Objects;
@@ -9,8 +9,10 @@ import java.util.Objects;
 /**
  * Helper class to hold the state of a GLFW window.
  */
-public class Window {
+public class Window implements AutoCloseable {
+    private boolean closed;
     private final long handle;
+    private final org.lwjgl.opengl.GLCapabilities capabilities;
 
     private WindowStateListener stateListener;
 
@@ -19,6 +21,8 @@ public class Window {
     public Window(WindowController windowController, long handle) {
         this.windowController = windowController;
         this.handle = handle;
+        GLFW.glfwMakeContextCurrent(handle);
+        capabilities = org.lwjgl.opengl.GL.createCapabilities();
 
         disposeResource(GLFW.glfwSetFramebufferSizeCallback(
                 handle,
@@ -61,6 +65,7 @@ public class Window {
 
     public void activateContext() {
         GLFW.glfwMakeContextCurrent(handle);
+        org.lwjgl.opengl.GL.setCapabilities(capabilities);
     }
 
     public void swapBuffers() {
@@ -68,8 +73,8 @@ public class Window {
     }
 
     private void onFramebufferSize(int width, int height) {
-        GLFW.glfwMakeContextCurrent(handle);
-        GLES30.glViewport(0, 0, width, height);
+        activateContext();
+        GL33C.glViewport(0, 0, width, height);
 
         windowController.activateRootContext();
 
@@ -115,6 +120,31 @@ public class Window {
     }
 
     private void onClose() {
+        GLFW.glfwSetWindowShouldClose(handle, true);
+    }
+
+    public boolean isOpen() {
+        return !closed && !GLFW.glfwWindowShouldClose(handle);
+    }
+
+    public long handle() { return handle; }
+
+    public int[] framebufferSize() {
+        int[] w = new int[1], h = new int[1];
+        GLFW.glfwGetFramebufferSize(handle, w, h);
+        return new int[] {w[0], h[0]};
+    }
+
+    public int[] windowSize() {
+        int[] w = new int[1], h = new int[1];
+        GLFW.glfwGetWindowSize(handle, w, h);
+        return new int[] {w[0], h[0]};
+    }
+
+    @Override
+    public void close() {
+        if (closed) return;
+        closed = true;
         // Reset all the callbacks to prevent dangling references
         // and also to free the old ones.
         disposeResource(GLFW.glfwSetFramebufferSizeCallback(handle, null));
@@ -127,6 +157,7 @@ public class Window {
         disposeResource(GLFW.glfwSetWindowFocusCallback(handle, null));
 
         windowController.notifyClose(this);
+        GLFW.glfwDestroyWindow(handle);
     }
 
     public boolean isMouseDown(int button) {

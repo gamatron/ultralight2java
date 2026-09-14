@@ -1,11 +1,11 @@
 package net.janrupf.ujr.example.glfw.shaders;
 
-import org.lwjgl.opengles.GLES30;
+import org.lwjgl.opengl.GL33C;
 
 import java.io.IOException;
 import java.io.InputStream;
 
-public class WebDrawParameters {
+public class WebDrawParameters implements AutoCloseable {
     /**
      * This is a simple triangle which covers the whole screen.
      */
@@ -31,71 +31,81 @@ public class WebDrawParameters {
         String fragmentShaderSource = readShaderSource("web.frag");
 
         // Compile both shaders
-        int vertexShader = compileShader(vertexShaderSource, GLES30.GL_VERTEX_SHADER);
-        int fragmentShader = compileShader(fragmentShaderSource, GLES30.GL_FRAGMENT_SHADER);
+        int vertexShader = compileShader(vertexShaderSource, GL33C.GL_VERTEX_SHADER);
+        int fragmentShader = compileShader(fragmentShaderSource, GL33C.GL_FRAGMENT_SHADER);
 
         // Link the shaders into a program
-        int program = GLES30.glCreateProgram();
-        GLES30.glAttachShader(program, vertexShader);
-        GLES30.glAttachShader(program, fragmentShader);
-        GLES30.glLinkProgram(program);
+        int program = GL33C.glCreateProgram();
+        GL33C.glAttachShader(program, vertexShader);
+        GL33C.glAttachShader(program, fragmentShader);
+        GL33C.glLinkProgram(program);
 
         // We can delete the shader objects after linking
-        GLES30.glDeleteShader(vertexShader);
-        GLES30.glDeleteShader(fragmentShader);
+        GL33C.glDeleteShader(vertexShader);
+        GL33C.glDeleteShader(fragmentShader);
 
         // Make sure the program has linked successfully
-        int status = GLES30.glGetProgrami(program, GLES30.GL_LINK_STATUS);
-        if (status == GLES30.GL_FALSE) {
-            String infoLog = GLES30.glGetProgramInfoLog(program);
+        int status = GL33C.glGetProgrami(program, GL33C.GL_LINK_STATUS);
+        if (status == GL33C.GL_FALSE) {
+            String infoLog = GL33C.glGetProgramInfoLog(program);
             throw new RuntimeException("Could not link program: " + infoLog);
         }
 
         this.shaderProgram = program;
 
-        this.textureUniform = GLES30.glGetUniformLocation(shaderProgram, "Texture");
+        this.textureUniform = GL33C.glGetUniformLocation(shaderProgram, "Texture");
 
         // We need a vertex array object
-        this.vertexArray = GLES30.glGenVertexArrays();
+        this.vertexArray = GL33C.glGenVertexArrays();
 
         // We also need a buffer which contains our vertex coordinates
-        this.vertexBuffer = GLES30.glGenBuffers();
+        this.vertexBuffer = GL33C.glGenBuffers();
 
         // Bind the buffer, the vertex data is always the same for our case
-        GLES30.glBindVertexArray(vertexArray);
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vertexBuffer);
-        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, VERTEX_DATA, GLES30.GL_STATIC_DRAW);
+        GL33C.glBindVertexArray(vertexArray);
+        GL33C.glBindBuffer(GL33C.GL_ARRAY_BUFFER, vertexBuffer);
+        GL33C.glBufferData(GL33C.GL_ARRAY_BUFFER, VERTEX_DATA, GL33C.GL_STATIC_DRAW);
     }
 
     public void activateShaderProgram() {
+        GL33C.glBindVertexArray(vertexArray);
+        GL33C.glBindBuffer(GL33C.GL_ARRAY_BUFFER, vertexBuffer);
         // Set the vertex data as the first vertex attribute
-        GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, 3 * Float.BYTES, 0);
-        GLES30.glEnableVertexAttribArray(0);
+        GL33C.glVertexAttribPointer(0, 3, GL33C.GL_FLOAT, false, 3 * Float.BYTES, 0);
+        GL33C.glEnableVertexAttribArray(0);
 
         // Use the shader program
-        GLES30.glUseProgram(shaderProgram);
-        GLES30.glBindVertexArray(vertexArray);
+        GL33C.glUseProgram(shaderProgram);
+        GL33C.glBindVertexArray(vertexArray);
     }
 
-    public void setUniforms(
-            int texture
-    ) {
-        GLES30.glUniform1i(textureUniform, texture);
+    public void setUniforms(int texture) { setUniforms(texture, 0, 0, 1, 1); }
+
+    public void setUniforms(int texture, float u0, float v0, float u1, float v1) {
+        GL33C.glUniform1i(textureUniform, texture);
+        GL33C.glUniform4f(GL33C.glGetUniformLocation(shaderProgram, "UVRect"), u0, v0, u1, v1);
     }
 
     public int getShaderProgram() {
         return shaderProgram;
     }
 
+    @Override
+    public void close() {
+        GL33C.glDeleteBuffers(vertexBuffer);
+        GL33C.glDeleteVertexArrays(vertexArray);
+        GL33C.glDeleteProgram(shaderProgram);
+    }
+
     private static int compileShader(String source, int type) {
-        int shader = GLES30.glCreateShader(type);
-        GLES30.glShaderSource(shader, source);
-        GLES30.glCompileShader(shader);
+        int shader = GL33C.glCreateShader(type);
+        GL33C.glShaderSource(shader, source);
+        GL33C.glCompileShader(shader);
 
-        int status = GLES30.glGetShaderi(shader, GLES30.GL_COMPILE_STATUS);
+        int status = GL33C.glGetShaderi(shader, GL33C.GL_COMPILE_STATUS);
 
-        if (status == GLES30.GL_FALSE) {
-            String infoLog = GLES30.glGetShaderInfoLog(shader);
+        if (status == GL33C.GL_FALSE) {
+            String infoLog = GL33C.glGetShaderInfoLog(shader);
             throw new RuntimeException("Could not compile shader: " + infoLog);
         }
 

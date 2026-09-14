@@ -3,11 +3,19 @@ package net.janrupf.ujr.platform.jni.gc;
 import net.janrupf.ujr.platform.jni.ffi.NativeAccess;
 
 import java.lang.ref.ReferenceQueue;
+import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Set;
 
 /**
  * This helper class allows native code to attach garbage collection callbacks to objects.
  */
 public class ObjectCollector {
+    // PhantomReference objects themselves must stay reachable until collection.
+    private static final ThreadLocal<Set<NativeCollectedObjectReference>> LIVE =
+            ThreadLocal.withInitial(LinkedHashSet::new);
+
     // Queue which contains the objects to be collected
     private static final ThreadLocal<ReferenceQueue<Object>> QUEUE = ThreadLocal.withInitial(ReferenceQueue::new);
 
@@ -19,9 +27,7 @@ public class ObjectCollector {
      */
     @NativeAccess
     public static void attachCollector(Object object, long collector) {
-        // Enqueue the reference
-        // We don't need to store the resulting object, as its constructor adds it to the queue
-        new NativeCollectedObjectReference(object, collector, QUEUE.get());
+        LIVE.get().add(new NativeCollectedObjectReference(object, collector, QUEUE.get()));
     }
 
     /**
@@ -37,6 +43,8 @@ public class ObjectCollector {
 
         NativeCollectedObjectReference reference;
         while ((reference = (NativeCollectedObjectReference) QUEUE.get().poll()) != null) {
+            if (!LIVE.get().remove(reference)) continue;
+            reference.clear();
             // Found a reference to collect
             if (toCollect == null) {
                 // Create an array in which we insert collectors
@@ -57,6 +65,21 @@ public class ObjectCollector {
             // Run native collectors
             nativeCollect(toCollect);
         }
+    }
+
+    /** Release all handles at environment shutdown, even those still reachable from Java.
+     * All objects from this environment are invalid after this call. */
+    public static void collectAll() {
+        ArrayList<NativeCollectedObjectReference> refs = new ArrayList<>(LIVE.get());
+        Collections.reverse(refs);
+        LIVE.get().clear();
+        long[] handles = new long[refs.size() + 1];
+        for (int i = 0; i < refs.size(); i++) {
+            handles[i] = refs.get(i).getCollector();
+            refs.get(i).clear();
+        }
+        nativeCollect(handles);
+        while (QUEUE.get().poll() != null) { /* discard already disposed references */ }
     }
 
     // This method requires the collectors array to contain at least one element

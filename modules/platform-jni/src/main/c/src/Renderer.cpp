@@ -5,6 +5,9 @@
 #include "net_janrupf_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
 
 #include <Ultralight/Renderer.h>
+#include <Ultralight/platform/Platform.h>
+#include "ujr/GPUDriver.hpp"
+#include <vector>
 #include <Ultralight/View.h>
 
 #include "ujr/Renderer.hpp"
@@ -12,6 +15,14 @@
 #include "ujr/support/GC.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/View.hpp"
+
+JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeRefreshDisplay(JNIEnv *env, jobject self, jlong display_id) {
+    ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIUlRenderer;
+        if (display_id < 0 || display_id > UINT32_MAX) throw std::invalid_argument("Invalid display ID");
+        reinterpret_cast<ultralight::Renderer *>(JNIUlRenderer::HANDLE.get(env, self))->RefreshDisplay(static_cast<uint32_t>(display_id));
+    });
+}
 
 JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeCreateSession(
     JNIEnv *env, jobject self, jboolean is_persistent, jstring name
@@ -56,6 +67,12 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_n
 
         ultralight::ViewConfig ul_config;
         ul_config.is_accelerated = UlViewConfig::IS_ACCELERATED.get(env, j_config);
+        if (ul_config.is_accelerated && !ultralight::Platform::instance().gpu_driver()) {
+            throw std::invalid_argument("Accelerated views require a GPUDriver; install it on UltralightPlatform before creating the renderer");
+        }
+        if (width <= 0 || height <= 0) {
+            throw std::invalid_argument("View dimensions must be positive");
+        }
         ul_config.is_transparent = UlViewConfig::IS_TRANSPARENT.get(env, j_config);
         ul_config.initial_device_scale = UlViewConfig::INITIAL_DEVICE_SCALE.get(env, j_config);
         ul_config.initial_focus = UlViewConfig::INITIAL_FOCUS.get(env, j_config);
@@ -114,6 +131,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nati
 
         auto *renderer = reinterpret_cast<ultralight::Renderer *>(JNIUlRenderer::HANDLE.get(env, self));
         renderer->Render();
+        if (auto *driver = dynamic_cast<ujr::GPUDriver *>(ultralight::Platform::instance().gpu_driver())) driver->rethrowFailure(env.operator->());
     });
 }
 
@@ -126,7 +144,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeRenderOnly(JNIEnv *en
         auto *renderer = reinterpret_cast<ultralight::Renderer *>(JNIUlRenderer::HANDLE.get(env, self));
 
         auto view_count = env->GetArrayLength(views);
-        auto **view_handles = new ultralight::View *[view_count];
+        std::vector<ultralight::View *> view_handles(view_count);
 
         for (jsize i = 0; i < view_count; i++) {
             auto j_view = ujr::JniLocalRef<jobject>::wrap(env, env->GetObjectArrayElement(views, i));
@@ -135,7 +153,8 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeRenderOnly(JNIEnv *en
             view_handles[i] = view;
         }
 
-        renderer->RenderOnly(view_handles, view_count);
+        renderer->RenderOnly(view_handles.data(), view_count);
+        if (auto *driver = dynamic_cast<ujr::GPUDriver *>(ultralight::Platform::instance().gpu_driver())) driver->rethrowFailure(env.operator->());
     });
 }
 

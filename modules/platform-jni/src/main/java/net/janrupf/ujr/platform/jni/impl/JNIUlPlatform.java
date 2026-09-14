@@ -26,6 +26,14 @@ public class JNIUlPlatform implements UlPlatform {
     }
 
     @Override
+    public void setGPUDriver(net.janrupf.ujr.api.gpu.UltralightGPUDriver driver) { nativeSetGPUDriver(driver); }
+    private native void nativeSetGPUDriver(net.janrupf.ujr.api.gpu.UltralightGPUDriver driver);
+
+    @Override
+    public String version() { return nativeVersion(); }
+    private native String nativeVersion();
+
+    @Override
     public void setConfig(UlConfig config) {
         nativeSetConfig(config);
     }

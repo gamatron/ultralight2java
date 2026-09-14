@@ -73,6 +73,7 @@ endif()
 # Add CMake targets #
 #####################
 set(UJR_SOURCES
+        src/GPUDriver.cpp
         src/javascript/JniJavaScriptValueException.cpp
         src/javascript/JSClass.cpp
         src/javascript/JSClassFactory.cpp
@@ -132,6 +133,12 @@ set(UJR_SOURCES
         src/View.cpp)
 
 add_library(ultralight-java-reborn SHARED ${UJR_SOURCES})
+if(MSVC)
+    # JDK 11 can preload its older msvcp140.dll. Use the ABI-compatible mutex initializer.
+    # https://github.com/microsoft/STL/wiki/Changelog#vs-2022-1710
+    target_compile_definitions(ultralight-java-reborn PRIVATE _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
+    target_link_libraries(ultralight-java-reborn PRIVATE Version)
+endif()
 target_include_directories(ultralight-java-reborn PRIVATE ${UJR_JNI_HEADER_DIR} ${CMAKE_CURRENT_LIST_DIR}/include)
 target_link_libraries(ultralight-java-reborn PRIVATE ultralight JNI::JNI)
 

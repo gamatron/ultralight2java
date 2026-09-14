@@ -7,6 +7,10 @@ import net.janrupf.ujr.api.logger.UltralightLogger;
 import net.janrupf.ujr.api.surface.UltralightSurfaceFactory;
 
 public interface UlPlatform {
+    default String version() { return "unknown"; }
+
+    default void setGPUDriver(net.janrupf.ujr.api.gpu.UltralightGPUDriver driver) { throw new UnsupportedOperationException("GPU driver not supported by provider"); }
+
     void setConfig(UlConfig config);
 
     void usePlatformFontLoader();
