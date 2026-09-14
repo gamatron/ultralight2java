@@ -28,7 +28,7 @@ publishing {
         } else {
             maven {
                 name = "github-maven-ultralight-java-reborn"
-                url = uri("file://${rootProject.buildDir}/maven-repo")
+                url = rootProject.layout.buildDirectory.dir("maven-repo").get().asFile.toURI()
             }
         }
     }

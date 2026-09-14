@@ -1,8 +1,14 @@
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-
 group = "net.janrupf.ultralight"
 version = determineProjectVersion()
+
+fun gitCommand(vararg arguments: String): Pair<Int, String> {
+    val output = providers.exec {
+        commandLine("git", "-c", "safe.directory=${rootDir.invariantSeparatorsPath}", *arguments)
+        isIgnoreExitValue = true
+    }
+
+    return output.result.get().exitValue to output.standardOutput.asText.get()
+}
 
 fun determineProjectVersion(): String {
     // Attempt to read the version from the project properties
@@ -13,28 +19,16 @@ fun determineProjectVersion(): String {
 
     // Else attempt to read the version from the commit hash
     try {
-        val revStdoutCollector = ByteArrayOutputStream()
-        val revExecution = exec {
-            executable = "git"
-            args = listOf("-c", "safe.directory=${rootDir.invariantSeparatorsPath}", "rev-parse", "--short=16", "HEAD")
-            isIgnoreExitValue = true
-            standardOutput = revStdoutCollector
+        val (revExitValue, revOutput) = gitCommand("rev-parse", "--short=16", "HEAD")
+
+        if (revExitValue == 0) {
+            val (diffExitValue, diffOutput) = gitCommand("diff", "--stat")
+
+            val isDirty = diffExitValue != 0 || diffOutput.trim().isNotEmpty()
+
+            return "0.0.0${if (isDirty) "-DIRTY" else ""}-${revOutput.trim()}"
         }
-
-        if (revExecution.exitValue == 0) {
-            val diffStdoutCollector = ByteArrayOutputStream()
-            val diffExecution = exec {
-                executable = "git"
-                args = listOf("-c", "safe.directory=${rootDir.invariantSeparatorsPath}", "diff", "--stat")
-                isIgnoreExitValue = true
-                standardOutput = diffStdoutCollector
-            }
-
-            val isDirty = diffExecution.exitValue != 0 || String(diffStdoutCollector.toByteArray()).trim().isNotEmpty()
-
-            return "0.0.0${if (isDirty) "-DIRTY" else ""}-${String(revStdoutCollector.toByteArray()).trim()}"
-        }
-    } catch (e: IOException) {
+    } catch (e: Exception) {
         logger.warn("Failed to determine project version from git commit hash", e)
     }
 

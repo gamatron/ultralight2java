@@ -20,11 +20,11 @@ The launcher uses `java` on PATH. Override it with `UJR_RUNTIME_JAVA_HOME`. It w
 
 SDK DLLs, ICU, certificates, Java dependencies, HTML and shader sources are included. The JDK and graphics driver are not included. No downloads are needed at runtime. The ZIP also contains the wrapper/SDK license files.
 
-**Runtime detail:** the old local JDK 11.0.18 bundles an outdated `msvcp140.dll` which crashes inside WebCore 1.4.1. JNI checks the actually loaded C++ runtime (minimum 14.40) and rejects it with a readable diagnostic. Updating only the system redistributable may not replace the JDK's bundled copy. The Java demo targets Java 11 bytecode but has been tested on JDK 25. Build and runtime JDKs are intentionally separate.
+**Runtime detail:** the Java demo targets Java 11 bytecode but has been tested on JDK 25. Build and runtime JDKs are intentionally separate; the build runs Gradle on JDK 21, while the demo runs on the current runtime JDK.
 
 ## Build from source
 
-Requirements: Gradle **8.1.1** (wrapper included), **JDK 11 for the build**, CMake >= **3.25**, Visual Studio 2022 x64 C++ Build Tools and Windows SDK. This is a Gradle/CMake project, not sbt.
+Requirements: Gradle **9.7.1** (wrapper included), **JDK 21 for the build** (JDK 17+ is required by Gradle 9), CMake >= **3.25**, Visual Studio 2022 x64 C++ Build Tools and Windows SDK. This is a Gradle/CMake project, not sbt.
 
 Place the supplied **1.4.1-263f6bd** SDK in `sdk/`. Optional project-local CMake installation:
 
@@ -40,7 +40,7 @@ From the repository root:
 ./scripts/run-demo.ps1 --gpu
 ```
 
-The build script discovers JDK 11 under `C:/Program Files/Eclipse Adoptium`, or uses `UJR_BUILD_JAVA_HOME`. It uses project-local `.gradle-user-home` and finds CMake via `CMAKE`, `.tools/python`, the standard installation or PATH. It checks MSVC availability. Integration tasks use local JDK 25 or `UJR_RUNTIME_JAVA_HOME`. Gradle also accepts `-Pujr.runtimeJavaHome=...` and `-Pujr.sdkDir=...`; relative SDK paths resolve from the project root. Git uses per-command `-c safe.directory`.
+The build script discovers JDK 21 (then 17 or 25) under `C:/Program Files/Eclipse Adoptium`, or uses `UJR_BUILD_JAVA_HOME`. It uses project-local `.gradle-user-home` and finds CMake via `CMAKE`, `.tools/python`, the standard installation or PATH. It checks MSVC availability. Integration tasks use local JDK 25 or `UJR_RUNTIME_JAVA_HOME`. Gradle also accepts `-Pujr.runtimeJavaHome=...` and `-Pujr.sdkDir=...`; relative SDK paths resolve from the project root. Git uses per-command `-c safe.directory`.
 
 SDK version, required files and PE x64 architecture are checked before linking. The old SDK download is removed. The first build downloads Gradle/Maven dependencies and needs network access; subsequent builds can use `--offline`. Global Java/Git settings are not changed.
 

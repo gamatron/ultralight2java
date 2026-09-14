@@ -48,7 +48,7 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v2
         with:
-          java-version: 17 # Even though we target Java 8, we need Java 17 to build
+          java-version: 21 # Even though we target Java 8, buildSrc uses a Java 21 toolchain
           distribution: temurin
           architecture: ${{ matrix.arch }}
 
@@ -99,7 +99,7 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v2
         with:
-          java-version: 17 # Even though we target Java 8, we need Java 17 to build
+          java-version: 21 # Even though we target Java 8, buildSrc uses a Java 21 toolchain
           distribution: temurin
 
       - name: Build libraries

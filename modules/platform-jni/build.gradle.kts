@@ -9,6 +9,14 @@ plugins {
     id("ujr.publish-conventions")
 }
 
+tasks.named<Javadoc>("javadoc") {
+    classpath = files(
+        sourceSets.main.get().output,
+        configurations["compileClasspath"],
+        project(":modules:ultralight-java-reborn-core").tasks.named<Jar>("jar"),
+    )
+}
+
 /**
  * Finds a program on the system.
  */
@@ -79,7 +87,6 @@ configurations {
     val nativesElements = create("nativesElements") {
         isCanBeResolved = false
         isCanBeConsumed = true
-        isVisible = false
 
         attributes {
             attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
@@ -107,7 +114,7 @@ tasks.named<JavaCompile>("compileJava") {
 // Sometimes we want to disable the native build, for example when cross-compiling
 val prebuiltNativesDir =
     project.properties["ujr.prebuiltNativesDir"]?.toString()?.let { file(it) } ?: file(
-        buildDir.resolve("prebuilt-natives")
+        layout.buildDirectory.dir("prebuilt-natives").get().asFile
     )
 val importPrebuiltNatives = project.properties["ujr.importPrebuiltNatives"]?.toString()?.toBoolean() ?: false
 
@@ -116,7 +123,7 @@ if (!importPrebuiltNatives) {
         if (project.properties["ujr.nativeReleaseBuild"]?.toString()?.toBoolean() == true) "Release" else "Debug"
 
     // During gradle configuration, also perform CMake configuration
-    val nativeDir = buildDir.toPath().resolve("native")
+    val nativeDir = layout.buildDirectory.dir("native").get().asFile.toPath()
 
     val cmakeRunDir = nativeDir.resolve("cmake")
     val cmake = findCMake()
@@ -234,9 +241,9 @@ if (!importPrebuiltNatives) {
             .replace(File.separatorChar, '/')
 
         // Run CMake after project evaluation and configuration has finished
-        exec {
-            executable = cmake.toString()
-            args = listOf(
+        val cmakeResult = providers.exec {
+            commandLine(
+                cmake.toString(),
                 "-S", cmakeSource,
                 "-B", cmakeBinaryDir,
                 "-DUJR_JNI_HEADER_DIR=${tasks.getByName<JavaCompile>("compileJava").options.headerOutputDirectory.get()}",
@@ -244,11 +251,15 @@ if (!importPrebuiltNatives) {
                 "-DCMAKE_BUILD_TYPE=$nativeConfiguration",
                 "-DUJR_SDK_DIR=${rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk").invariantSeparatorsPath}",
             )
+        }.result.get()
+
+        if (cmakeResult.exitValue != 0) {
+            throw GradleException("CMake configuration failed with exit code ${cmakeResult.exitValue}")
         }
 
         tasks.register<Copy>("exportPrebuiltNatives") {
             val systemIdent = Files.readAllLines(cmakeRunDir.resolve("ultralight.ident")).first()
-            destinationDir = prebuiltNativesDir.resolve(systemIdent)
+            into(prebuiltNativesDir.resolve(systemIdent))
 
             dependsOn(compactNativeTask)
             from(compactedDir)

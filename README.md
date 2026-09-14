@@ -15,7 +15,7 @@ Both CPU bitmap rendering and real GPU rendering through a Java/LWJGL OpenGL GPU
 ./scripts/run-demo.ps1 --gpu
 ```
 
-See [build, runtime and verification instructions](docs/DEMO.md). Build uses JDK 11; the demo is tested on JDK 25 because the old local JDK 11 bundles a C++ runtime incompatible with WebCore 1.4.1. The published snapshot instructions below describe the original upstream library, not this local port.
+See [build, runtime and verification instructions](docs/DEMO.md). Build uses Gradle 9.7.1 with JDK 21; the demo is tested on JDK 25. The published snapshot instructions below describe the original upstream library, not this local port.
 
 # About
 

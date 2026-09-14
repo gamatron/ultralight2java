@@ -96,7 +96,7 @@ fun integrationTask(name: String, entrypoint: String, arguments: List<String>) {
         classpath = sourceSets.main.get().runtimeClasspath
         mainClass.set(entrypoint)
         val runtimeHome = providers.gradleProperty("ujr.runtimeJavaHome").orNull
-        if (runtimeHome != null) executable = file("$runtimeHome/bin/java.exe").absolutePath
+        if (runtimeHome != null) setExecutable(file("$runtimeHome/bin/java.exe").absolutePath)
         jvmArgs("-Xcheck:jni", "-Dfile.encoding=UTF-8")
         if (runtimeHome != null && file("$runtimeHome/release").readText().contains("JAVA_VERSION=\"25")) {
             jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")

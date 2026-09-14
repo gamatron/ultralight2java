@@ -5,13 +5,24 @@ $projectRoot = Split-Path $PSScriptRoot -Parent
 $oldJava = $env:JAVA_HOME
 $oldGradle = $env:GRADLE_USER_HOME
 $oldCmake = $env:CMAKE
+$oldPath = $env:PATH
+# Windows environment variable names are case-insensitive, but some launchers can
+# expose both PATH and Path. MSBuild rejects that duplicate environment.
+Remove-Item Env:Path -ErrorAction SilentlyContinue
+$env:Path = $oldPath
 try {
     $buildHome = $env:UJR_BUILD_JAVA_HOME
     if (-not $buildHome) {
-        $jdk = Get-ChildItem 'C:/Program Files/Eclipse Adoptium' -Directory -Filter 'jdk-11*' | Sort-Object Name -Descending | Select-Object -First 1
+        $jdk = $null
+        foreach ($pattern in @('jdk-21*', 'jdk-17*', 'jdk-25*')) {
+            $jdk = Get-ChildItem 'C:/Program Files/Eclipse Adoptium' -Directory -Filter $pattern -ErrorAction SilentlyContinue |
+                Sort-Object Name -Descending |
+                Select-Object -First 1
+            if ($jdk) { break }
+        }
         if ($jdk) { $buildHome = $jdk.FullName }
     }
-    if (-not $buildHome -or -not (Test-Path (Join-Path $buildHome 'bin/javac.exe'))) { throw 'Set UJR_BUILD_JAVA_HOME to a JDK 11 installation.' }
+    if (-not $buildHome -or -not (Test-Path (Join-Path $buildHome 'bin/javac.exe'))) { throw 'Set UJR_BUILD_JAVA_HOME to a JDK 17 or newer installation.' }
     $env:JAVA_HOME = $buildHome
     $env:GRADLE_USER_HOME = Join-Path $projectRoot '.gradle-user-home'
     $cmakeCandidates = @(
@@ -21,7 +32,7 @@ try {
     )
     $cmakeCommand = Get-Command cmake -ErrorAction SilentlyContinue
     if ($cmakeCommand) { $cmakeCandidates += $cmakeCommand.Source }
-    $env:CMAKE = $cmakeCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    $env:CMAKE = $cmakeCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -ErrorAction SilentlyContinue) } | Select-Object -First 1
     if (-not $env:CMAKE) { throw 'CMake >= 3.25 is required. Set CMAKE or install into .tools/python using pip.' }
     $vswhere = 'C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe'
     if (-not (Test-Path $vswhere)) { throw 'Visual Studio C++ Build Tools are required.' }
@@ -44,4 +55,6 @@ try {
     $env:JAVA_HOME = $oldJava
     $env:GRADLE_USER_HOME = $oldGradle
     $env:CMAKE = $oldCmake
+    Remove-Item Env:Path -ErrorAction SilentlyContinue
+    $env:Path = $oldPath
 }
