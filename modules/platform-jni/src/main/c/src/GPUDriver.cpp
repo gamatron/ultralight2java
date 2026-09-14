@@ -4,12 +4,22 @@
 #include <Ultralight/RenderTarget.h>
 #include "ujr/util/JniException.hpp"
 
+// The command wire layout changed in 1.4.1. Keep the adapter pinned to the
+// 1.4.0 layout used by this checkout while still producing a useful diagnostic
+// if a newer SDK is accidentally selected.
+#if ULTRALIGHT_VERSION_PATCH >= 1
 static_assert(sizeof(ultralight::Command) == 826);
 static_assert(sizeof(ultralight::GPUState) == 813);
-static_assert(sizeof(ultralight::RenderTarget) == 42);
 static_assert(offsetof(ultralight::GPUState, uniform_integer) == 91);
 static_assert(offsetof(ultralight::GPUState, clip) == 284);
 static_assert(offsetof(ultralight::GPUState, scissor_rect) == 797);
+#else
+static_assert(sizeof(ultralight::Command) == 794);
+static_assert(sizeof(ultralight::GPUState) == 781);
+static_assert(offsetof(ultralight::GPUState, clip) == 252);
+static_assert(offsetof(ultralight::GPUState, scissor_rect) == 765);
+#endif
+static_assert(sizeof(ultralight::RenderTarget) == 42);
 static_assert(sizeof(ultralight::Vertex_2f_4ub_2f) == 20);
 static_assert(sizeof(ultralight::Vertex_2f_4ub_2f_2f_28f) == 140);
 

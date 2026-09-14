@@ -101,13 +101,13 @@ configurations {
 }
 
 tasks.named<JavaCompile>("compileJava") {
-    val minCompilerVersion = JavaVersion.VERSION_11
+    val minCompilerVersion = JavaVersion.VERSION_17
 
     if (javaCompiler.get()
             .metadata
             .languageVersion.asInt() < JavaLanguageVersion.of(minCompilerVersion.majorVersion).asInt()
     ) {
-        throw GradleException("Do to a bug in the Java 8 compiler, you need to use at least Java 11 to compile this project even though Java 8 is supported at runtime")
+        throw GradleException("JDK 17 or newer is required to compile this project")
     }
 }
 

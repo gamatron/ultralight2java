@@ -1,5 +1,6 @@
 #include <jni.h>
-#ifdef _WIN32
+#include <Ultralight/Defines.h>
+#if defined(_WIN32) && ULTRALIGHT_VERSION_PATCH >= 1
 #include <Windows.h>
 #include <vector>
 #include <cstdio>
@@ -25,7 +26,7 @@ namespace {
 #include "ujr/util/JniEnv.hpp"
 
 extern "C" [[maybe_unused]] jint JNI_OnLoad(JavaVM *vm, void *) {
-#ifdef _WIN32
+#if defined(_WIN32) && ULTRALIGHT_VERSION_PATCH >= 1
     if (!compatible_msvc_runtime()) {
         std::fputs("Ultralight 1.4.1 requires Microsoft C++ runtime 14.40 or newer. "
                    "This JVM loaded an older msvcp140.dll. Use a current JDK (tested: JDK 25); "

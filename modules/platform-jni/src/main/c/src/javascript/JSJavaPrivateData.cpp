@@ -1,6 +1,22 @@
 #include "ujr/javascript/JSJavaPrivateData.hpp"
 
+#include <unordered_map>
+
 namespace ujr {
+    namespace {
+        std::unordered_map<JSClassRef, JSClassJavaSharedData *> &class_data() {
+            static std::unordered_map<JSClassRef, JSClassJavaSharedData *> data;
+            return data;
+        }
+    }
+
+    JSClassJavaSharedData *shared_data_for_class(JSClassRef clazz) {
+        auto it = class_data().find(clazz);
+        return it == class_data().end() ? nullptr : it->second;
+    }
+
+    void register_shared_data(JSClassRef clazz, JSClassJavaSharedData *data) { class_data()[clazz] = data; }
+
     JSJavaPrivateData::JSJavaPrivateData(
         std::shared_ptr<const JSClassJavaSharedData> shared_data,
         const JniEnv &env,

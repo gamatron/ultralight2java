@@ -4,7 +4,7 @@
 
 ###### Complete rewrite of the original Java wrapper for the [Ultralight](https://ultralig.ht) web engine
 
-## Local Ultralight 1.4.1 port (Windows x64)
+## Local Ultralight 1.4.0 port (Windows/Linux x64)
 
 This checkout builds against the SDK in `sdk/` and includes an offline Java / LWJGL **3.4.2** demo.
 Both CPU bitmap rendering and real GPU rendering through a Java/LWJGL OpenGL GPUDriver are implemented.
@@ -15,7 +15,7 @@ Both CPU bitmap rendering and real GPU rendering through a Java/LWJGL OpenGL GPU
 ./scripts/run-demo.ps1 --gpu
 ```
 
-See [build, runtime and verification instructions](docs/DEMO.md). Build uses Gradle 9.7.1 with JDK 21; the demo is tested on JDK 25. The published snapshot instructions below describe the original upstream library, not this local port.
+See [build, runtime and verification instructions](docs/DEMO.md). Build uses Gradle 9.7.1 on JDK 21 and targets JDK 17; the demo is tested on JDK 25. The published snapshot instructions below describe the original upstream library, not this local port.
 
 # About
 

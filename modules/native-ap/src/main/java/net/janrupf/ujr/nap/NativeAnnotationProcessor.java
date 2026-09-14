@@ -42,7 +42,7 @@ public class NativeAnnotationProcessor implements Processor {
 
     @Override
     public SourceVersion getSupportedSourceVersion() {
-        return SourceVersion.RELEASE_8;
+        return SourceVersion.RELEASE_17;
     }
 
     @Override
@@ -83,10 +83,21 @@ public class NativeAnnotationProcessor implements Processor {
 
                         //noinspection unchecked
                         for (AnnotationValue targetClass : (List<? extends AnnotationValue>) targetClasses.getValue()) {
-                            // The target class is always a TypeMirror
-                            TypeMirror targetClassType = (TypeMirror) targetClass.getValue();
-                            TypeElement targetClassElement =
-                                    (TypeElement) processingEnvironment.getTypeUtils().asElement(targetClassType);
+                            // javac normally exposes a class literal as a TypeMirror. Some compiler/toolchain
+                            // combinations expose its qualified name as a String instead, so accept both forms.
+                            Object targetClassValue = targetClass.getValue();
+                            TypeElement targetClassElement;
+                            if (targetClassValue instanceof TypeMirror) {
+                                targetClassElement = (TypeElement) processingEnvironment.getTypeUtils()
+                                        .asElement((TypeMirror) targetClassValue);
+                            } else {
+                                targetClassElement = processingEnvironment.getElementUtils()
+                                        .getTypeElement(targetClassValue.toString());
+                            }
+                            if (targetClassElement == null) {
+                                throw new IllegalStateException("Unable to resolve @NativeAccessOther target "
+                                        + targetClassValue);
+                            }
 
                             // Add all fields of the target type to the target collector
                             for (VariableElement field : ElementFilter.fieldsIn(targetClassElement.getEnclosedElements())) {

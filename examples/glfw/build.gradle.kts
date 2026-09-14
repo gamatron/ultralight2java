@@ -5,8 +5,8 @@ plugins {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
 repositories {
@@ -84,9 +84,18 @@ distributions {
 }
 
 tasks.named<ProcessResources>("processResources") {
-    from(rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk").resolve("shaders/generated/temp")) {
-        include("*.glsl")
-        into("ultralight-shaders")
+    val sdkRoot = rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk")
+    val generatedShaders = sdkRoot.resolve("shaders/generated/temp")
+    if (generatedShaders.isDirectory) {
+        from(generatedShaders) {
+            include("*.glsl")
+            into("ultralight-shaders")
+        }
+    } else {
+        from(sdkRoot.resolve("shaders/glsl")) {
+            include("shader_*.h")
+            into("ultralight-shaders")
+        }
     }
 }
 
@@ -96,7 +105,10 @@ fun integrationTask(name: String, entrypoint: String, arguments: List<String>) {
         classpath = sourceSets.main.get().runtimeClasspath
         mainClass.set(entrypoint)
         val runtimeHome = providers.gradleProperty("ujr.runtimeJavaHome").orNull
-        if (runtimeHome != null) setExecutable(file("$runtimeHome/bin/java.exe").absolutePath)
+        if (runtimeHome != null) {
+            val executable = if (Os.isFamily(Os.FAMILY_WINDOWS)) "java.exe" else "java"
+            setExecutable(file("$runtimeHome/bin/$executable").absolutePath)
+        }
         jvmArgs("-Xcheck:jni", "-Dfile.encoding=UTF-8")
         if (runtimeHome != null && file("$runtimeHome/release").readText().contains("JAVA_VERSION=\"25")) {
             jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")

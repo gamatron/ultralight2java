@@ -4,9 +4,15 @@
 #include <string>
 #include <unordered_map>
 
+#include <JavaScriptCore/JSObjectRef.h>
+
 #include "ujr/util/JniRef.hpp"
 
 namespace ujr {
+    struct JSClassJavaSharedData;
+    JSClassJavaSharedData *shared_data_for_class(JSClassRef clazz);
+    void register_shared_data(JSClassRef clazz, JSClassJavaSharedData *data);
+
     /**
      * Callbacks for a JavaScript property.
      */

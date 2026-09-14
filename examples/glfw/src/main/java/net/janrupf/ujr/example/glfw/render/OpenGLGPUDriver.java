@@ -3,7 +3,6 @@ package net.janrupf.ujr.example.glfw.render;
 import net.janrupf.ujr.api.gpu.UltralightGPUDriver;
 import net.janrupf.ujr.api.gpu.GPUCommandLayout;
 import org.lwjgl.opengl.GL33C;
-import org.lwjgl.system.MemoryUtil;
 import java.nio.*;
 import java.nio.charset.StandardCharsets;
 import java.io.*;
@@ -11,28 +10,23 @@ import java.util.*;
 import static org.lwjgl.opengl.GL33C.*;
 import static net.janrupf.ujr.api.gpu.GPUCommandLayout.*;
 
-/** OpenGL 3.3 Ultralight 1.4.1 driver. Owns a dedicated context; callbacks execute synchronously.
- * All five SDK shaders, path/quad geometry, glyph/image textures, clipping and CSS filter passes.
+/** OpenGL 3.3 Ultralight 1.4.0 driver. Owns a dedicated context; callbacks execute synchronously.
+ * The 1.4.0 SDK exposes the fill and fill-path GLSL programs as C++ string headers.
  */
 public final class OpenGLGPUDriver implements UltralightGPUDriver, AutoCloseable {
     private final Thread owner = Thread.currentThread();
     private static final class Geometry { int vao, vertices, indices, format; }
     private final Map<Integer, Integer> textures = new HashMap<>(), buffers = new HashMap<>();
     private final Map<Integer, Geometry> geometry = new HashMap<>();
-    private final int[] programs = new int[5];
-    private final ByteBuffer uniforms = MemoryUtil.memCalloc(800).order(ByteOrder.nativeOrder());
-    private int ubo;
+    private final int[] programs = new int[2];
     private boolean closed;
     private long draws, commandLists;
-    private final long[] shaderDraws = new long[5];
+    private final long[] shaderDraws = new long[2];
 
     public OpenGLGPUDriver() {
         try {
-            String[] fragments = {"fill", "fill_path", "filter_basic", "filter_blur", "filter_dropshadow"};
+            String[] fragments = {"fill", "fill_path"};
             for (int i = 0; i < programs.length; i++) programs[i] = program(i == 1 ? "vertex_path" : "vertex_quad", fragments[i]);
-            ubo = glGenBuffers(); glBindBuffer(GL_UNIFORM_BUFFER, ubo);
-            glBufferData(GL_UNIFORM_BUFFER, 800, GL_DYNAMIC_DRAW);
-            glBindBuffer(GL_UNIFORM_BUFFER, 0);
         } catch (RuntimeException e) { close(); throw e; }
     }
     public long drawCount() { return draws; }
@@ -47,7 +41,7 @@ public final class OpenGLGPUDriver implements UltralightGPUDriver, AutoCloseable
     }
     @Override public void endSynchronize() {
         glBindFramebuffer(GL_FRAMEBUFFER, 0); glBindVertexArray(0); glUseProgram(0);
-        glBindBuffer(GL_ARRAY_BUFFER, 0); glBindBuffer(GL_UNIFORM_BUFFER, 0);
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
         glDisable(GL_SCISSOR_TEST); glDisable(GL_BLEND); glActiveTexture(GL_TEXTURE0);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         check("GPU synchronize");
@@ -134,23 +128,47 @@ public final class OpenGLGPUDriver implements UltralightGPUDriver, AutoCloseable
             } else glDisable(GL_SCISSOR_TEST);
             for(int i=0;i<3;i++) { int tex=b.getInt(c+TEXTURE_1+i*4);glActiveTexture(GL_TEXTURE0+i);glBindTexture(GL_TEXTURE_2D,tex==0?0:texture(tex)); }
             glUseProgram(programs[shader]);
-            uniforms.putFloat(0,0).putFloat(4,b.getInt(c+WIDTH)).putFloat(8,b.getInt(c+HEIGHT)).putFloat(12,1);
-            copy(b,c+TRANSFORM,uniforms,16,64);copy(b,c+INTEGERS,uniforms,80,32);copy(b,c+SCALARS,uniforms,112,32);
-            copy(b,c+VECTORS,uniforms,144,128);uniforms.putInt(272,Byte.toUnsignedInt(b.get(c+CLIP_SIZE)));
-            copy(b,c+CLIPS,uniforms,288,512);
-            glBindBuffer(GL_UNIFORM_BUFFER,ubo);glBufferSubData(GL_UNIFORM_BUFFER,0,uniforms);glBindBufferBase(GL_UNIFORM_BUFFER,0,ubo);
+            uploadUniforms(b, c);
             Geometry g=require(geometry,b.getInt(c+GEOMETRY),"geometry");glBindVertexArray(g.vao);
             glDrawElements(GL_TRIANGLES,b.getInt(c+INDEX_COUNT),GL_UNSIGNED_INT,Integer.toUnsignedLong(b.getInt(c+INDEX_OFFSET))*4);
             draws++;shaderDraws[shader]++;check("draw shader " + shader);
         }
     }
-    private static void copy(ByteBuffer src,int from,ByteBuffer dst,int to,int length) {
-        for(int i=0;i<length;i++) dst.put(to+i,src.get(from+i));
+    private void uploadUniforms(ByteBuffer b, int c) {
+        int p = programs[Byte.toUnsignedInt(b.get(c + SHADER))];
+        int width = b.getInt(c + WIDTH), height = b.getInt(c + HEIGHT);
+        glUniform4f(glGetUniformLocation(p, "State"), 0, width, height, 1);
+        glUniformMatrix4fv(glGetUniformLocation(p, "Transform"), false, floats(b, c + TRANSFORM, 64));
+        glUniform4fv(glGetUniformLocation(p, "Scalar4"), floats(b, c + SCALARS, 32));
+        glUniform4fv(glGetUniformLocation(p, "Vector"), floats(b, c + VECTORS, 128));
+        glUniform1ui(glGetUniformLocation(p, "ClipSize"), Byte.toUnsignedInt(b.get(c + CLIP_SIZE)));
+        glUniformMatrix4fv(glGetUniformLocation(p, "Clip"), false, floats(b, c + CLIPS, 512));
+    }
+    private static FloatBuffer floats(ByteBuffer source, int offset, int length) {
+        ByteBuffer bytes = source.duplicate().order(ByteOrder.nativeOrder());
+        bytes.position(offset).limit(offset + length);
+        return bytes.slice().order(ByteOrder.nativeOrder()).asFloatBuffer();
     }
     private static String source(String name, boolean vertex) {
-        try(InputStream in=OpenGLGPUDriver.class.getResourceAsStream("/ultralight-shaders/"+name+".glsl")) {
+        String resource;
+        switch (name) {
+            case "vertex_path": resource = "shader_v2f_c4f_t2f_vert.h"; break;
+            case "vertex_quad": resource = "shader_v2f_c4f_t2f_t2f_d28f_vert.h"; break;
+            case "fill": resource = "shader_fill_frag.h"; break;
+            case "fill_path": resource = "shader_fill_path_frag.h"; break;
+            default: throw new IllegalArgumentException("Unknown SDK shader " + name);
+        }
+        InputStream shaderStream = OpenGLGPUDriver.class.getResourceAsStream("/ultralight-shaders/" + resource);
+        if (shaderStream == null) {
+            shaderStream = OpenGLGPUDriver.class.getResourceAsStream("/ultralight-shaders/" + name + ".glsl");
+        }
+        try (InputStream in = shaderStream) {
             if(in==null)throw new IllegalStateException("Missing SDK shader " + name);
             String s=new String(in.readAllBytes(),StandardCharsets.UTF_8);
+            if (s.contains("R\"(")) {
+                int begin = s.indexOf("R\"(") + 3, end = s.lastIndexOf(")\"");
+                s = s.substring(begin, end);
+            }
             // DXC's stage prefixes differ; GLSL 330 links varyings by name.
             return vertex?s.replace("out_var_","vary_"):s.replace("in_var_","vary_");
         } catch(IOException e){throw new IllegalStateException(e);}
@@ -162,11 +180,18 @@ public final class OpenGLGPUDriver implements UltralightGPUDriver, AutoCloseable
     private static int program(String vertex,String fragment) {
         int v=shader(vertex,true), f=0,p=0;
         try {
-            f=shader(fragment,false);p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);
+            f=shader(fragment,false);p=glCreateProgram();
+            if (vertex.equals("vertex_path")) {
+                glBindAttribLocation(p,0,"in_Position"); glBindAttribLocation(p,1,"in_Color"); glBindAttribLocation(p,2,"in_TexCoord");
+            } else {
+                glBindAttribLocation(p,0,"in_Position"); glBindAttribLocation(p,1,"in_Color"); glBindAttribLocation(p,2,"in_TexCoord");
+                glBindAttribLocation(p,3,"in_ObjCoord");
+                for (int i=0;i<7;i++) glBindAttribLocation(p,4+i,"in_Data"+i);
+            }
+            glBindFragDataLocation(p,0,"out_Color"); glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);
             if(glGetProgrami(p,GL_LINK_STATUS)==GL_FALSE)throw new IllegalStateException(fragment+": "+glGetProgramInfoLog(p));
-            glUseProgram(p);int block=glGetUniformBlockIndex(p,"type_Uniforms");
-            if(block!=GL_INVALID_INDEX)glUniformBlockBinding(p,block,0);
-            for(int i=0;i<3;i++){int uniform=glGetUniformLocation(p,"SPIRV_Cross_CombinedTexture"+i+"Sampler0");if(uniform>=0)glUniform1i(uniform,i);}
+            glUseProgram(p);
+            for(int i=1;i<=3;i++){int uniform=glGetUniformLocation(p,"Texture"+i);if(uniform>=0)glUniform1i(uniform,i-1);}
             return p;
         } catch(RuntimeException e){if(p!=0)glDeleteProgram(p);throw e;}
         finally{glDeleteShader(v);if(f!=0)glDeleteShader(f);}
@@ -178,7 +203,7 @@ public final class OpenGLGPUDriver implements UltralightGPUDriver, AutoCloseable
         for(int id:new ArrayList<>(buffers.keySet()))destroyRenderBuffer(id);
         for(int id:new ArrayList<>(textures.keySet()))destroyTexture(id);
         for(int p:programs)if(p!=0)glDeleteProgram(p);
-        if(ubo!=0)glDeleteBuffers(ubo);MemoryUtil.memFree(uniforms);closed=true;
+        closed=true;
         System.out.println("GPU driver: " + draws + " draw calls in " + commandLists + " command lists, shader draws " + Arrays.toString(shaderDraws) + "; resources released");
     }
 }

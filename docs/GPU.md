@@ -1,6 +1,6 @@
 # GPU driver implementation
 
-The library exposes Ultralight 1.4.1 GPU callbacks in Java; the example implements them with LWJGL 3.4.2 desktop OpenGL 3.3. The CPU backend remains usable independently.
+The library exposes Ultralight 1.4.0 GPU callbacks in Java; the example implements them with LWJGL 3.4.2 desktop OpenGL 3.3. The CPU backend remains usable independently.
 
 ## Frame flow
 
@@ -17,11 +17,11 @@ The driver owns a dedicated root context. Its VAOs/FBOs belong to that context; 
 
 Texture and geometry buffers are borrowed only for the callback duration. The example immediately uploads them with `glTexImage2D` / `glBufferData`. Any asynchronous implementation must deep-copy data before returning. The command buffer is likewise borrowed; the example consumes it immediately.
 
-`GPUCommandLayout` documents the packed **826-byte** Ultralight 1.4.1 command layout, native byte order. JNI static assertions verify command/state sizes, important offsets, vertex layouts and the **42-byte** render-target layout. This is explicitly a 1.4.1 wire format, not a promise of compatibility with future SDK headers.
+`GPUCommandLayout` documents the packed **794-byte** Ultralight 1.4.0 command layout, native byte order. JNI static assertions verify command/state sizes, important offsets, vertex layouts and the **42-byte** render-target layout. This is explicitly a 1.4.0 wire format, not a promise of compatibility with future SDK headers.
 
-A8 textures use R8 storage with alpha swizzling; image textures use BGRA uploads into RGBA8. The UBO reproduces the SDK's 800-byte std140 block. Quad vertices use 140 bytes and path vertices 20 bytes; indices are uint32. Premultiplied alpha, scissor rectangles, clip matrices, padded texture UVs and all five shader types are implemented. MSAA is not implemented.
+A8 textures use R8 storage with alpha swizzling; image textures use BGRA uploads into RGBA8. The legacy 1.4.0 shaders receive their uniforms individually. Quad vertices use 140 bytes and path vertices 20 bytes; indices are uint32. Premultiplied alpha, scissor rectangles, clip matrices and padded texture UVs are implemented. MSAA is not implemented.
 
-The supplied SDK GLSL sources are copied at build time from `sdk/shaders/generated/temp`. Vertex output / fragment input prefixes are normalized during compilation because GLSL 330 matches varying names. Projection, swizzling and uniform behavior were checked against the [official AppCore OpenGL driver](https://github.com/ultralight-ux/AppCore/blob/master/src/linux/gl/GPUDriverGL.cpp), while struct definitions and shaders come from the **local 1.4.1 SDK**, not newer upstream headers.
+The supplied SDK GLSL sources are copied at build time from `sdk/shaders/generated/temp` when present, or from the 1.4.0 `sdk/shaders/glsl` C++ string headers. Projection, swizzling and uniform behavior were checked against the [official AppCore OpenGL driver](https://github.com/ultralight-ux/AppCore/blob/master/src/linux/gl/GPUDriverGL.cpp), while struct definitions and shaders come from the **local 1.4.0 SDK**, not newer upstream headers.
 
 ## Failures and cleanup
 

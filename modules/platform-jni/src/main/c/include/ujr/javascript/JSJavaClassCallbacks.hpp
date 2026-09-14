@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JavaScriptCore/JSObjectRef.h>
+#include <Ultralight/Defines.h>
 
 namespace ujr {
     /**
@@ -11,31 +12,55 @@ namespace ujr {
         explicit JSJavaClassCallbacks() = delete;
 
         static JSValueRef get_static_property(
-            JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSStringRef property_name, JSValueRef *exception
+            JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
+            JSClassRef js_class,
+#endif
+            JSObjectRef object, JSStringRef property_name, JSValueRef *exception
         );
 
         static bool set_static_property(
             JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
             JSClassRef js_class,
+#endif
             JSObjectRef object,
             JSStringRef property_name,
             JSValueRef value,
             JSValueRef *exception
         );
 
-        static void initialize(JSContextRef ctx, JSClassRef js_class, JSObjectRef object);
+        static void initialize(JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
+                               JSClassRef js_class,
+#endif
+                               JSObjectRef object);
 
+#if ULTRALIGHT_VERSION_PATCH >= 1
         static void finalize(JSClassRef js_class, JSObjectRef object);
+#else
+        static void finalize(JSObjectRef object);
+#endif
 
-        static bool has_property(JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSStringRef property_name);
+        static bool has_property(JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
+                                 JSClassRef js_class,
+#endif
+                                 JSObjectRef object, JSStringRef property_name);
 
         static JSValueRef get_property(
-            JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSStringRef property_name, JSValueRef *exception
+            JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
+            JSClassRef js_class,
+#endif
+            JSObjectRef object, JSStringRef property_name, JSValueRef *exception
         );
 
         static bool set_property(
             JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
             JSClassRef js_class,
+#endif
             JSObjectRef object,
             JSStringRef property_name,
             JSValueRef value,
@@ -43,17 +68,29 @@ namespace ujr {
         );
 
         static bool delete_property(
-            JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSStringRef property_name, JSValueRef *exception
+            JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
+            JSClassRef js_class,
+#endif
+            JSObjectRef object, JSStringRef property_name, JSValueRef *exception
         );
 
         static void get_property_names(
-            JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSPropertyNameAccumulatorRef property_names
+            JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
+            JSClassRef js_class,
+#endif
+            JSObjectRef object, JSPropertyNameAccumulatorRef property_names
         );
 
         static JSValueRef call_as_function(
             JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
             JSClassRef js_class,
+#endif
+#if ULTRALIGHT_VERSION_PATCH >= 1
             JSStringRef class_name,
+#endif
             JSObjectRef function,
             JSObjectRef this_object,
             size_t argument_count,
@@ -63,7 +100,9 @@ namespace ujr {
 
         static JSObjectRef call_as_constructor(
             JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
             JSClassRef js_class,
+#endif
             JSObjectRef constructor,
             size_t argument_count,
             const JSValueRef arguments[],
@@ -72,7 +111,9 @@ namespace ujr {
 
         static bool has_instance(
             JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
             JSClassRef js_class,
+#endif
             JSObjectRef constructor,
             JSValueRef possible_instance,
             JSValueRef *exception
@@ -80,7 +121,9 @@ namespace ujr {
 
         static JSValueRef convert_to_type(
             JSContextRef ctx,
+#if ULTRALIGHT_VERSION_PATCH >= 1
             JSClassRef js_class,
+#endif
             JSObjectRef object,
             JSType type,
             JSValueRef *exception

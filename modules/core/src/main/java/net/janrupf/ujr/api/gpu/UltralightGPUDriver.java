@@ -20,7 +20,7 @@ public interface UltralightGPUDriver {
     void createGeometry(int id, int format, ByteBuffer vertices, ByteBuffer indices);
     void updateGeometry(int id, int format, ByteBuffer vertices, ByteBuffer indices);
     void destroyGeometry(int id);
-    /** Packed Ultralight 1.4.1 Command records, native byte order, 826 bytes each.
+    /** Packed Ultralight 1.4.0 Command records, native byte order, 794 bytes each.
      * GPUState.transform has already been projected for OpenGL offscreen rendering (flip_y=true).
      * See GPUCommandLayout. Process now or copy before returning; do not retain this buffer.
      */

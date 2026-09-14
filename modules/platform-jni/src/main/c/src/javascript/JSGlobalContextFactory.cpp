@@ -3,6 +3,7 @@
 #include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory.h"
 
 #include "ujr/javascript/JSGlobalContext.hpp"
+#include "ujr/javascript/JSJavaPrivateData.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 
 JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory_nativeCreate(
@@ -19,6 +20,9 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
         }
 
         auto context = JSGlobalContextCreate(js_global_class);
+        if (js_global_class) {
+            JSObjectSetPrivate(JSContextGetGlobalObject(context), ujr::shared_data_for_class(js_global_class));
+        }
 
         return ujr::JSGlobalContext::wrap(env, context).leak();
     });
@@ -41,6 +45,9 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory_n
 
         auto js_group = reinterpret_cast<JSContextGroupRef>(JNIJSCJSContextGroup::HANDLE.get(env, group));
         auto context = JSGlobalContextCreateInGroup(js_group, js_global_class);
+        if (js_global_class) {
+            JSObjectSetPrivate(JSContextGetGlobalObject(context), ujr::shared_data_for_class(js_global_class));
+        }
 
         return ujr::JSGlobalContext::wrap(env, context).leak();
     });

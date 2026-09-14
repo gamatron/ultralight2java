@@ -146,5 +146,6 @@ target_link_libraries(ultralight-java-reborn PRIVATE ultralight JNI::JNI)
 # Add install instructions #
 ############################
 install(TARGETS ultralight-java-reborn
-        RUNTIME
-        DESTINATION lib)
+        RUNTIME DESTINATION lib
+        LIBRARY DESTINATION lib
+        ARCHIVE DESTINATION lib)

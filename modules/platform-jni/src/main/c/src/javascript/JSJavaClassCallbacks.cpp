@@ -25,6 +25,14 @@
 #include "ujr/javascript/JSValue.hpp"
 #include "ujr/util/JniEnv.hpp"
 
+#if ULTRALIGHT_VERSION_PATCH >= 1
+#define UJR_CLASS_ARG JSClassRef js_class,
+#define UJR_CLASS_PRIVATE(object, js_class) JSClassGetPrivate(js_class)
+#else
+#define UJR_CLASS_ARG
+#define UJR_CLASS_PRIVATE(object, js_class) JSObjectGetPrivate(object)
+#endif
+
 template<typename Cb>
 std::invoke_result_t<Cb, ujr::JniEnv> js_entry_guard(JSContextRef ctx, JSValueRef *exception, Cb &&cb)
     requires(std::is_invocable_v<Cb, ujr::JniEnv> && !std::is_same_v<std::invoke_result_t<Cb, ujr::JniEnv>, void>)
@@ -119,13 +127,13 @@ void js_entry_guard(JSContextRef ctx, JSValueRef *exception, Cb &&cb)
 
 namespace ujr {
     JSValueRef JSJavaClassCallbacks::get_static_property(
-        JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSStringRef property_name, JSValueRef *exception
+        JSContextRef ctx, UJR_CLASS_ARG JSObjectRef object, JSStringRef property_name, JSValueRef *exception
     ) {
         return js_entry_guard(ctx, exception, [&](auto env) {
             using native_access::JNIJSCJSObjectGetPropertyCallback;
             using native_access::JNIJSCJSValue;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
             auto cpp_property_name = JSString::to_cpp(property_name);
 
             if (auto it = shared_data->static_property_callbacks.find(cpp_property_name);
@@ -148,7 +156,7 @@ namespace ujr {
 
     bool JSJavaClassCallbacks::set_static_property(
         JSContextRef ctx,
-        JSClassRef js_class,
+        UJR_CLASS_ARG
         JSObjectRef object,
         JSStringRef property_name,
         JSValueRef value,
@@ -158,7 +166,7 @@ namespace ujr {
             using native_access::JNIJSCJSObjectSetPropertyCallback;
             using native_access::JNIJSCJSValue;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
             auto cpp_property_name = JSString::to_cpp(property_name);
 
             if (auto it = shared_data->static_property_callbacks.find(cpp_property_name);
@@ -182,11 +190,11 @@ namespace ujr {
         });
     }
 
-    void JSJavaClassCallbacks::initialize(JSContextRef ctx, JSClassRef js_class, JSObjectRef object) {
+    void JSJavaClassCallbacks::initialize(JSContextRef ctx, UJR_CLASS_ARG JSObjectRef object) {
         js_entry_guard(ctx, nullptr, [&](auto env) {
             using native_access::JNIJSCJSObjectInitializeCallback;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
 
             if (shared_data->initialize_callback.is_valid(env)) {
                 JSValueProtect(ctx, object);
@@ -200,10 +208,14 @@ namespace ujr {
         });
     }
 
-    void JSJavaClassCallbacks::finalize(JSClassRef js_class, JSObjectRef object) {
+    void JSJavaClassCallbacks::finalize(
+#if ULTRALIGHT_VERSION_PATCH >= 1
+        JSClassRef js_class,
+#endif
+        JSObjectRef object) {
         using native_access::JNIJSCJSObjectFinalizeCallback;
 
-        auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+        auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
         auto env = JniEnv::from_thread();
 
         if (shared_data->finalize_callback.is_valid(env)) {
@@ -213,12 +225,12 @@ namespace ujr {
     }
 
     bool JSJavaClassCallbacks::has_property(
-        JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSStringRef property_name
+        JSContextRef ctx, UJR_CLASS_ARG JSObjectRef object, JSStringRef property_name
     ) {
         return js_entry_guard(ctx, nullptr, [&](auto env) {
             using native_access::JNIJSCJSObjectHasPropertyCallback;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
 
             if (shared_data->has_property_callback.is_valid(env)) {
                 JSValueProtect(ctx, object);
@@ -239,13 +251,13 @@ namespace ujr {
     }
 
     JSValueRef JSJavaClassCallbacks::get_property(
-        JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSStringRef property_name, JSValueRef *exception
+        JSContextRef ctx, UJR_CLASS_ARG JSObjectRef object, JSStringRef property_name, JSValueRef *exception
     ) {
         return js_entry_guard(ctx, exception, [&](auto env) {
             using native_access::JNIJSCJSObjectGetPropertyCallback;
             using native_access::JNIJSCJSValue;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
 
             if (shared_data->get_property_callback.is_valid(env)) {
                 JSValueProtect(ctx, object);
@@ -267,7 +279,7 @@ namespace ujr {
 
     bool JSJavaClassCallbacks::set_property(
         JSContextRef ctx,
-        JSClassRef js_class,
+        UJR_CLASS_ARG
         JSObjectRef object,
         JSStringRef property_name,
         JSValueRef value,
@@ -277,7 +289,7 @@ namespace ujr {
             using native_access::JNIJSCJSObjectSetPropertyCallback;
             using native_access::JNIJSCJSValue;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
 
             if (shared_data->set_property_callback.is_valid(env)) {
                 JSValueProtect(ctx, object);
@@ -305,12 +317,12 @@ namespace ujr {
     }
 
     bool JSJavaClassCallbacks::delete_property(
-        JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSStringRef property_name, JSValueRef *exception
+        JSContextRef ctx, UJR_CLASS_ARG JSObjectRef object, JSStringRef property_name, JSValueRef *exception
     ) {
         return js_entry_guard(ctx, exception, [&](auto env) {
             using native_access::JNIJSCJSObjectDeletePropertyCallback;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
 
             if (shared_data->delete_property_callback.is_valid(env)) {
                 JSValueProtect(ctx, object);
@@ -331,12 +343,12 @@ namespace ujr {
     }
 
     void JSJavaClassCallbacks::get_property_names(
-        JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSPropertyNameAccumulatorRef property_names
+        JSContextRef ctx, UJR_CLASS_ARG JSObjectRef object, JSPropertyNameAccumulatorRef property_names
     ) {
         js_entry_guard(ctx, nullptr, [&](auto env) {
             using native_access::JNIJSCJSObjectGetPropertyNamesCallback;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
 
             if (shared_data->get_property_names_callback.is_valid(env)) {
                 JSValueProtect(ctx, object);
@@ -362,8 +374,10 @@ namespace ujr {
 
     JSValueRef JSJavaClassCallbacks::call_as_function(
         JSContextRef ctx,
-        JSClassRef js_class,
+        UJR_CLASS_ARG
+#if ULTRALIGHT_VERSION_PATCH >= 1
         JSStringRef class_name,
+#endif
         JSObjectRef function,
         JSObjectRef this_object,
         size_t argument_count,
@@ -374,7 +388,7 @@ namespace ujr {
             using native_access::JNIJSCJSObjectCallAsFunctionCallback;
             using native_access::JNIJSCJSValue;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(function, js_class));
 
             if (shared_data->call_as_function_callback.is_valid(env)) {
                 env->PushLocalFrame(static_cast<jsize>(argument_count + 16));
@@ -385,7 +399,11 @@ namespace ujr {
                     JSValueProtect(ctx, this_object);
 
                     auto j_context = JSContext::wrap(env, ctx);
+#if ULTRALIGHT_VERSION_PATCH >= 1
                     auto j_class_name = JSString::to_java(env, class_name);
+#else
+                    auto j_class_name = JniLocalRef<jstring>::null(env);
+#endif
                     auto j_function = JSObject::wrap(env, ctx, function);
                     auto j_this_object = JSObject::wrap(env, ctx, this_object);
 
@@ -424,7 +442,7 @@ namespace ujr {
 
     JSObjectRef JSJavaClassCallbacks::call_as_constructor(
         JSContextRef ctx,
-        JSClassRef js_class,
+        UJR_CLASS_ARG
         JSObjectRef constructor,
         size_t argument_count,
         const JSValueRef *arguments,
@@ -434,7 +452,7 @@ namespace ujr {
             using native_access::JNIJSCJSObjectCallAsConstructorCallback;
             using native_access::JNIJSCJSValue;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(constructor, js_class));
 
             if (shared_data->call_as_constructor_callback.is_valid(env)) {
                 env->PushLocalFrame(static_cast<jsize>(argument_count + 16));
@@ -479,7 +497,7 @@ namespace ujr {
 
     bool JSJavaClassCallbacks::has_instance(
         JSContextRef ctx,
-        JSClassRef js_class,
+        UJR_CLASS_ARG
         JSObjectRef constructor,
         JSValueRef possible_instance,
         JSValueRef *exception
@@ -488,7 +506,7 @@ namespace ujr {
             using native_access::JNIJSCJSObjectHasInstanceCallback;
             using native_access::JNIJSCJSValue;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(constructor, js_class));
 
             if (shared_data->has_instance_callback.is_valid(env)) {
                 JSValueProtect(ctx, constructor);
@@ -514,14 +532,14 @@ namespace ujr {
     }
 
     JSValueRef JSJavaClassCallbacks::convert_to_type(
-        JSContextRef ctx, JSClassRef js_class, JSObjectRef object, JSType type, JSValueRef *exception
+        JSContextRef ctx, UJR_CLASS_ARG JSObjectRef object, JSType type, JSValueRef *exception
     ) {
         return js_entry_guard(ctx, exception, [&](auto env) {
             using native_access::JNIJSCJSObjectConvertToTypeCallback;
             using native_access::JNIJSCJSValue;
             using native_access::JSType;
 
-            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(JSClassGetPrivate(js_class));
+            auto *shared_data = reinterpret_cast<const JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class));
 
             if (shared_data->convert_to_type_callback.is_valid(env)) {
                 JSValueProtect(ctx, object);
