@@ -219,6 +219,12 @@ Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_nativeGetTypedA
             case kJSTypedArrayTypeFloat64Array:
                 j_type = JSTypedArrayType::FLOAT64_ARRAY.get(env);
                 break;
+            case kJSTypedArrayTypeBigInt64Array:
+                j_type = JSTypedArrayType::BIG_INT64_ARRAY.get(env);
+                break;
+            case kJSTypedArrayTypeBigUint64Array:
+                j_type = JSTypedArrayType::BIG_UINT64_ARRAY.get(env);
+                break;
             case kJSTypedArrayTypeArrayBuffer:
                 j_type = JSTypedArrayType::ARRAY_BUFFER.get(env);
                 break;

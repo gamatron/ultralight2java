@@ -50,6 +50,16 @@ public enum JSTypedArrayType {
     FLOAT64_ARRAY,
 
     /**
+     * BigInt64Array
+     */
+    BIG_INT64_ARRAY,
+
+    /**
+     * BigUint64Array
+     */
+    BIG_UINT64_ARRAY,
+
+    /**
      * Buffer
      */
     ARRAY_BUFFER,
