@@ -49,6 +49,7 @@ if(UJR_WARNINGS_AS_ERRORS)
                 -Wno-unused-parameter
                 -Wno-nested-anon-types
                 -Wno-gnu-anonymous-struct
+                -Wno-unknown-pragmas
         )
 
         if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
