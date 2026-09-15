@@ -66,7 +66,7 @@ dependencies {
     implementation("net.gamatron:ultralight-java-core:VERSION")
     implementation("net.gamatron:ultralight-java-platform-jni:VERSION")
     runtimeOnly("net.gamatron:ultralight-java-platform-jni:VERSION:linux-x64")
-    // Use win-x64 or mac-x64 for the corresponding platform.
+    // Use win-x64 or mac-arm64 for the corresponding platform.
 }
 ```
 
@@ -105,7 +105,7 @@ Then add the same artifacts using the usual Maven coordinates:
 </dependency>
 ```
 
-Replace `linux-x64` with `win-x64` or `mac-x64` as needed.
+Replace `linux-x64` with `win-x64` or `mac-arm64` as needed.
 
 ## Licensing
 
