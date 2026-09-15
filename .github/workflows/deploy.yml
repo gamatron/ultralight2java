@@ -20,7 +20,7 @@ jobs:
             arch: x64
           - os: macos
             image: macos-latest
-            arch: x64
+            arch: arm64
           # - os: windows
           #   image: windows-latest
           #   arch: x86
