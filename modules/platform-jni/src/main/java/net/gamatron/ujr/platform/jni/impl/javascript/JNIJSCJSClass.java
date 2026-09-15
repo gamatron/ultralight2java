@@ -2,27 +2,54 @@ package net.gamatron.ujr.platform.jni.impl.javascript;
 
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSClass;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.platform.jni.gc.NativeResource;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
+import net.gamatron.ujr.core.UltralightJava;
 
 import java.util.Objects;
 
-public class JNIJSCJSClass implements JSCJSClass {
+public class JNIJSCJSClass implements JSCJSClass, NativeResource {
     @NativeAccess
-    private final long handle;
+    private long handle;
+    @NativeAccess private long identity;
+
+    @NativeAccess
+    private long collector;
 
     private JNIJSCJSClass() {
         throw new RuntimeException("Allocate in native code without calling constructor");
     }
 
     @Override
+    public void close() {
+        if (collector == 0) return;
+        UltralightJava.getActiveInstance().validateThread();
+        ObjectCollector.dispose(this, collector);
+    }
+
+    @Override
+    public void invalidateNativeResource() {
+        handle = 0;
+        collector = 0;
+    }
+
+    @Override
+    public boolean isNativeResourceClosed() {
+        return collector == 0;
+    }
+
+    @Override public long nativeCollectorHandle() { return collector; }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof JNIJSCJSClass)) return false;
         JNIJSCJSClass that = (JNIJSCJSClass) o;
-        return handle == that.handle;
+        return identity == that.identity;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(handle);
+        return Objects.hash(identity);
     }
 }

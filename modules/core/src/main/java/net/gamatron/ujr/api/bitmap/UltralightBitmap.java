@@ -11,7 +11,7 @@ import java.nio.ByteBuffer;
 /**
  * Bitmap container with basic blitting and conversion routines.
  */
-public class UltralightBitmap {
+public class UltralightBitmap implements AutoCloseable {
     // Used for constructing bitmaps
     private static final ApiProvider<UlBitmapFactory> BITMAP_FACTORY_PROVIDER = new ApiProvider<>(UlBitmapFactory.class);
 
@@ -282,6 +282,11 @@ public class UltralightBitmap {
      */
     public void convertToPremultipliedAlpha() {
         bitmap.convertToPremultipliedAlpha();
+    }
+
+    @Override
+    public void close() {
+        bitmap.close();
     }
 
     @Override

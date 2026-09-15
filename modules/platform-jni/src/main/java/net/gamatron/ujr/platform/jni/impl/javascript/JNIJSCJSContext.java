@@ -3,19 +3,34 @@ package net.gamatron.ujr.platform.jni.impl.javascript;
 import net.gamatron.ujr.api.javascript.JavaScriptValueException;
 import net.gamatron.ujr.core.platform.abstraction.javascript.*;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
+import net.gamatron.ujr.platform.jni.gc.NativeResource;
+import net.gamatron.ujr.core.UltralightJava;
 
 import java.util.Objects;
 
-public class JNIJSCJSContext implements JSCJSContext {
+public abstract class JNIJSCJSContext implements JSCJSContext {
     @NativeAccess
-    private final long handle;
+    private long handle;
+    @NativeAccess private long identity;
 
     protected JNIJSCJSContext() {
         throw new RuntimeException("Allocate in native code without calling constructor");
     }
 
+    protected final void invalidateContext() {
+        handle = 0;
+    }
+
+    protected final void validateContext() {
+        UltralightJava.getActiveInstance().validateThread();
+        if (handle == 0) throw new IllegalStateException("JavaScript context is closed");
+        ObjectCollector.processRound();
+    }
+
     @Override
     public JSCJSGlobalContext getGlobalContext() {
+        validateContext();
         return nativeGetGlobalContext();
     }
 
@@ -23,6 +38,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSContextGroup getGroup() {
+        validateContext();
         return nativeGetGroup();
     }
 
@@ -30,6 +46,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSObject getGlobalObject() {
+        validateContext();
         return nativeGetGlobalObject();
     }
 
@@ -37,6 +54,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSValue makeUndefined() {
+        validateContext();
         return nativeMakeUndefined();
     }
 
@@ -44,6 +62,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSValue makeNull() {
+        validateContext();
         return nativeMakeNull();
     }
 
@@ -51,6 +70,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSValue makeBoolean(boolean value) {
+        validateContext();
         return nativeMakeBoolean(value);
     }
 
@@ -58,6 +78,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSValue makeNumber(double value) {
+        validateContext();
         return nativeMakeNumber(value);
     }
 
@@ -65,6 +86,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSValue makeString(String value) {
+        validateContext();
         return nativeMakeString(value);
     }
 
@@ -72,6 +94,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSValue makeSymbol(String description) {
+        validateContext();
         return nativeMakeSymbol(description);
     }
 
@@ -79,6 +102,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSValue makeFromJSONString(String jsonValue) {
+        validateContext();
         return nativeMakeFromJSONString(jsonValue);
     }
 
@@ -86,6 +110,8 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSObject makeObject(JSCJSClass clazz) {
+        validateContext();
+        validateArgument(clazz);
         return nativeMakeObject(Objects.requireNonNull(clazz));
     }
 
@@ -93,6 +119,8 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSObject makeArray(JSCJSValue[] nativeValues) throws JavaScriptValueException {
+        validateContext();
+        validateArguments(nativeValues);
         return nativeMakeArray(nativeValues);
     }
 
@@ -100,6 +128,8 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSObject makeDate(JSCJSValue[] nativeArguments) throws JavaScriptValueException {
+        validateContext();
+        validateArguments(nativeArguments);
         return nativeMakeDate(nativeArguments);
     }
 
@@ -107,6 +137,8 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSObject makeError(JSCJSValue[] nativeArguments) throws JavaScriptValueException {
+        validateContext();
+        validateArguments(nativeArguments);
         return nativeMakeError(nativeArguments);
     }
 
@@ -114,6 +146,8 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSObject makeRegExp(JSCJSValue[] nativeArguments) throws JavaScriptValueException {
+        validateContext();
+        validateArguments(nativeArguments);
         return nativeMakeRegExp(nativeArguments);
     }
 
@@ -121,6 +155,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSObject makeFunction(String name, String[] parameterNames, String body, String sourceURL, int startingLineNumber) throws JavaScriptValueException {
+        validateContext();
         return nativeMakeFunction(name, parameterNames, body, sourceURL, startingLineNumber);
     }
 
@@ -128,6 +163,8 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public JSCJSValue evaluateScript(String script, JSCJSObject thisObject, String sourceURL, int startingLineNumber) throws JavaScriptValueException {
+        validateContext();
+        validateArgument(thisObject);
         return nativeEvaluateScript(script, thisObject, sourceURL, startingLineNumber);
     }
 
@@ -135,6 +172,7 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public void checkScriptSyntax(String script, String sourceURL, int startingLineNumber) throws JavaScriptValueException {
+        validateContext();
         nativeCheckScriptSyntax(script, sourceURL, startingLineNumber);
     }
 
@@ -142,21 +180,30 @@ public class JNIJSCJSContext implements JSCJSContext {
 
     @Override
     public void collectGarbage() {
+        validateContext();
         nativeCollectGarbage();
     }
 
     private native void nativeCollectGarbage();
+
+    private static void validateArguments(JSCJSValue[] values) {
+        if (values != null) for (JSCJSValue value : values) validateArgument(value);
+    }
+
+    private static void validateArgument(Object value) {
+        if (value instanceof NativeResource) ((NativeResource) value).validateNativeResource();
+    }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof JNIJSCJSContext)) return false;
         JNIJSCJSContext that = (JNIJSCJSContext) o;
-        return handle == that.handle;
+        return identity == that.identity;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(handle);
+        return Objects.hash(identity);
     }
 }

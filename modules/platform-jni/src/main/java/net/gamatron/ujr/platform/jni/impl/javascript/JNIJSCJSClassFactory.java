@@ -6,10 +6,16 @@ import net.gamatron.ujr.api.javascript.JSPropertyAttribute;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSClass;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSClassFactory;
 import net.gamatron.ujr.platform.jni.impl.javascript.callbacks.*;
+import net.gamatron.ujr.platform.jni.gc.NativeResource;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
 
 public class JNIJSCJSClassFactory implements JSCJSClassFactory {
     @Override
     public JSCJSClass newClass(JSClassBuilder builder) {
+        ObjectCollector.enterNativeBoundary();
+        if (builder.getParentClass() != null && builder.getParentClass().getClazz() instanceof NativeResource) {
+            ((NativeResource) builder.getParentClass().getClazz()).validateNativeResource();
+        }
         JNIJSCClassDefinition definition = new JNIJSCClassDefinition();
 
         definition.name = builder.getName();

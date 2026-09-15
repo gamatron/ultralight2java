@@ -15,6 +15,7 @@ import java.util.Set;
 public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
     @Override
     public JSCJSValue getPrototype() {
+        validateContext();
         return nativeGetPrototype();
     }
 
@@ -22,6 +23,8 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public void setPrototype(JSCJSValue value) {
+        validateContext();
+        validateArgument(value);
         nativeSetPrototype(value);
     }
 
@@ -29,6 +32,7 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public boolean hasProperty(String name) {
+        validateContext();
         return nativeHasProperty(name);
     }
 
@@ -36,6 +40,7 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public JSCJSValue getProperty(String name) throws JavaScriptValueException {
+        validateContext();
         return nativeGetProperty(name);
     }
 
@@ -43,6 +48,8 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public void setProperty(String name, JSCJSValue value, Set<JSPropertyAttribute> attributes) throws JavaScriptValueException {
+        validateContext();
+        validateArgument(value);
         JSPropertyAttribute[] nativeAttributes = attributes != null ? attributes.toArray(new JSPropertyAttribute[0]) : null;
         nativeSetProperty(name, value, nativeAttributes);
     }
@@ -51,6 +58,7 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public boolean deleteProperty(String name) throws JavaScriptValueException {
+        validateContext();
         return nativeDeleteProperty(name);
     }
 
@@ -58,6 +66,8 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public boolean hasPropertyForKey(JSCJSValue value) throws JavaScriptValueException {
+        validateContext();
+        validateArgument(value);
         return nativeHasPropertyForKey(value);
     }
 
@@ -65,6 +75,8 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public JSCJSValue getPropertyForKey(JSCJSValue value) throws JavaScriptValueException {
+        validateContext();
+        validateArgument(value);
         return nativeGetPropertyForKey(value);
     }
 
@@ -72,6 +84,9 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public void setPropertyForKey(JSCJSValue key, JSCJSValue value, Set<JSPropertyAttribute> attributes) throws JavaScriptValueException {
+        validateContext();
+        validateArgument(key);
+        validateArgument(value);
         nativeSetPropertyForKey(key, value, attributes.toArray(new JSPropertyAttribute[0]));
     }
 
@@ -79,6 +94,8 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public boolean deletePropertyForKey(JSCJSValue value) throws JavaScriptValueException {
+        validateContext();
+        validateArgument(value);
         return nativeDeletePropertyForKey(value);
     }
 
@@ -86,6 +103,7 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public JSCJSValue getPropertyAtIndex(int index) throws JavaScriptValueException {
+        validateContext();
         return nativeGetPropertyAtIndex(index);
     }
 
@@ -93,6 +111,8 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public void setPropertyAtIndex(int index, JSCJSValue value) throws JavaScriptValueException {
+        validateContext();
+        validateArgument(value);
         nativeSetPropertyAtIndex(index, value);
     }
 
@@ -100,6 +120,7 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public boolean isFunction() {
+        validateContext();
         return nativeIsFunction();
     }
 
@@ -107,6 +128,9 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public JSCJSValue callAsFunction(JSCJSObject thisObject, JSCJSValue[] arguments) throws JavaScriptValueException {
+        validateContext();
+        validateArgument(thisObject);
+        if (arguments != null) for (JSCJSValue argument : arguments) validateArgument(argument);
         return nativeCallAsFunction(thisObject, arguments);
     }
 
@@ -114,6 +138,7 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public boolean isConstructor() {
+        validateContext();
         return nativeIsConstructor();
     }
 
@@ -121,6 +146,8 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public JSCJSValue callAsConstructor(JSCJSValue[] arguments) throws JavaScriptValueException {
+        validateContext();
+        if (arguments != null) for (JSCJSValue argument : arguments) validateArgument(argument);
         return nativeCallAsConstructor(arguments);
     }
 
@@ -128,6 +155,7 @@ public class JNIJSCJSObject extends JNIJSCJSValue implements JSCJSObject {
 
     @Override
     public List<String> getPropertyNames() {
+        validateContext();
         return Collections.unmodifiableList(Arrays.asList(nativeGetPropertyNames()));
     }
 

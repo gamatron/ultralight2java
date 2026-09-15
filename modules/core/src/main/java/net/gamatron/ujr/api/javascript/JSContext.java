@@ -6,11 +6,16 @@ import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSValue;
 
 import java.util.Objects;
 
-public class JSContext {
+public class JSContext implements AutoCloseable {
     private final JSCJSContext context;
 
     public JSContext(JSCJSContext context) {
         this.context = context;
+    }
+
+    @Override
+    public void close() {
+        context.close();
     }
 
     /**

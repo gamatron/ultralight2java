@@ -14,8 +14,6 @@ import net.gamatron.ujr.core.platform.UnsupportedPlatformApiException;
 public class ApiProvider<T> {
     private final Class<T> apiClass;
 
-    private final ThreadLocal<T> cached;
-
     /**
      * Initializes the API provider with the given API class.
      * <p>
@@ -26,7 +24,6 @@ public class ApiProvider<T> {
      */
     public ApiProvider(Class<T> apiClass) {
         this.apiClass = apiClass;
-        this.cached = new ThreadLocal<>();
     }
 
     /**
@@ -35,14 +32,7 @@ public class ApiProvider<T> {
      * @return the API implementation or null if the platform environment does not provide one
      */
     public T tryProvide() {
-        T cached = this.cached.get();
-
-        if (cached == null) {
-            cached = UltralightJava.getActiveInstance().getPlatformEnvironment().tryProvideApi(apiClass);
-            this.cached.set(cached);
-        }
-
-        return cached;
+        return UltralightJava.getActiveInstance().getPlatformEnvironment().tryProvideApi(apiClass);
     }
 
     /**
@@ -52,13 +42,6 @@ public class ApiProvider<T> {
      * @throws UnsupportedPlatformApiException if the platform environment does not provide one
      */
     public T require() throws UnsupportedPlatformApiException {
-        T cached = this.cached.get();
-
-        if (cached == null) {
-            cached = UltralightJava.getActiveInstance().getPlatformEnvironment().requireApi(apiClass);
-            this.cached.set(cached);
-        }
-
-        return cached;
+        return UltralightJava.getActiveInstance().getPlatformEnvironment().requireApi(apiClass);
     }
 }

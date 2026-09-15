@@ -1,6 +1,6 @@
 package net.gamatron.ujr.core.platform.abstraction;
 
-public interface UlSession {
+public interface UlSession extends AutoCloseable {
     boolean isPersistent();
 
     String name();
@@ -8,4 +8,7 @@ public interface UlSession {
     long id();
 
     String diskPath();
+
+    @Override
+    void close();
 }

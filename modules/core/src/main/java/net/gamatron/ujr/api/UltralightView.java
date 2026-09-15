@@ -35,7 +35,7 @@ import net.gamatron.ujr.core.platform.abstraction.UlView;
  * The API is not currently thread-safe, all calls must be made on the same thread that the
  * Renderer/App was created on.
  */
-public class UltralightView {
+public class UltralightView implements AutoCloseable {
     private final UlView view;
 
     // Do not use this constructor, it's only for internal use by platforms!
@@ -433,6 +433,11 @@ public class UltralightView {
     // Only for use by platform implementations
     public UlView getImplementation() {
         return view;
+    }
+
+    @Override
+    public void close() {
+        view.close();
     }
 
     @Override

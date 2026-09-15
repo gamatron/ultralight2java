@@ -6,6 +6,7 @@
 
 #include <Ultralight/String.h>
 
+#include <memory>
 #include <stdexcept>
 
 #include "ujr/util/JniEntryGuard.hpp"
@@ -256,13 +257,20 @@ namespace ujr {
     JniLocalRef<jobject> Bitmap::wrap(const JniEnv &env, ultralight::RefPtr<ultralight::Bitmap> bitmap) {
         using ujr::native_access::JNIUlBitmap;
 
-        auto *bitmap_ref = bitmap.LeakRef();
-
         auto j_bitmap = JNIUlBitmap::CLAZZ.alloc_object(env);
-        JNIUlBitmap::HANDLE.set(env, j_bitmap, reinterpret_cast<jlong>(bitmap_ref));
-        ujr::GCSupport::attach_collector(env, j_bitmap, new ujr::BitmapCollector(bitmap_ref));
-
-        return j_bitmap;
+        auto *bitmap_ref = bitmap.LeakRef();
+        try {
+            JNIUlBitmap::HANDLE.set(env, j_bitmap, reinterpret_cast<jlong>(bitmap_ref));
+            JNIUlBitmap::IDENTITY.set(env, j_bitmap, reinterpret_cast<jlong>(bitmap_ref));
+            auto collector = std::make_unique<ujr::BitmapCollector>(bitmap_ref);
+            JNIUlBitmap::COLLECTOR.set(env, j_bitmap, reinterpret_cast<jlong>(collector.get()));
+            ujr::GCSupport::attach_collector(env, j_bitmap, collector.get());
+            collector.release();
+            return j_bitmap;
+        } catch (...) {
+            bitmap_ref->Release();
+            throw;
+        }
     }
 
     BitmapCollector::BitmapCollector(ultralight::Bitmap *bitmap)

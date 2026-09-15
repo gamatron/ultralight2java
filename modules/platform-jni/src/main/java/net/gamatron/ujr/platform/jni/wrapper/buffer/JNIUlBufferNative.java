@@ -2,12 +2,14 @@ package net.gamatron.ujr.platform.jni.wrapper.buffer;
 
 import net.gamatron.ujr.api.util.UltralightBuffer;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.platform.jni.gc.NativeResource;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
+import net.gamatron.ujr.core.UltralightJava;
 
 import java.nio.ByteBuffer;
 import java.util.Objects;
 
-// TODO: This class leaks if close() is not called, figure out how to fix this
-public class JNIUlBufferNative implements UltralightBuffer {
+public class JNIUlBufferNative implements UltralightBuffer, NativeResource {
     // Note that this class is allocated by native code without calling the constructor
     private JNIUlBufferNative() {
         throw new RuntimeException("Allocate in native code without calling constructor");
@@ -15,13 +17,14 @@ public class JNIUlBufferNative implements UltralightBuffer {
 
     @NativeAccess
     private long handle;
+    @NativeAccess private long identity;
+    @NativeAccess
+    private long collector;
     private ByteBuffer buffer;
 
     @Override
     public ByteBuffer asByteBuffer() {
-        if (handle == 0) {
-            throw new IllegalStateException("The buffer has already been released");
-        }
+        validateNativeResource();
 
         if (buffer == null) {
             buffer = nativeAsByteBuffer();
@@ -34,13 +37,24 @@ public class JNIUlBufferNative implements UltralightBuffer {
 
     @Override
     public void close() {
-        if (buffer != null) {
-            nativeClose();
-            handle = 0;
-        }
+        if (collector == 0) return;
+        UltralightJava.getActiveInstance().validateThread();
+        ObjectCollector.dispose(this, collector);
     }
 
-    private native void nativeClose();
+    @Override
+    public void invalidateNativeResource() {
+        handle = 0;
+        collector = 0;
+        buffer = null;
+    }
+
+    @Override
+    public boolean isNativeResourceClosed() {
+        return collector == 0;
+    }
+
+    @Override public long nativeCollectorHandle() { return collector; }
 
     @Override
     public boolean equals(Object o) {
@@ -49,12 +63,12 @@ public class JNIUlBufferNative implements UltralightBuffer {
         if (this == o) return true;
         if (!(o instanceof JNIUlBufferNative)) return false;
         JNIUlBufferNative that = (JNIUlBufferNative) o;
-        return handle == that.handle;
+        return identity == that.identity;
     }
 
     @Override
     public int hashCode() {
         // Ignores buffer, only hashes handle
-        return Objects.hash(handle);
+        return Objects.hash(identity);
     }
 }

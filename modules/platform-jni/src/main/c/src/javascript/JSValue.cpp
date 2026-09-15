@@ -11,6 +11,8 @@
 #include "ujr/javascript/JSString.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 
+#include <memory>
+
 JNIEXPORT jobject JNICALL
 Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_nativeGetType(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -391,17 +393,23 @@ namespace ujr {
 
         JSGlobalContextRef global_ctx = JSContextGetGlobalContext(context);
         JSGlobalContextRetain(global_ctx);
+        JSValueProtect(global_ctx, value);
 
-        auto j_value = JNIJSCJSValue::CLAZZ.alloc_object(env);
-        JNIJSCJSValue::HANDLE.set(env, j_value, reinterpret_cast<jlong>(value));
-        JNIJSCJSValue::CONTEXT.set(env, j_value, reinterpret_cast<jlong>(global_ctx));
+        try {
+            auto j_value = JNIJSCJSValue::CLAZZ.alloc_object(env);
+            JNIJSCJSValue::HANDLE.set(env, j_value, reinterpret_cast<jlong>(value));
+            JNIJSCJSValue::CONTEXT.set(env, j_value, reinterpret_cast<jlong>(global_ctx));
 
-        auto *collector = new JSValueCollector(global_ctx, value);
-        JNIJSCJSValue::COLLECTOR.set(env, j_value, reinterpret_cast<jlong>(collector));
-
-        GCSupport::attach_collector(env, j_value, collector);
-
-        return j_value;
+            auto collector = std::make_unique<JSValueCollector>(global_ctx, value);
+            JNIJSCJSValue::COLLECTOR.set(env, j_value, reinterpret_cast<jlong>(collector.get()));
+            GCSupport::attach_collector(env, j_value, collector.get());
+            collector.release();
+            return j_value;
+        } catch (...) {
+            JSValueUnprotect(global_ctx, value);
+            JSGlobalContextRelease(global_ctx);
+            throw;
+        }
     }
 
     JSValueCollector::JSValueCollector(JSGlobalContextRef context, JSValueRef value)

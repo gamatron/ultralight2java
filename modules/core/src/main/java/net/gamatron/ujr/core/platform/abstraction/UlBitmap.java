@@ -6,8 +6,11 @@ import net.gamatron.ujr.api.util.UltralightBuffer;
 
 import java.nio.ByteBuffer;
 
-public interface UlBitmap {
+public interface UlBitmap extends AutoCloseable {
     long width();
+
+    @Override
+    void close();
 
     long height();
 

@@ -10,7 +10,7 @@ import net.gamatron.ujr.core.platform.abstraction.UlSession;
  *
  * @see UltralightRenderer#createSession
  */
-public class UltralightSession {
+public class UltralightSession implements AutoCloseable {
     private final UlSession session;
 
     /* package */ UltralightSession(UlSession session) {
@@ -56,6 +56,11 @@ public class UltralightSession {
     // Only for use by platform implementations
     public UlSession getImplementation() {
         return session;
+    }
+
+    @Override
+    public void close() {
+        session.close();
     }
 
     @Override

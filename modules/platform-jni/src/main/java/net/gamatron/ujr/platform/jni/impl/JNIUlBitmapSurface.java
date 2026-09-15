@@ -9,6 +9,7 @@ import net.gamatron.ujr.platform.jni.wrapper.surface.JNIUlSurfaceNative;
 public class JNIUlBitmapSurface extends JNIUlSurfaceNative implements UlBitmapSurface {
     @Override
     public UltralightBitmap bitmap() {
+        validateSurface();
         return new UltralightBitmap(nativeBitmap());
     }
 

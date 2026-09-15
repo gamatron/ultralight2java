@@ -69,6 +69,14 @@ fun calculateFileHash(file: Path): ByteArray = MessageDigest.getInstance("SHA-25
 dependencies {
     compileOnlyApi(project(":modules:ultralight-java-core"))
     annotationProcessor(project(":modules:ultralight-java-native-ap"))
+    testImplementation(project(":modules:ultralight-java-core"))
+    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    jvmArgs("-Xcheck:jni")
 }
 
 publishing {

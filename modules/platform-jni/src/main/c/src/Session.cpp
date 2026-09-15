@@ -4,6 +4,8 @@
 
 #include "ujr/util/JniEntryGuard.hpp"
 
+#include <memory>
+
 JNIEXPORT jboolean JNICALL
 Java_net_gamatron_ujr_platform_jni_impl_JNIUlSession_nativeIsPersistent(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -52,13 +54,20 @@ namespace ujr {
     JniLocalRef<jobject> Session::wrap(const JniEnv &env, ultralight::RefPtr<ultralight::Session> session) {
         using ujr::native_access::JNIUlSession;
 
-        auto *session_ref = session.LeakRef();
-
         auto j_session = JNIUlSession::CLAZZ.alloc_object(env);
-        JNIUlSession::HANDLE.set(env, j_session, reinterpret_cast<jlong>(session_ref));
-        ujr::GCSupport::attach_collector(env, j_session, new ujr::SessionCollector(session_ref));
-
-        return j_session;
+        auto *session_ref = session.LeakRef();
+        try {
+            JNIUlSession::HANDLE.set(env, j_session, reinterpret_cast<jlong>(session_ref));
+            JNIUlSession::IDENTITY.set(env, j_session, reinterpret_cast<jlong>(session_ref));
+            auto collector = std::make_unique<ujr::SessionCollector>(session_ref);
+            JNIUlSession::COLLECTOR.set(env, j_session, reinterpret_cast<jlong>(collector.get()));
+            ujr::GCSupport::attach_collector(env, j_session, collector.get());
+            collector.release();
+            return j_session;
+        } catch (...) {
+            session_ref->Release();
+            throw;
+        }
     }
 
     SessionCollector::SessionCollector(ultralight::Session *session)

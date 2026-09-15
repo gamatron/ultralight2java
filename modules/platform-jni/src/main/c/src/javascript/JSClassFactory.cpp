@@ -61,7 +61,9 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
         using ujr::native_access::JNIJSCJSStaticValue;
         using ujr::native_access::JNIJSCJSStaticFunction;
 
-        auto shared_data = new ujr::JSClassJavaSharedData();
+        auto shared_data = std::make_shared<ujr::JSClassJavaSharedData>();
+        std::vector<UJR_STATIC_VALUE> static_values;
+        std::vector<UJR_STATIC_FUNCTION> static_functions;
 
         auto name = JNIJSCClassDefinition::NAME.get(env, definition).to_utf8();
 
@@ -77,15 +79,14 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
         auto j_parent_class = JNIJSCClassDefinition::PARENT_CLASS.get(env, definition);
         if (j_parent_class.is_valid()) {
             js_definition.parentClass = reinterpret_cast<JSClassRef>(JNIJSCJSClass::HANDLE.get(env, j_parent_class));
+            shared_data->parent = ujr::shared_data_for_class(js_definition.parentClass);
         }
 
         auto j_static_values = JNIJSCClassDefinition::STATIC_VALUES.get(env, definition);
         if (j_static_values.is_valid()) {
             jsize static_value_count = env->GetArrayLength(j_static_values);
-            shared_data->static_function_callbacks.reserve(static_value_count);
-
-            auto *static_values = new UJR_STATIC_VALUE[static_value_count + 1];
-            std::memset(&static_values[static_value_count], 0, sizeof(UJR_STATIC_VALUE));
+            shared_data->static_property_callbacks.reserve(static_value_count);
+            static_values.resize(static_value_count + 1);
 
             for (jsize i = 0; i < static_value_count; i++) {
                 auto j_static_value = env.wrap_argument(env->GetObjectArrayElement(j_static_values, i));
@@ -109,7 +110,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
                     = value_setter.is_valid() ? &ujr::JSJavaClassCallbacks::set_static_property : nullptr;
             }
 
-            js_definition.UJR_STATIC_VALUES = static_values;
+            js_definition.UJR_STATIC_VALUES = static_values.data();
         }
 
         auto j_static_functions = JNIJSCClassDefinition::STATIC_FUNCTIONS.get(env, definition);
@@ -117,8 +118,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
             jsize static_function_count = env->GetArrayLength(j_static_functions);
             shared_data->static_function_callbacks.reserve(static_function_count);
 
-            auto *static_functions = new UJR_STATIC_FUNCTION[static_function_count + 1];
-            std::memset(&static_functions[static_function_count], 0, sizeof(UJR_STATIC_FUNCTION));
+            static_functions.resize(static_function_count + 1);
 
             for (jsize i = 0; i < static_function_count; i++) {
                 auto j_static_function = env.wrap_argument(env->GetObjectArrayElement(j_static_functions, i));
@@ -138,7 +138,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
                 static_functions[i].UJR_CALL_AS_FUNCTION = &ujr::JSJavaClassCallbacks::call_as_function;
             }
 
-            js_definition.UJR_STATIC_FUNCTIONS = static_functions;
+            js_definition.UJR_STATIC_FUNCTIONS = static_functions.data();
         }
 
         {
@@ -230,24 +230,18 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
         }
 
 #if ULTRALIGHT_VERSION_PATCH >= 1
-        js_definition.privateData = shared_data;
+        js_definition.privateData = shared_data.get();
 #endif
 
-        // TODO: Memory leak! The shared data pointer can never be freed, because WebCore does not provide
-        //      a finalizer for JSClassRef.
         JSClassRef js_class = JSClassCreate(&js_definition);
 
-        delete[] js_definition.UJR_STATIC_VALUES;
-        delete[] js_definition.UJR_STATIC_FUNCTIONS;
-
         if (!js_class) {
-            delete shared_data;
             throw std::runtime_error("Class could not be created");
         }
 
- #if ULTRALIGHT_VERSION_PATCH == 0
-        ujr::register_shared_data(js_class, shared_data);
- #endif
+#if ULTRALIGHT_VERSION_PATCH == 0
+        ujr::register_shared_data(js_class, std::move(shared_data));
+#endif
         return ujr::JSClass::wrap(env, js_class).leak();
     });
 }

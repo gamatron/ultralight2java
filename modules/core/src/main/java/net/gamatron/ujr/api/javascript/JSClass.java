@@ -4,7 +4,7 @@ import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSClass;
 
 import java.util.Objects;
 
-public class JSClass {
+public class JSClass implements AutoCloseable {
     private final JSCJSClass clazz;
 
     public JSClass(JSCJSClass clazz) {
@@ -27,5 +27,10 @@ public class JSClass {
     // Internal use only
     public JSCJSClass getClazz() {
         return clazz;
+    }
+
+    @Override
+    public void close() {
+        clazz.close();
     }
 }

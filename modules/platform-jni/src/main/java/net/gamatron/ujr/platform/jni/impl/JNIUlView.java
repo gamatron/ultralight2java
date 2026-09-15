@@ -11,31 +11,62 @@ import net.gamatron.ujr.api.surface.UltralightSurface;
 import net.gamatron.ujr.core.platform.abstraction.UlBitmapSurface;
 import net.gamatron.ujr.core.platform.abstraction.UlView;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.platform.jni.gc.NativeResource;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
+import net.gamatron.ujr.platform.jni.gc.RendererChildResource;
+import net.gamatron.ujr.core.UltralightJava;
 import net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlLoadListener;
 import net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlViewListener;
 import net.gamatron.ujr.platform.jni.wrapper.surface.JNIUlSurface;
 
 import java.util.Objects;
 
-public class JNIUlView implements UlView {
+public class JNIUlView implements UlView, RendererChildResource {
     @NativeAccess
-    private final long handle;
+    private long handle;
+    @NativeAccess private long identity;
 
     @NativeAccess
-    private final long nativeCollector;
+    private long nativeCollector;
+    private UltralightViewListener viewListenerDelegate;
+    private UltralightLoadListener loadListenerDelegate;
 
     private JNIUlView() {
         throw new RuntimeException("Allocate in native code without calling constructor");
     }
 
     @Override
+    public void close() {
+        if (nativeCollector == 0) return;
+        UltralightJava.getActiveInstance().validateThread();
+        ObjectCollector.dispose(this, nativeCollector);
+    }
+
+    @Override
+    public void invalidateNativeResource() {
+        handle = 0;
+        nativeCollector = 0;
+        viewListenerDelegate = null;
+        loadListenerDelegate = null;
+    }
+
+    @Override
+    public boolean isNativeResourceClosed() {
+        return nativeCollector == 0;
+    }
+
+    @Override public long nativeCollectorHandle() { return nativeCollector; }
+
+    @Override
     public net.gamatron.ujr.api.gpu.UltralightRenderTarget renderTarget() {
+        validateNativeResource();
         return new net.gamatron.ujr.api.gpu.UltralightRenderTarget(nativeRenderTarget());
     }
     private native byte[] nativeRenderTarget();
 
     @Override
     public String url() {
+        validateNativeResource();
         return nativeUrl();
     }
 
@@ -43,6 +74,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public String title() {
+        validateNativeResource();
         return nativeTitle();
     }
 
@@ -50,6 +82,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public long width() {
+        validateNativeResource();
         return nativeWidth();
     }
 
@@ -57,6 +90,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public long height() {
+        validateNativeResource();
         return nativeHeight();
     }
 
@@ -64,6 +98,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public double deviceScale() {
+        validateNativeResource();
         return nativeDeviceScale();
     }
 
@@ -71,6 +106,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void setDeviceScale(double scale) {
+        validateNativeResource();
         nativeSetDeviceScale(scale);
     }
 
@@ -78,6 +114,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public boolean isAccelerated() {
+        validateNativeResource();
         return nativeIsAccelerated();
     }
 
@@ -85,6 +122,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public boolean isTransparent() {
+        validateNativeResource();
         return nativeIsTransparent();
     }
 
@@ -92,6 +130,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public boolean isLoading() {
+        validateNativeResource();
         return nativeIsLoading();
     }
 
@@ -99,6 +138,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public UltralightSurface surface() {
+        validateNativeResource();
         Object surface = nativeSurface();
 
         if (surface instanceof JNIUlBitmapSurface) {
@@ -114,6 +154,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void loadHTML(String html, String url, boolean addToHistory) {
+        validateNativeResource();
         nativeLoadHTML(html, url, addToHistory);
     }
 
@@ -121,6 +162,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void loadURL(String url) {
+        validateNativeResource();
         nativeLoadURL(url);
     }
 
@@ -128,6 +170,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void resize(long width, long height) {
+        validateNativeResource();
         nativeResize(width, height);
     }
 
@@ -135,6 +178,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public String evaluateScript(String script) throws JavaScriptException {
+        validateNativeResource();
         return nativeEvaluateScript(script);
     }
 
@@ -142,6 +186,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public boolean canGoBack() {
+        validateNativeResource();
         return nativeCanGoBack();
     }
 
@@ -149,6 +194,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public boolean canGoForward() {
+        validateNativeResource();
         return nativeCanGoForward();
     }
 
@@ -156,6 +202,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void goBack() {
+        validateNativeResource();
         nativeGoBack();
     }
 
@@ -163,6 +210,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void goForward() {
+        validateNativeResource();
         nativeGoForward();
     }
 
@@ -170,6 +218,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void goToHistoryOffset(int offset) {
+        validateNativeResource();
         nativeGoToHistoryOffset(offset);
     }
 
@@ -177,6 +226,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void reload() {
+        validateNativeResource();
         nativeReload();
     }
 
@@ -184,6 +234,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void stop() {
+        validateNativeResource();
         nativeStop();
     }
 
@@ -191,6 +242,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void focus() {
+        validateNativeResource();
         nativeFocus();
     }
 
@@ -198,6 +250,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void unfocus() {
+        validateNativeResource();
         nativeUnfocus();
     }
 
@@ -205,6 +258,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public boolean hasFocus() {
+        validateNativeResource();
         return nativeHasFocus();
     }
 
@@ -212,6 +266,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public boolean hasInputFocus() {
+        validateNativeResource();
         return nativeHasInputFocus();
     }
 
@@ -219,6 +274,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void fireKeyEvent(UlKeyEvent event) {
+        validateNativeResource();
         nativeFireKeyEvent(event);
     }
 
@@ -226,6 +282,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void fireMouseEvent(UlMouseEvent event) {
+        validateNativeResource();
         nativeFireMouseEvent(event);
     }
 
@@ -233,6 +290,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void fireScrollEvent(UlScrollEvent event) {
+        validateNativeResource();
         nativeFireScrollEvent(event);
     }
 
@@ -240,34 +298,41 @@ public class JNIUlView implements UlView {
 
     @Override
     public void setViewListener(UltralightViewListener listener) {
-        nativeSetViewListener(new JNIUlViewListener(listener));
+        validateNativeResource();
+        nativeSetViewListener(listener == null ? null : new JNIUlViewListener(listener));
+        viewListenerDelegate = listener;
     }
 
     private native void nativeSetViewListener(JNIUlViewListener listener);
 
     @Override
     public UltralightViewListener viewListener() {
-        return nativeViewListener();
+        validateNativeResource();
+        return viewListenerDelegate;
     }
 
     private native UltralightViewListener nativeViewListener();
 
     @Override
     public void setLoadListener(UltralightLoadListener listener) {
-        nativeSetLoadListener(new JNIUlLoadListener(listener));
+        validateNativeResource();
+        nativeSetLoadListener(listener == null ? null : new JNIUlLoadListener(listener));
+        loadListenerDelegate = listener;
     }
 
     private native void nativeSetLoadListener(JNIUlLoadListener listener);
 
     @Override
     public UltralightLoadListener loadListener() {
-        return nativeLoadListener();
+        validateNativeResource();
+        return loadListenerDelegate;
     }
 
     private native UltralightLoadListener nativeLoadListener();
 
     @Override
     public void setNeedsPaint(boolean needsPaint) {
+        validateNativeResource();
         nativeSetNeedsPaint(needsPaint);
     }
 
@@ -275,6 +340,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public boolean needsPaint() {
+        validateNativeResource();
         return nativeNeedsPaint();
     }
 
@@ -282,6 +348,7 @@ public class JNIUlView implements UlView {
 
     @Override
     public void createLocalInspectorView() {
+        validateNativeResource();
         nativeCreateLocalInspectorView();
     }
 
@@ -292,11 +359,11 @@ public class JNIUlView implements UlView {
         if (this == o) return true;
         if (!(o instanceof JNIUlView)) return false;
         JNIUlView jniUlView = (JNIUlView) o;
-        return handle == jniUlView.handle;
+        return identity == jniUlView.identity;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(handle);
+        return Objects.hash(identity);
     }
 }

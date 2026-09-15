@@ -11,7 +11,7 @@ import java.net.InetAddress;
  * This class manages the lifetime of all Views ({@link UltralightView}) and coordinates
  * painting, network requests, and event dispatch.
  */
-public class UltralightRenderer {
+public class UltralightRenderer implements AutoCloseable {
     // Cache the instance per thread, as only one can exist
     private static final ThreadLocal<UltralightRenderer> THREAD_INSTANCE = new ThreadLocal<>();
 
@@ -44,6 +44,11 @@ public class UltralightRenderer {
 
     private UltralightRenderer(UlRenderer renderer) {
         this.renderer = renderer;
+    }
+
+    /** Internal lifecycle hook used when the active environment is closed. */
+    public static void clearThreadInstance() {
+        THREAD_INSTANCE.remove();
     }
 
     /**
@@ -184,6 +189,12 @@ public class UltralightRenderer {
      */
     public void setGamepadDetails(long index, String id, long axisCount, long buttonCount) {
         renderer.setGamepadDetails(index, id, axisCount, buttonCount);
+    }
+
+    @Override
+    public void close() {
+        renderer.close();
+        THREAD_INSTANCE.remove();
     }
 
     // TODO: FireGamepadEvent

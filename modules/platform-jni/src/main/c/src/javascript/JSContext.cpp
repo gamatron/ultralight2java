@@ -6,6 +6,8 @@
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
 
+#include <vector>
+
 #include "ujr/javascript/JniJavaScriptValueException.hpp"
 #include "ujr/javascript/JSContextGroup.hpp"
 #include "ujr/javascript/JSGlobalContext.hpp"
@@ -49,7 +51,6 @@ Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGlob
         auto context = reinterpret_cast<JSContextRef>(JNIJSCJSContext::HANDLE.get(env, self));
         auto global_object = JSContextGetGlobalObject(context);
 
-        JSValueProtect(context, global_object);
         return ujr::JSObject::wrap(env, context, global_object).leak();
     });
 }
@@ -171,7 +172,12 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
             js_class = reinterpret_cast<JSClassRef>(JNIJSCJSClass::HANDLE.get(env, clazz));
         }
 
-        auto js_object = JSObjectMake(context, js_class, ujr::shared_data_for_class(js_class));
+        auto shared_data = ujr::shared_data_for_class(js_class);
+        auto *private_data = shared_data
+            ? new ujr::JSJavaPrivateData(shared_data, env, ujr::JniLocalRef<jobject>::null(env))
+            : nullptr;
+        auto js_object = JSObjectMake(context, js_class, private_data);
+        if (!js_object) delete private_data;
 
         auto j_object = ujr::JSObject::wrap(env, context, js_object).leak();
 
@@ -300,30 +306,34 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
 
         jsize js_parameter_names_length = env->GetArrayLength(j_parameter_names);
 
-        auto *js_parameter_names = js_parameter_names_length > 0 ? new JSStringRef[js_parameter_names_length] : nullptr;
+        std::vector<ujr::JSStringHolder> parameter_name_holders;
+        std::vector<JSStringRef> js_parameter_names;
+        parameter_name_holders.reserve(js_parameter_names_length);
+        js_parameter_names.reserve(js_parameter_names_length);
         for (jsize i = 0; i < js_parameter_names_length; i++) {
             auto j_parameter_name
                 = env.wrap_argument(reinterpret_cast<jstring>(env->GetObjectArrayElement(j_parameter_names, i)));
-            js_parameter_names[i] = ujr::JSString::from_java(env, j_parameter_name);
+            parameter_name_holders.emplace_back(ujr::JSString::from_java(env, j_parameter_name));
+            js_parameter_names.push_back(parameter_name_holders.back().get());
         }
 
-        auto js_name = j_name.is_valid() ? ujr::JSString::from_java(env, j_name) : nullptr;
-        auto js_body = ujr::JSString::from_java(env, j_body);
-        auto js_source_url = j_source_url.is_valid() ? ujr::JSString::from_java(env, j_source_url) : nullptr;
+        ujr::JSStringHolder js_name(j_name.is_valid() ? ujr::JSString::from_java(env, j_name) : nullptr);
+        ujr::JSStringHolder js_body(ujr::JSString::from_java(env, j_body));
+        ujr::JSStringHolder js_source_url(
+            j_source_url.is_valid() ? ujr::JSString::from_java(env, j_source_url) : nullptr
+        );
 
         JSValueRef exception = nullptr;
         auto js_function = JSObjectMakeFunction(
             context,
-            js_name,
+            js_name.get(),
             js_parameter_names_length,
-            js_parameter_names_length > 0 ? js_parameter_names : nullptr,
-            js_body,
-            js_source_url,
+            js_parameter_names.empty() ? nullptr : js_parameter_names.data(),
+            js_body.get(),
+            js_source_url.get(),
             starting_line_number,
             &exception
         );
-
-        delete[] js_parameter_names;
 
         ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
 
@@ -401,11 +411,8 @@ Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeCollect
 
 namespace ujr {
     JniLocalRef<jobject> JSContext::wrap(const JniEnv &env, JSContextRef context) {
-        using native_access::JNIJSCJSContext;
-
-        auto j_context = JNIJSCJSContext::CLAZZ.alloc_object(env);
-        JNIJSCJSContext::HANDLE.set(env, j_context, reinterpret_cast<jlong>(context));
-
-        return j_context;
+        auto global_context = JSContextGetGlobalContext(context);
+        JSGlobalContextRetain(global_context);
+        return JSGlobalContext::wrap(env, global_context);
     }
 } // namespace ujr

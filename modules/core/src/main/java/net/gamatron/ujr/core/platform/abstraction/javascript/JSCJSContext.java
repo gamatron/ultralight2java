@@ -2,7 +2,7 @@ package net.gamatron.ujr.core.platform.abstraction.javascript;
 
 import net.gamatron.ujr.api.javascript.JavaScriptValueException;
 
-public interface JSCJSContext {
+public interface JSCJSContext extends AutoCloseable {
     JSCJSGlobalContext getGlobalContext();
 
     JSCJSContextGroup getGroup();
@@ -40,4 +40,7 @@ public interface JSCJSContext {
     void checkScriptSyntax(String script, String sourceURL, int startingLineNumber) throws JavaScriptValueException;
 
     void collectGarbage();
+
+    @Override
+    void close();
 }

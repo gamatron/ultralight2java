@@ -50,6 +50,11 @@ public class UltralightPlatform {
         this.platform = platform;
     }
 
+    /** Internal lifecycle hook used when the active environment is closed. */
+    public static void clearThreadInstance() {
+        THREAD_INSTANCE.remove();
+    }
+
     /**
      * Sets the configuration for the platform.
      *

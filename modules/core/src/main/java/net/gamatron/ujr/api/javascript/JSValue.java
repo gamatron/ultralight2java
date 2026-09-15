@@ -5,7 +5,7 @@ import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSValue;
 /**
  * A JavaScript value.
  */
-public class JSValue {
+public class JSValue implements AutoCloseable {
     private final JSCJSValue value;
 
     public JSValue(JSCJSValue value) {
@@ -240,5 +240,10 @@ public class JSValue {
     // Internal use only
     public JSCJSValue getValue() {
         return value;
+    }
+
+    @Override
+    public void close() {
+        value.close();
     }
 }

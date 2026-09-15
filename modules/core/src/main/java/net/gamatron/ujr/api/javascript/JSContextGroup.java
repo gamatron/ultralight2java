@@ -12,7 +12,7 @@ import java.util.Objects;
  * <p>
  * Instances of this class represent JavaScript VM's
  */
-public class JSContextGroup {
+public class JSContextGroup implements AutoCloseable {
     private static final ApiProvider<JSCJSContextGroupFactory> FACTORY_PROVIDER =
             new ApiProvider<>(JSCJSContextGroupFactory.class);
 
@@ -38,6 +38,11 @@ public class JSContextGroup {
     // Internal use only
     public JSCJSContextGroup getGroup() {
         return group;
+    }
+
+    @Override
+    public void close() {
+        group.close();
     }
 
     @Override

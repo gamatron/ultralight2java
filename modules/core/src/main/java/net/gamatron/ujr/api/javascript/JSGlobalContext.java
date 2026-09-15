@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * A global JavaScript execution context.
  */
-public class JSGlobalContext extends JSContext {
+public class JSGlobalContext extends JSContext implements AutoCloseable {
     private static final ApiProvider<JSCJSGlobalContextFactory> FACTORY_PROVIDER =
             new ApiProvider<>(JSCJSGlobalContextFactory.class);
 
@@ -66,6 +66,11 @@ public class JSGlobalContext extends JSContext {
     @Override
     public JSCJSGlobalContext getContext() {
         return context;
+    }
+
+    @Override
+    public void close() {
+        context.close();
     }
 
     @Override

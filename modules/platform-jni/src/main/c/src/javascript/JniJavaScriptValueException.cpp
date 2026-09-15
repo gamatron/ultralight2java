@@ -9,6 +9,7 @@ namespace ujr {
         if (context && exception) {
             JSGlobalContextRef global_context = JSContextGetGlobalContext(context);
             JSGlobalContextRetain(global_context);
+            JSValueProtect(global_context, exception);
 
             throw JniJavaScriptValueException(global_context, exception);
         }

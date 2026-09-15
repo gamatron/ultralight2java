@@ -8,6 +8,7 @@
 #include <Ultralight/platform/Platform.h>
 #include "ujr/GPUDriver.hpp"
 #include <vector>
+#include <memory>
 #include <Ultralight/View.h>
 
 #include "ujr/Renderer.hpp"
@@ -103,16 +104,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_
         }
 
         auto view_ref = renderer->CreateView(width, height, ul_config, std::move(ul_session));
-        auto view = view_ref.LeakRef(); // We will take over reference counting ourselves
-
-        auto j_view = JNIUlView::CLAZZ.alloc_object(env);
-        JNIUlView::HANDLE.set(env, j_view, reinterpret_cast<jlong>(view));
-
-        auto *collector = new ujr::ViewCollector(view);
-        JNIUlView::NATIVE_COLLECTOR.set(env, j_view, reinterpret_cast<jlong>(collector));
-        ujr::GCSupport::attach_collector(env, j_view, collector);
-
-        return j_view.leak();
+        return ujr::View::wrap(env, std::move(view_ref)).leak();
     });
 }
 
@@ -215,13 +207,20 @@ namespace ujr {
     JniLocalRef<jobject> Renderer::wrap(const JniEnv &env, ultralight::RefPtr<ultralight::Renderer> renderer) {
         using ujr::native_access::JNIUlRenderer;
 
-        auto *renderer_ref = renderer.LeakRef();
-
         auto jni_renderer_ref = JNIUlRenderer::CLAZZ.alloc_object(env);
-        JNIUlRenderer::HANDLE.set(env, jni_renderer_ref, reinterpret_cast<jlong>(renderer_ref));
-        ujr::GCSupport::attach_collector(env, jni_renderer_ref, new ujr::RendererCollector(renderer_ref));
-
-        return jni_renderer_ref;
+        auto *renderer_ref = renderer.LeakRef();
+        try {
+            JNIUlRenderer::HANDLE.set(env, jni_renderer_ref, reinterpret_cast<jlong>(renderer_ref));
+            JNIUlRenderer::IDENTITY.set(env, jni_renderer_ref, reinterpret_cast<jlong>(renderer_ref));
+            auto collector = std::make_unique<ujr::RendererCollector>(renderer_ref);
+            JNIUlRenderer::COLLECTOR.set(env, jni_renderer_ref, reinterpret_cast<jlong>(collector.get()));
+            ujr::GCSupport::attach_collector(env, jni_renderer_ref, collector.get());
+            collector.release();
+            return jni_renderer_ref;
+        } catch (...) {
+            renderer_ref->Release();
+            throw;
+        }
     }
 
     RendererCollector::RendererCollector(ultralight::Renderer *renderer)

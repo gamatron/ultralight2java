@@ -8,16 +8,19 @@ import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSContext;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSObject;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSValue;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.platform.jni.gc.NativeResource;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
+import net.gamatron.ujr.core.UltralightJava;
 
-public class JNIJSCJSValue implements JSCJSValue {
+public class JNIJSCJSValue implements JSCJSValue, NativeResource {
     @NativeAccess
-    private final long handle;
+    private long handle;
 
     @NativeAccess
-    private final long context;
+    private long context;
 
     @NativeAccess
-    private final long collector;
+    private long collector;
 
     protected JNIJSCJSValue() {
         throw new RuntimeException("Allocate in native code without calling constructor");
@@ -90,6 +93,7 @@ public class JNIJSCJSValue implements JSCJSValue {
     @Override
     public boolean isObjectOfClass(JSCJSClass clazz) {
         validateContext();
+        validateArgument(clazz);
         return nativeIsObjectOfClass(clazz);
     }
 
@@ -122,6 +126,7 @@ public class JNIJSCJSValue implements JSCJSValue {
     @Override
     public boolean isEqual(JSCJSValue value) throws JavaScriptValueException {
         validateContext();
+        validateArgument(value);
         return nativeIsEqual(value);
     }
 
@@ -130,6 +135,7 @@ public class JNIJSCJSValue implements JSCJSValue {
     @Override
     public boolean isStrictEqual(JSCJSValue value) {
         validateContext();
+        validateArgument(value);
         return nativeIsStrictEqual(value);
     }
 
@@ -138,6 +144,7 @@ public class JNIJSCJSValue implements JSCJSValue {
     @Override
     public boolean isInstanceOfConstructor(JSCJSObject object) throws JavaScriptValueException {
         validateContext();
+        validateArgument(object);
         return nativeIsInstanceOfConstructor(object);
     }
 
@@ -169,6 +176,7 @@ public class JNIJSCJSValue implements JSCJSValue {
 
     @Override
     public String toString() {
+        validateContext();
         try {
             return nativeToString();
         } catch (JavaScriptValueException e) {
@@ -195,10 +203,36 @@ public class JNIJSCJSValue implements JSCJSValue {
     private native JSCJSContext nativeGetContext();
 
     protected void validateContext() {
-        if (context == 0) {
+        validateNativeResource();
+        if (context == 0 || collector == 0) {
             throw new IllegalStateException(
                     "This value is not associated with a context (or a temporary context has been destroyed)"
             );
         }
     }
+
+    protected static void validateArgument(Object argument) {
+        if (argument instanceof NativeResource) ((NativeResource) argument).validateNativeResource();
+    }
+
+    @Override
+    public void close() {
+        if (collector == 0) return;
+        UltralightJava.getActiveInstance().validateThread();
+        ObjectCollector.dispose(this, collector);
+    }
+
+    @Override
+    public void invalidateNativeResource() {
+        handle = 0;
+        context = 0;
+        collector = 0;
+    }
+
+    @Override
+    public boolean isNativeResourceClosed() {
+        return collector == 0;
+    }
+
+    @Override public long nativeCollectorHandle() { return collector; }
 }

@@ -245,7 +245,7 @@ namespace ujr {
             this->resolve(env);
 
             auto obj = JniTypeConverter<typename JniType<Class>::Type>::convert_to_jni(self);
-            auto val = JniTypeConverter<T>::convert_to_jni(static_cast<T>(value));
+            auto val = static_cast<typename JniType<T>::Type>(JniTypeConverter<V>::convert_to_jni(value));
             _internal::JniFieldAccessor<typename JniType<T>::Type>::set(env, obj, this->id, val);
 
             JniExceptionCheck::throw_if_pending(env);

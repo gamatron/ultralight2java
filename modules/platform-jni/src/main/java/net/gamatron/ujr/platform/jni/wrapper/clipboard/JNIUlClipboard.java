@@ -2,26 +2,27 @@ package net.gamatron.ujr.platform.jni.wrapper.clipboard;
 
 import net.gamatron.ujr.api.clipboard.UltralightClipboard;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import java.lang.ref.WeakReference;
 
 public class JNIUlClipboard {
-    private final UltralightClipboard delegate;
+    private final WeakReference<UltralightClipboard> delegate;
 
     public JNIUlClipboard(UltralightClipboard delegate) {
-        this.delegate = delegate;
+        this.delegate = new WeakReference<>(delegate);
     }
 
     @NativeAccess
     public void clear() {
-        delegate.clear();
+        UltralightClipboard value = delegate.get(); if (value != null) value.clear();
     }
 
     @NativeAccess
     public String readPlainText() {
-        return delegate.readPlainText();
+        UltralightClipboard value = delegate.get(); return value == null ? "" : value.readPlainText();
     }
 
     @NativeAccess
     public void writePlainText(String text) {
-        delegate.writePlainText(text);
+        UltralightClipboard value = delegate.get(); if (value != null) value.writePlainText(text);
     }
 }

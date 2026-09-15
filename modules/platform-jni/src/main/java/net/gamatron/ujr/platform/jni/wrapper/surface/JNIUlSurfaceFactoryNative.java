@@ -3,6 +3,7 @@ package net.gamatron.ujr.platform.jni.wrapper.surface;
 import net.gamatron.ujr.api.surface.UltralightSurface;
 import net.gamatron.ujr.api.surface.UltralightSurfaceFactory;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
 
 import java.util.Objects;
 
@@ -16,6 +17,7 @@ public class JNIUlSurfaceFactoryNative implements UltralightSurfaceFactory {
 
     @Override
     public UltralightSurface createSurface(long width, long height) {
+        ObjectCollector.enterNativeBoundary();
         return nativeCreateSurface(width, height);
     }
 
@@ -24,7 +26,10 @@ public class JNIUlSurfaceFactoryNative implements UltralightSurfaceFactory {
 
     @Override
     public void destroySurface(UltralightSurface surface) {
-        nativeDestroySurface((JNIUlSurfaceNative) surface);
+        ObjectCollector.enterNativeBoundary();
+        JNIUlSurfaceNative nativeSurface = (JNIUlSurfaceNative) surface;
+        nativeSurface.closePixelLease();
+        nativeDestroySurface(nativeSurface);
     }
 
     private native void nativeDestroySurface(JNIUlSurfaceNative surface);

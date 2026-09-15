@@ -18,6 +18,7 @@ import net.gamatron.ujr.api.math.IntRect;
 import net.gamatron.ujr.core.platform.abstraction.UlPlatform;
 import net.gamatron.ujr.core.platform.abstraction.UlPlatformProvider;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccessOther;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
 
 // Below is a list of classes for which it was not worth creating wrappers,
 // so instead they are directly targeted with @NativeAccessOther
@@ -60,6 +61,7 @@ public class JNIUlPlatformProvider implements UlPlatformProvider {
     @Override
     public UlPlatform instance() {
         if (platform == null) {
+            ObjectCollector.enterNativeBoundary();
             // Not cached yet, so we need to retrieve the native instance
             platform = nativeInstance();
         }

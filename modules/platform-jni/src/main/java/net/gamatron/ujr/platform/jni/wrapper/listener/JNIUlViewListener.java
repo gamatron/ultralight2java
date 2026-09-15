@@ -8,32 +8,37 @@ import net.gamatron.ujr.api.listener.UltralightViewListener;
 import net.gamatron.ujr.api.math.IntRect;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
 import net.gamatron.ujr.platform.jni.impl.JNIUlView;
+import java.lang.ref.WeakReference;
 
 public class JNIUlViewListener {
-    private final UltralightViewListener delegate;
+    private final WeakReference<UltralightViewListener> delegate;
 
     public JNIUlViewListener(UltralightViewListener delegate) {
-        this.delegate = delegate;
+        this.delegate = new WeakReference<>(delegate);
+    }
+
+    private UltralightViewListener delegate() {
+        return delegate.get();
     }
 
     @NativeAccess
     public void onChangeTitle(UltralightView view, String title) {
-        delegate.onChangeTitle(view, title);
+        UltralightViewListener value = delegate(); if (value != null) value.onChangeTitle(view, title);
     }
 
     @NativeAccess
     public void onChangeURL(UltralightView view, String url) {
-        delegate.onChangeURL(view, url);
+        UltralightViewListener value = delegate(); if (value != null) value.onChangeURL(view, url);
     }
 
     @NativeAccess
     public void onChangeTooltip(UltralightView view, String tooltip) {
-        delegate.onChangeTooltip(view, tooltip);
+        UltralightViewListener value = delegate(); if (value != null) value.onChangeTooltip(view, tooltip);
     }
 
     @NativeAccess
     public void onChangeCursor(UltralightView view, UlCursor cursor) {
-        delegate.onChangeCursor(view, cursor);
+        UltralightViewListener value = delegate(); if (value != null) value.onChangeCursor(view, cursor);
     }
 
     @NativeAccess
@@ -46,7 +51,8 @@ public class JNIUlViewListener {
             long columnNumber,
             String sourceId
     ) {
-        delegate.onAddConsoleMessage(view, source, level, message, lineNumber, columnNumber, sourceId);
+        UltralightViewListener value = delegate();
+        if (value != null) value.onAddConsoleMessage(view, source, level, message, lineNumber, columnNumber, sourceId);
     }
 
     @NativeAccess
@@ -57,16 +63,22 @@ public class JNIUlViewListener {
             boolean isPopup,
             IntRect popupRect
     ) {
-        return (JNIUlView) delegate.onCreateChildView(view, openerUrl, targetUrl, isPopup, popupRect).getImplementation();
+        UltralightViewListener value = delegate();
+        if (value == null) return null;
+        UltralightView child = value.onCreateChildView(view, openerUrl, targetUrl, isPopup, popupRect);
+        return child == null ? null : (JNIUlView) child.getImplementation();
     }
 
     @NativeAccess
     public JNIUlView onCreateInspectorView(UltralightView view, boolean isLocal, String inspectedUrl) {
-        return (JNIUlView) delegate.onCreateInspectorView(view, isLocal, inspectedUrl).getImplementation();
+        UltralightViewListener value = delegate();
+        if (value == null) return null;
+        UltralightView inspector = value.onCreateInspectorView(view, isLocal, inspectedUrl);
+        return inspector == null ? null : (JNIUlView) inspector.getImplementation();
     }
 
     @NativeAccess
     public void onRequestClose(UltralightView view) {
-        delegate.onRequestClose(view);
+        UltralightViewListener value = delegate(); if (value != null) value.onRequestClose(view);
     }
 }

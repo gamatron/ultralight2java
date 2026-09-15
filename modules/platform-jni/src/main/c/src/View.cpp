@@ -17,6 +17,7 @@
 
 #include <Ultralight/View.h>
 
+#include <memory>
 #include <stdexcept>
 
 #include "ujr/util/JniClass.hpp"
@@ -37,16 +38,20 @@ namespace ujr {
     JniLocalRef<jobject> View::wrap(const JniEnv &env, ultralight::RefPtr<ultralight::View> view) {
         using ujr::native_access::JNIUlView;
 
-        auto *view_ref = view.LeakRef();
-
         auto j_view = JNIUlView::CLAZZ.alloc_object(env);
-        JNIUlView::HANDLE.set(env, j_view, reinterpret_cast<jlong>(view_ref));
-
-        auto *collector = new ujr::ViewCollector(view_ref);
-        ujr::GCSupport::attach_collector(env, j_view, collector);
-        JNIUlView::NATIVE_COLLECTOR.set(env, j_view, reinterpret_cast<jlong>(collector));
-
-        return j_view;
+        auto *view_ref = view.LeakRef();
+        try {
+            JNIUlView::HANDLE.set(env, j_view, reinterpret_cast<jlong>(view_ref));
+            JNIUlView::IDENTITY.set(env, j_view, reinterpret_cast<jlong>(view_ref));
+            auto collector = std::make_unique<ujr::ViewCollector>(view_ref);
+            JNIUlView::NATIVE_COLLECTOR.set(env, j_view, reinterpret_cast<jlong>(collector.get()));
+            ujr::GCSupport::attach_collector(env, j_view, collector.get());
+            collector.release();
+            return j_view;
+        } catch (...) {
+            view_ref->Release();
+            throw;
+        }
     }
 } // namespace ujr
 
@@ -179,6 +184,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nati
             jni_surface_factory_ref = JNIUlSurfaceNative::CLAZZ.alloc_object(env);
         }
         JNIUlSurfaceNative::HANDLE.set(env, jni_surface_factory_ref, reinterpret_cast<jlong>(surface));
+        JNIUlSurfaceNative::OWNER.set(env, jni_surface_factory_ref, env.wrap_argument(self));
 
         return jni_surface_factory_ref.leak();
     });
@@ -509,10 +515,6 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSetViewListener(JNIEnv *
 
         auto *collector = reinterpret_cast<ujr::ViewCollector *>(JNIUlView::NATIVE_COLLECTOR.get(env, self));
 
-        // Clear the field in case an exception is thrown before we set it again
-        delete collector->view_listener;
-        collector->view_listener = nullptr;
-
         auto j_listener = env.wrap_argument(listener);
         auto *view = reinterpret_cast<ultralight::View *>(JNIUlView::HANDLE.get(env, self));
 
@@ -522,9 +524,10 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSetViewListener(JNIEnv *
             new_native_listener = new ujr::ViewListener(j_listener.clone_as_global());
         }
 
-        // Set the native listener field
+        auto *old_listener = collector->view_listener;
         view->set_view_listener(new_native_listener);
         collector->view_listener = new_native_listener;
+        delete old_listener;
     });
 }
 
@@ -562,10 +565,6 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSetLoadListener(JNIEnv *
 
         auto *collector = reinterpret_cast<ujr::ViewCollector *>(JNIUlView::NATIVE_COLLECTOR.get(env, self));
 
-        // Clear the field in case an exception is thrown before we set it again
-        delete collector->load_listener;
-        collector->load_listener = nullptr;
-
         auto j_listener = env.wrap_argument(listener);
         auto *view = reinterpret_cast<ultralight::View *>(JNIUlView::HANDLE.get(env, self));
 
@@ -575,9 +574,10 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSetLoadListener(JNIEnv *
             new_native_listener = new ujr::LoadListener(j_listener.clone_as_global());
         }
 
-        // Set the native listener field
+        auto *old_listener = collector->load_listener;
         view->set_load_listener(new_native_listener);
         collector->load_listener = new_native_listener;
+        delete old_listener;
     });
 }
 

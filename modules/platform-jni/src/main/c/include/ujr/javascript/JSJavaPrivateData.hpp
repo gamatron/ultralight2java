@@ -10,8 +10,21 @@
 
 namespace ujr {
     struct JSClassJavaSharedData;
-    JSClassJavaSharedData *shared_data_for_class(JSClassRef clazz);
-    void register_shared_data(JSClassRef clazz, JSClassJavaSharedData *data);
+    std::shared_ptr<const JSClassJavaSharedData> shared_data_for_class(JSClassRef clazz);
+    void register_shared_data(JSClassRef clazz, std::shared_ptr<const JSClassJavaSharedData> data);
+    void unregister_shared_data(JSClassRef clazz);
+
+    class JSClassCreationScope {
+    private:
+        std::shared_ptr<const JSClassJavaSharedData> previous;
+    public:
+        explicit JSClassCreationScope(std::shared_ptr<const JSClassJavaSharedData> data);
+        ~JSClassCreationScope();
+        JSClassCreationScope(const JSClassCreationScope &) = delete;
+        JSClassCreationScope &operator=(const JSClassCreationScope &) = delete;
+    };
+
+    std::shared_ptr<const JSClassJavaSharedData> pending_class_data();
 
     /**
      * Callbacks for a JavaScript property.
@@ -36,6 +49,8 @@ namespace ujr {
          * Map of function names to function callbacks.
          */
         std::unordered_map<std::string, JniGlobalRef<jobject>> static_function_callbacks;
+
+        std::shared_ptr<const JSClassJavaSharedData> parent;
 
         JniGlobalRef<jobject> initialize_callback;
         JniGlobalRef<jobject> finalize_callback;

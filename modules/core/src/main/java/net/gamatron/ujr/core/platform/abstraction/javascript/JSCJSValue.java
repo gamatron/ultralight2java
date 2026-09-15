@@ -4,8 +4,11 @@ import net.gamatron.ujr.api.javascript.JSType;
 import net.gamatron.ujr.api.javascript.JSTypedArrayType;
 import net.gamatron.ujr.api.javascript.JavaScriptValueException;
 
-public interface JSCJSValue {
+public interface JSCJSValue extends AutoCloseable {
     JSType getType();
+
+    @Override
+    void close();
 
     boolean isUndefined();
 

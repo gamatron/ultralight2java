@@ -6,22 +6,46 @@ import net.gamatron.ujr.api.util.UltralightBuffer;
 import net.gamatron.ujr.platform.jni.ffi.JNIUlNativePixelBuffer;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
 import net.gamatron.ujr.platform.jni.ffi.NativePixelBufferHolder;
+import net.gamatron.ujr.platform.jni.gc.NativeResource;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
+import net.gamatron.ujr.core.UltralightJava;
 
 import java.util.Objects;
+import java.lang.ref.WeakReference;
 
 public class JNIUlSurfaceNative implements UltralightSurface, NativePixelBufferHolder {
     @NativeAccess
-    private final long handle;
+    private long handle;
+
+    @NativeAccess
+    private Object owner;
 
     @NativeAccess
     private long lockedPixels;
+    private WeakReference<UltralightBuffer> lockedPixelsBuffer;
+    private boolean pixelsLocked;
 
     protected JNIUlSurfaceNative() {
         throw new RuntimeException("Allocate in native code without calling constructor");
     }
 
+    protected final void validateSurface() {
+        UltralightJava.getActiveInstance().validateThread();
+        if (handle == 0 || owner instanceof NativeResource && ((NativeResource) owner).isNativeResourceClosed()) {
+            throw new IllegalStateException("Surface owner is closed");
+        }
+        ObjectCollector.processRound();
+    }
+
+    void closePixelLease() {
+        if (!pixelsLocked) return;
+        UltralightBuffer lease = lockedPixelsBuffer == null ? null : lockedPixelsBuffer.get();
+        if (lease != null) lease.close(); else unlockPixels(null);
+    }
+
     @Override
     public long width() {
+        validateSurface();
         return nativeWidth();
     }
 
@@ -29,6 +53,7 @@ public class JNIUlSurfaceNative implements UltralightSurface, NativePixelBufferH
 
     @Override
     public long height() {
+        validateSurface();
         return nativeHeight();
     }
 
@@ -36,6 +61,7 @@ public class JNIUlSurfaceNative implements UltralightSurface, NativePixelBufferH
 
     @Override
     public long rowBytes() {
+        validateSurface();
         return nativeRowBytes();
     }
 
@@ -43,6 +69,7 @@ public class JNIUlSurfaceNative implements UltralightSurface, NativePixelBufferH
 
     @Override
     public long size() {
+        validateSurface();
         return nativeSize();
     }
 
@@ -50,20 +77,31 @@ public class JNIUlSurfaceNative implements UltralightSurface, NativePixelBufferH
 
     @Override
     public UltralightBuffer lockPixels() {
-        return new JNIUlNativePixelBuffer(this, nativeLockPixels());
+        validateSurface();
+        if (pixelsLocked) throw new IllegalStateException("Pixels are already locked");
+        UltralightBuffer lease = new JNIUlNativePixelBuffer(this, nativeLockPixels());
+        pixelsLocked = true;
+        lockedPixelsBuffer = new WeakReference<>(lease);
+        return lease;
     }
 
     private native /* ByteBuffer or byte[] */ Object nativeLockPixels();
 
     @Override
     public void unlockPixels(byte[] storage) {
+        if (!pixelsLocked) return;
+        validateSurface();
         nativeUnlockPixels(storage);
+        pixelsLocked = false;
+        lockedPixelsBuffer = null;
     }
 
     public native void nativeUnlockPixels(byte[] storage);
 
     @Override
     public void resize(long width, long height) {
+        validateSurface();
+        if (pixelsLocked) throw new IllegalStateException("Cannot resize while pixels are locked");
         nativeResize(width, height);
     }
 
@@ -71,6 +109,7 @@ public class JNIUlSurfaceNative implements UltralightSurface, NativePixelBufferH
 
     @Override
     public void setDirtyBounds(IntRect bounds) {
+        validateSurface();
         nativeSetDirtyBounds(bounds);
     }
 
@@ -78,6 +117,7 @@ public class JNIUlSurfaceNative implements UltralightSurface, NativePixelBufferH
 
     @Override
     public IntRect dirtyBounds() {
+        validateSurface();
         return nativeDirtyBounds();
     }
 
@@ -85,6 +125,7 @@ public class JNIUlSurfaceNative implements UltralightSurface, NativePixelBufferH
 
     @Override
     public void clearDirtyBounds() {
+        validateSurface();
         nativeClearDirtyBounds();
     }
 

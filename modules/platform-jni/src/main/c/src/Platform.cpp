@@ -14,6 +14,7 @@
 #include <Ultralight/Renderer.h>
 #include <Ultralight/Ultralight.h>
 
+#include <memory>
 #include <stdexcept>
 
 #include "ujr/Platform.hpp"
@@ -123,10 +124,6 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetLogger(JNIEnv *en
 
         auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
 
-        // Clear the field in case an exception is thrown before we set it again
-        delete collector->logger;
-        collector->logger = nullptr;
-
         auto j_logger = env.wrap_argument(logger);
         auto *platform = reinterpret_cast<ultralight::Platform *>(JNIUlPlatform::HANDLE.get(env, self));
 
@@ -136,9 +133,10 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetLogger(JNIEnv *en
             new_native_logger = new ujr::Logger(j_logger.clone_as_global());
         }
 
-        // Set the native logger field
+        auto *old_logger = collector->logger;
         platform->set_logger(new_native_logger);
         collector->logger = new_native_logger;
+        delete old_logger;
     });
 }
 
@@ -177,10 +175,6 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nat
 
         auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
 
-        // Clear the field in case an exception is thrown before we set it again
-        delete collector->filesystem;
-        collector->filesystem = nullptr;
-
         auto j_filesystem = env.wrap_argument(filesystem);
         auto *platform = reinterpret_cast<ultralight::Platform *>(JNIUlPlatform::HANDLE.get(env, self));
 
@@ -190,8 +184,10 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nat
             new_native_filesystem = new ujr::Filesystem(j_filesystem.clone_as_global());
         }
 
+        auto *old_filesystem = collector->filesystem;
         platform->set_file_system(new_native_filesystem);
         collector->filesystem = new_native_filesystem;
+        delete old_filesystem;
     });
 }
 
@@ -229,10 +225,6 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetClipboard(JNIEnv 
 
         auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
 
-        // Clear the field in case an exception is thrown before we set it again
-        delete collector->clipboard;
-        collector->clipboard = nullptr;
-
         auto j_clipboard = env.wrap_argument(clipboard);
         auto *platform = reinterpret_cast<ultralight::Platform *>(JNIUlPlatform::HANDLE.get(env, self));
 
@@ -242,8 +234,10 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetClipboard(JNIEnv 
             new_native_clipboard = new ujr::Clipboard(j_clipboard.clone_as_global());
         }
 
+        auto *old_clipboard = collector->clipboard;
         platform->set_clipboard(new_native_clipboard);
         collector->clipboard = new_native_clipboard;
+        delete old_clipboard;
     });
 }
 
@@ -283,10 +277,6 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nat
 
         auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
 
-        // Clear the field in case an exception is thrown before we set it again
-        delete collector->surface_factory;
-        collector->surface_factory = nullptr;
-
         auto j_surface_factory = env.wrap_argument(surface_factory);
         auto *platform = reinterpret_cast<ultralight::Platform *>(JNIUlPlatform::HANDLE.get(env, self));
 
@@ -296,8 +286,10 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nat
             new_native_surface_factory = new ujr::SurfaceFactory(j_surface_factory.clone_as_global());
         }
 
+        auto *old_surface_factory = collector->surface_factory;
         platform->set_surface_factory(new_native_surface_factory);
         collector->surface_factory = new_native_surface_factory;
+        delete old_surface_factory;
     });
 }
 
@@ -353,7 +345,12 @@ namespace ujr {
         , surface_factory(nullptr) {}
 
     void PlatformCollector::collect() {
-        ultralight::Platform::instance().set_gpu_driver(nullptr);
+        auto &platform = ultralight::Platform::instance();
+        platform.set_gpu_driver(nullptr);
+        platform.set_logger(nullptr);
+        platform.set_file_system(nullptr);
+        platform.set_clipboard(nullptr);
+        platform.set_surface_factory(nullptr);
         delete gpu_driver;
         delete logger;
         delete filesystem;
@@ -364,16 +361,18 @@ namespace ujr {
     JniLocalRef<jobject> Platform::wrap(const JniEnv &env, ultralight::Platform &platform) {
         using ujr::native_access::JNIUlPlatform;
 
-        auto *collector = new ujr::PlatformCollector;
+        auto collector = std::make_unique<ujr::PlatformCollector>();
 
         // Allocate the object and set the native handle and collector
         auto j_platform = JNIUlPlatform::CLAZZ.alloc_object(env);
         JNIUlPlatform::HANDLE.set(env, j_platform, reinterpret_cast<jlong>(&platform));
-        JNIUlPlatform::NATIVE_COLLECTOR.set(env, j_platform, reinterpret_cast<jlong>(collector));
+        JNIUlPlatform::IDENTITY.set(env, j_platform, reinterpret_cast<jlong>(&platform));
+        JNIUlPlatform::NATIVE_COLLECTOR.set(env, j_platform, reinterpret_cast<jlong>(collector.get()));
 
         // Attach the collector to the platform
-        ujr::GCSupport::attach_collector(env, j_platform, collector);
+        ujr::GCSupport::attach_collector(env, j_platform, collector.get());
 
+        collector.release();
         return j_platform;
     }
 } // namespace ujr

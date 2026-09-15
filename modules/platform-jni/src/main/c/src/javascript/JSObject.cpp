@@ -4,6 +4,7 @@
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
 
+#include <memory>
 #include <vector>
 
 #include "ujr/javascript/JniJavaScriptValueException.hpp"
@@ -22,8 +23,6 @@ Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetProto
         auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
 
         auto prototype = JSObjectGetPrototype(context, object);
-        JSValueProtect(context, prototype);
-
         return ujr::JSValue::wrap(env, context, prototype).leak();
     });
 }
@@ -81,7 +80,6 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
 
         ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
 
-        JSValueProtect(context, result);
         return ujr::JSValue::wrap(env, context, result).leak();
     });
 }
@@ -175,7 +173,6 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
 
         ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
 
-        JSValueProtect(context, result);
         return ujr::JSValue::wrap(env, context, result).leak();
     });
 }
@@ -240,7 +237,6 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
 
         ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
 
-        JSValueProtect(context, result);
         return ujr::JSValue::wrap(env, context, result).leak();
     });
 }
@@ -307,7 +303,6 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
 
         ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
 
-        JSValueProtect(context, result);
         return ujr::JSValue::wrap(env, context, result).leak();
     });
 }
@@ -349,7 +344,6 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
 
         ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
 
-        JSValueProtect(context, result);
         return ujr::JSValue::wrap(env, context, result).leak();
     });
 }
@@ -390,21 +384,28 @@ namespace ujr {
             return JniLocalRef<jobject>::null(env);
         }
 
-        auto j_value = JNIJSCJSObject::CLAZZ.alloc_object(env);
-        JNIJSCJSValue::HANDLE.set(env, j_value, reinterpret_cast<jlong>(value));
-
-        if (context) {
-            JSGlobalContextRef global_ctx = JSContextGetGlobalContext(context);
+        JSGlobalContextRef global_ctx = context ? JSContextGetGlobalContext(context) : nullptr;
+        if (global_ctx) {
             JSGlobalContextRetain(global_ctx);
-
-            JNIJSCJSValue::CONTEXT.set(env, j_value, reinterpret_cast<jlong>(global_ctx));
-
-            auto *collector = new JSValueCollector(global_ctx, value);
-            JNIJSCJSValue::COLLECTOR.set(env, j_value, reinterpret_cast<jlong>(collector));
-
-            GCSupport::attach_collector(env, j_value, collector);
+            JSValueProtect(global_ctx, value);
         }
-
-        return j_value;
+        try {
+            auto j_value = JNIJSCJSObject::CLAZZ.alloc_object(env);
+            JNIJSCJSValue::HANDLE.set(env, j_value, reinterpret_cast<jlong>(value));
+            if (global_ctx) {
+                JNIJSCJSValue::CONTEXT.set(env, j_value, reinterpret_cast<jlong>(global_ctx));
+                auto collector = std::make_unique<JSValueCollector>(global_ctx, value);
+                JNIJSCJSValue::COLLECTOR.set(env, j_value, reinterpret_cast<jlong>(collector.get()));
+                GCSupport::attach_collector(env, j_value, collector.get());
+                collector.release();
+            }
+            return j_value;
+        } catch (...) {
+            if (global_ctx) {
+                JSValueUnprotect(global_ctx, value);
+                JSGlobalContextRelease(global_ctx);
+            }
+            throw;
+        }
     }
 } // namespace ujr

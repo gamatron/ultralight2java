@@ -313,7 +313,7 @@ Java_net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlViewListenerNative_nati
             return nullptr;
         }
 
-        auto j_view = ujr::View::wrap(env, ultralight::RefPtr(ul_view));
+        auto j_view = ujr::View::wrap(env, popup_view);
         return j_view.leak();
     });
 }

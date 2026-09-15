@@ -7,18 +7,27 @@ import net.gamatron.ujr.core.platform.abstraction.UlBitmap;
 import net.gamatron.ujr.platform.jni.ffi.JNIUlNativePixelBuffer;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
 import net.gamatron.ujr.platform.jni.ffi.NativePixelBufferHolder;
+import net.gamatron.ujr.platform.jni.gc.NativeResource;
+import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
+import net.gamatron.ujr.core.UltralightJava;
 
 import java.nio.ByteBuffer;
+import java.lang.ref.WeakReference;
 import java.util.Objects;
 
-public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
+public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder, NativeResource {
     @NativeAccess
-    private final long handle;
+    private long handle;
+    @NativeAccess private long identity;
+
+    @NativeAccess
+    private long collector;
 
     @NativeAccess
     private long lockedPixels;
 
-    private UltralightBuffer lockedPixelsBuffer;
+    private WeakReference<UltralightBuffer> lockedPixelsBuffer;
+    private boolean pixelsLocked;
 
     private JNIUlBitmap() {
         throw new RuntimeException("Allocate in native code without calling constructor");
@@ -26,6 +35,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public long width() {
+        validateNativeResource();
         return nativeWidth();
     }
 
@@ -33,6 +43,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public long height() {
+        validateNativeResource();
         return nativeHeight();
     }
 
@@ -40,6 +51,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public IntRect bounds() {
+        validateNativeResource();
         return nativeBounds();
     }
 
@@ -47,6 +59,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public UlBitmapFormat format() {
+        validateNativeResource();
         return nativeFormat();
     }
 
@@ -54,6 +67,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public long bpp() {
+        validateNativeResource();
         return nativeBpp();
     }
 
@@ -61,6 +75,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public long rowBytes() {
+        validateNativeResource();
         return nativeRowBytes();
     }
 
@@ -68,6 +83,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public long size() {
+        validateNativeResource();
         return nativeSize();
     }
 
@@ -75,6 +91,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public boolean ownsPixels() {
+        validateNativeResource();
         return nativeOwnsPixels();
     }
 
@@ -82,30 +99,41 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public UltralightBuffer lockPixels() {
-        return (lockedPixelsBuffer = new JNIUlNativePixelBuffer(this, nativeLockPixels()));
+        validateNativeResource();
+        if (pixelsLocked) throw new IllegalStateException("Pixels are already locked");
+        UltralightBuffer lease = new JNIUlNativePixelBuffer(this, nativeLockPixels());
+        pixelsLocked = true;
+        lockedPixelsBuffer = new WeakReference<>(lease);
+        return lease;
     }
 
     private native Object nativeLockPixels();
 
     @Override
     public void unlockPixels(byte[] storage) {
-        lockedPixelsBuffer = null;
+        if (!pixelsLocked) return;
+        validateNativeResource();
         nativeUnlockPixels(storage);
+        pixelsLocked = false;
+        lockedPixelsBuffer = null;
     }
 
     private native void nativeUnlockPixels(byte[] storage);
 
     @Override
     public ByteBuffer rawPixels() {
-        if (lockedPixelsBuffer == null) {
+        validateNativeResource();
+        UltralightBuffer lease = lockedPixelsBuffer == null ? null : lockedPixelsBuffer.get();
+        if (!pixelsLocked || lease == null) {
             throw new IllegalStateException("Pixels are not locked");
         }
 
-        return lockedPixelsBuffer.asByteBuffer();
+        return lease.asByteBuffer();
     }
 
     @Override
     public boolean isEmpty() {
+        validateNativeResource();
         return nativeIsEmpty();
     }
 
@@ -113,6 +141,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public void erase() {
+        validateNativeResource();
         nativeErase();
     }
 
@@ -120,6 +149,8 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public void set(UlBitmap bitmap) {
+        validateNativeResource();
+        if (bitmap instanceof NativeResource) ((NativeResource) bitmap).validateNativeResource();
         nativeSet(bitmap);
     }
 
@@ -127,6 +158,8 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public boolean drawBitmap(IntRect srcRect, IntRect destRect, UlBitmap bitmap, boolean padRepeat) {
+        validateNativeResource();
+        if (bitmap instanceof NativeResource) ((NativeResource) bitmap).validateNativeResource();
         return nativeDrawBitmap(srcRect, destRect, bitmap, padRepeat);
     }
 
@@ -134,6 +167,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public boolean writePNG(String path, boolean convertToRGBA, boolean convertToStraightAlpha) {
+        validateNativeResource();
         return nativeWritePNG(path, convertToRGBA, convertToStraightAlpha);
     }
 
@@ -141,6 +175,8 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public boolean resample(UlBitmap bitmap, boolean highQuality) {
+        validateNativeResource();
+        if (bitmap instanceof NativeResource) ((NativeResource) bitmap).validateNativeResource();
         return nativeResample(bitmap, highQuality);
     }
 
@@ -148,6 +184,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public void swapRedBlueChannels() {
+        validateNativeResource();
         nativeSwapRedBlueChannels();
     }
 
@@ -155,6 +192,7 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public void convertToStraightAlpha() {
+        validateNativeResource();
         nativeConvertToStraightAlpha();
     }
 
@@ -162,21 +200,49 @@ public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder {
 
     @Override
     public void convertToPremultipliedAlpha() {
+        validateNativeResource();
         nativeConvertToPremultipliedAlpha();
     }
 
     private native void nativeConvertToPremultipliedAlpha();
 
     @Override
+    public void close() {
+        if (collector == 0) return;
+        UltralightJava.getActiveInstance().validateThread();
+        if (pixelsLocked) {
+            UltralightBuffer lease = lockedPixelsBuffer == null ? null : lockedPixelsBuffer.get();
+            if (lease != null) lease.close(); else unlockPixels(null);
+        }
+        ObjectCollector.dispose(this, collector);
+    }
+
+    @Override
+    public void invalidateNativeResource() {
+        handle = 0;
+        collector = 0;
+        lockedPixels = 0;
+        lockedPixelsBuffer = null;
+        pixelsLocked = false;
+    }
+
+    @Override
+    public boolean isNativeResourceClosed() {
+        return collector == 0;
+    }
+
+    @Override public long nativeCollectorHandle() { return collector; }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof JNIUlBitmap)) return false;
         JNIUlBitmap that = (JNIUlBitmap) o;
-        return handle == that.handle;
+        return identity == that.identity;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(handle);
+        return Objects.hash(identity);
     }
 }

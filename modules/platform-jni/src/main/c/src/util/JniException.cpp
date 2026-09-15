@@ -139,7 +139,6 @@ namespace ujr {
             } catch (...) {}
 
             if (context && js_value) {
-                JSValueProtect(context, js_value);
                 JniJavaScriptValueException::throw_if_valid(context, js_value);
             }
         }

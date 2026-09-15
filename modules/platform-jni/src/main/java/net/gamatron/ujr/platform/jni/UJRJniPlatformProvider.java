@@ -17,15 +17,20 @@ import net.gamatron.ujr.platform.jni.impl.javascript.JNIJSCJSClassFactory;
 import net.gamatron.ujr.platform.jni.impl.javascript.JNIJSCJSContextGroupFactory;
 import net.gamatron.ujr.platform.jni.impl.javascript.JNIJSCJSGlobalContextFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.stream.Stream;
 
 /**
@@ -38,6 +43,7 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
     private final CommonPlatformOptions commonPlatformOptions;
     private final BundledResources bundledResources;
     private Path nativeExtractionDirectory;
+    private boolean ownsExtractionDirectory;
 
     UJRJniPlatformProvider(PlatformEnvironmentOptionContainer options) {
         this.commonPlatformOptions = options.require(CommonPlatformOptions.class); // Always present
@@ -53,51 +59,12 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
     public void performLoading() throws InvalidPlatformEnvironmentException {
         List<HashedResource> natives = bundledResources.getForPlatform(this.commonPlatformOptions.platformIdentification());
 
-        // We need to extract the natives to a temporary directory and load them from there
         final Path nativesDir;
         try {
-            Files.createDirectories(this.commonPlatformOptions.temporaryDirectory());
-            nativesDir = Files.createTempDirectory(this.commonPlatformOptions.temporaryDirectory(), "natives-");
+            nativesDir = prepareNativeDirectory(natives);
             nativeExtractionDirectory = nativesDir;
         } catch (IOException e) {
-            throw new InvalidPlatformEnvironmentException("Failed to create isolated native directory", e);
-        }
-        boolean useSymlinks = this.commonPlatformOptions.platformIdentification().supportsFeature(PlatformFeatures.SYMBOLIC_LINKS);
-
-        for (HashedResource nat : natives) {
-            if (!nat.type().equals("library")) {
-                // We only need to extract libraries
-                continue;
-            }
-
-            try (InputStream in = nat.bundledLocation().toURL().openStream()) {
-                if (useSymlinks) {
-                    // Extract to a file named after the hash
-                    Path targetFile = nativesDir.resolve(nat.hash());
-
-                    // Copy the native to the target file
-                    Files.copy(in, targetFile, StandardCopyOption.REPLACE_EXISTING);
-
-                    // Now create symlinks for all names to the target file
-                    for (String name : nat.names()) {
-                        Path link = nativesDir.resolve(name);
-
-                        Files.deleteIfExists(link);
-                        Files.createSymbolicLink(link, targetFile);
-                    }
-                } else {
-                    // Copy the file to each of its respective names
-                    for (String name : nat.names()) {
-                        Path targetFile = nativesDir.resolve(name);
-
-                        // TODO: This possible runs into file locking issues on Windows when multiple applications
-                        //       using Ultralight Java are running at the same time.
-                        Files.copy(in, targetFile, StandardCopyOption.REPLACE_EXISTING);
-                    }
-                }
-            } catch (IOException e) {
-                throw new InvalidPlatformEnvironmentException("Failed to set up natives", e);
-            }
+            throw new InvalidPlatformEnvironmentException("Failed to prepare native libraries", e);
         }
 
         // Specific load order
@@ -125,6 +92,7 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
                 try {
                     System.load(libraryPath.toAbsolutePath().toString());
                 } catch (Throwable e) {
+                    if (ownsExtractionDirectory) cleanupDirectory(nativesDir);
                     throw new InvalidPlatformEnvironmentException("Failed to load native library", e);
                 }
             }
@@ -162,11 +130,114 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
         ObjectCollector.collectAll();
 
         if (nativeExtractionDirectory == null) return;
-        try (Stream<Path> files = Files.walk(nativeExtractionDirectory)) {
-            //noinspection ResultOfMethodCallIgnored
-            files.sorted(Comparator.reverseOrder()).map(Path::toFile).forEach(File::delete);
+        if (ownsExtractionDirectory) cleanupDirectory(nativeExtractionDirectory);
+        nativeExtractionDirectory = null;
+        ownsExtractionDirectory = false;
+    }
+
+    private Path prepareNativeDirectory(List<HashedResource> natives) throws IOException {
+        Path root = this.commonPlatformOptions.temporaryDirectory();
+        Files.createDirectories(root);
+        String directoryName = "ujr-natives-" + resourceSetHash(natives);
+        Path target = root.resolve(directoryName);
+        if (Files.isDirectory(target)) {
+            ownsExtractionDirectory = false;
+            registerDeleteOnExit(target);
+            return target;
+        }
+
+        Path staging = Files.createTempDirectory(root, "." + directoryName + "-");
+        try {
+            extractLibraries(natives, staging);
+            try {
+                Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                try {
+                    Files.move(staging, target);
+                } catch (FileAlreadyExistsException race) {
+                    cleanupDirectory(staging);
+                    ownsExtractionDirectory = false;
+                    registerDeleteOnExit(target);
+                    return target;
+                }
+            } catch (FileAlreadyExistsException e) {
+                cleanupDirectory(staging);
+                ownsExtractionDirectory = false;
+                registerDeleteOnExit(target);
+                return target;
+            }
+            ownsExtractionDirectory = true;
+            registerDeleteOnExit(target);
+            return target;
+        } catch (IOException | RuntimeException e) {
+            cleanupDirectory(staging);
+            throw e;
+        }
+    }
+
+    private void extractLibraries(List<HashedResource> natives, Path directory) throws IOException {
+        boolean useSymlinks = this.commonPlatformOptions.platformIdentification()
+                .supportsFeature(PlatformFeatures.SYMBOLIC_LINKS);
+        for (HashedResource nat : natives) {
+            if (!nat.type().equals("library")) continue;
+            if (useSymlinks) {
+                Path content = directory.resolve(nat.hash());
+                try (InputStream in = nat.bundledLocation().toURL().openStream()) {
+                    Files.copy(in, content, StandardCopyOption.REPLACE_EXISTING);
+                }
+                for (String name : nat.names()) {
+                    Files.createSymbolicLink(directory.resolve(name), content.getFileName());
+                }
+            } else {
+                byte[] content;
+                try (InputStream in = nat.bundledLocation().toURL().openStream()) {
+                    content = in.readAllBytes();
+                }
+                for (String name : nat.names()) Files.write(directory.resolve(name), content);
+            }
+        }
+    }
+
+    private static String resourceSetHash(List<HashedResource> natives) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            ArrayList<String> descriptors = new ArrayList<>();
+            for (HashedResource resource : natives) {
+                if (resource.type().equals("library")) {
+                    descriptors.add(resource.hash() + ":" + String.join(",", resource.names()));
+                }
+            }
+            Collections.sort(descriptors);
+            for (String descriptor : descriptors) digest.update(descriptor.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder();
+            for (byte value : digest.digest()) result.append(String.format("%02x", value));
+            return result.substring(0, 24);
+        } catch (NoSuchAlgorithmException e) {
+            throw new AssertionError("SHA-256 is required by the Java platform", e);
+        }
+    }
+
+    private static void registerDeleteOnExit(Path directory) {
+        directory.toFile().deleteOnExit();
+        try (Stream<Path> files = Files.walk(directory)) {
+            files.filter(path -> !path.equals(directory)).forEach(path -> path.toFile().deleteOnExit());
+        } catch (IOException ignored) {
+            // Best-effort fallback for loaded Windows DLLs.
+        }
+    }
+
+    private static void cleanupDirectory(Path directory) {
+        if (directory == null || !Files.exists(directory)) return;
+        try (Stream<Path> files = Files.walk(directory)) {
+            files.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException e) {
+                    path.toFile().deleteOnExit();
+                }
+            });
         } catch (IOException e) {
-            // Ignore
+            directory.toFile().deleteOnExit();
         }
     }
 }

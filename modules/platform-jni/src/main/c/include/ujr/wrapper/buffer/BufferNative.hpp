@@ -4,6 +4,7 @@
 
 #include "ujr/util/JniEnv.hpp"
 #include "ujr/util/JniRef.hpp"
+#include "ujr/support/GC.hpp"
 
 namespace ujr {
     /**
@@ -21,5 +22,14 @@ namespace ujr {
          * @return the wrapped buffer
          */
         static JniLocalRef<jobject> as_java_buffer(const JniEnv &env, ultralight::RefPtr<ultralight::Buffer> buffer);
+    };
+
+    class BufferCollector : public NativeCollector {
+    private:
+        ultralight::Buffer *buffer;
+
+    public:
+        explicit BufferCollector(ultralight::Buffer *buffer) : buffer(buffer) {}
+        void collect() final { buffer->Release(); }
     };
 } // namespace ujr

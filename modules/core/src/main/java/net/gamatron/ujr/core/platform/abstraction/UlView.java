@@ -8,8 +8,11 @@ import net.gamatron.ujr.api.listener.UltralightLoadListener;
 import net.gamatron.ujr.api.listener.UltralightViewListener;
 import net.gamatron.ujr.api.surface.UltralightSurface;
 
-public interface UlView {
+public interface UlView extends AutoCloseable {
     String url();
+
+    @Override
+    void close();
 
     String title();
 

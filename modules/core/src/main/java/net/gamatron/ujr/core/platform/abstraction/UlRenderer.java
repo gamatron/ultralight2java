@@ -5,7 +5,7 @@ import net.gamatron.ujr.api.config.UlViewConfig;
 
 import java.net.InetAddress;
 
-public interface UlRenderer {
+public interface UlRenderer extends AutoCloseable {
     UlSession createSession(boolean isPersistent, String name);
 
     UlSession defaultSession();
@@ -27,4 +27,7 @@ public interface UlRenderer {
     boolean startRemoteInspectorServer(InetAddress address, int port);
 
     void setGamepadDetails(long index, String id, long axisCount, long buttonCount);
+
+    @Override
+    void close();
 }

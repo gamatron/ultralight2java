@@ -4,18 +4,33 @@
 
 namespace ujr {
     namespace {
-        std::unordered_map<JSClassRef, JSClassJavaSharedData *> &class_data() {
-            static std::unordered_map<JSClassRef, JSClassJavaSharedData *> data;
+        thread_local std::shared_ptr<const JSClassJavaSharedData> pending_data;
+
+        std::unordered_map<JSClassRef, std::shared_ptr<const JSClassJavaSharedData>> &class_data() {
+            static std::unordered_map<JSClassRef, std::shared_ptr<const JSClassJavaSharedData>> data;
             return data;
         }
     }
 
-    JSClassJavaSharedData *shared_data_for_class(JSClassRef clazz) {
+    std::shared_ptr<const JSClassJavaSharedData> shared_data_for_class(JSClassRef clazz) {
         auto it = class_data().find(clazz);
-        return it == class_data().end() ? nullptr : it->second;
+        return it == class_data().end() ? std::shared_ptr<const JSClassJavaSharedData>() : it->second;
     }
 
-    void register_shared_data(JSClassRef clazz, JSClassJavaSharedData *data) { class_data()[clazz] = data; }
+    void register_shared_data(JSClassRef clazz, std::shared_ptr<const JSClassJavaSharedData> data) {
+        class_data()[clazz] = std::move(data);
+    }
+
+    void unregister_shared_data(JSClassRef clazz) { class_data().erase(clazz); }
+
+    JSClassCreationScope::JSClassCreationScope(std::shared_ptr<const JSClassJavaSharedData> data)
+        : previous(std::move(pending_data)) {
+        pending_data = std::move(data);
+    }
+
+    JSClassCreationScope::~JSClassCreationScope() { pending_data = std::move(previous); }
+
+    std::shared_ptr<const JSClassJavaSharedData> pending_class_data() { return pending_data; }
 
     JSJavaPrivateData::JSJavaPrivateData(
         std::shared_ptr<const JSClassJavaSharedData> shared_data,
@@ -37,6 +52,7 @@ namespace ujr {
     JSClassJavaSharedData::JSClassJavaSharedData()
         : static_property_callbacks()
         , static_function_callbacks()
+        , parent()
         , initialize_callback(JniGlobalRef<jobject>::null())
         , finalize_callback(JniGlobalRef<jobject>::null())
         , has_property_callback(JniGlobalRef<jobject>::null())

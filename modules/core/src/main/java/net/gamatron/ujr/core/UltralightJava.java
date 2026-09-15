@@ -1,6 +1,8 @@
 package net.gamatron.ujr.core;
 
 import net.gamatron.ujr.core.platform.PlatformEnvironment;
+import net.gamatron.ujr.api.UltralightPlatform;
+import net.gamatron.ujr.api.UltralightRenderer;
 
 /**
  * Main entry point for the Ultralight Java library.
@@ -111,6 +113,12 @@ public class UltralightJava implements AutoCloseable {
         if (closed) return;
         if (boundThread != null) validateThread();
         try { this.platformEnvironment.cleanup(); }
-        finally { closed = true; }
+        finally {
+            UltralightRenderer.clearThreadInstance();
+            UltralightPlatform.clearThreadInstance();
+            if (THREAD_INSTANCE.get() == this) THREAD_INSTANCE.remove();
+            boundThread = null;
+            closed = true;
+        }
     }
 }

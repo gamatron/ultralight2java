@@ -6,6 +6,8 @@
 #include "ujr/javascript/JSString.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 
+#include <memory>
+
 JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext_nativeSetName(
     JNIEnv *env, jobject self, jstring new_name
 ) {
@@ -16,7 +18,8 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSC
 
         auto j_new_name = env.wrap_argument(new_name);
         if (j_new_name.is_valid()) {
-            JSGlobalContextSetName(context, ujr::JSString::from_java(env, j_new_name));
+            ujr::JSStringHolder js_name(ujr::JSString::from_java(env, j_new_name));
+            JSGlobalContextSetName(context, js_name);
         } else {
             JSGlobalContextSetName(context, nullptr);
         }
@@ -46,11 +49,19 @@ namespace ujr {
         using native_access::JNIJSCJSContext;
         using native_access::JNIJSCJSGlobalContext;
 
-        auto j_context = JNIJSCJSGlobalContext::CLAZZ.alloc_object(env);
-        JNIJSCJSContext::HANDLE.set(env, j_context, reinterpret_cast<jlong>(context));
-        GCSupport::attach_collector(env, j_context, new JSGlobalContextCollector(context));
-
-        return j_context;
+        try {
+            auto j_context = JNIJSCJSGlobalContext::CLAZZ.alloc_object(env);
+            JNIJSCJSContext::HANDLE.set(env, j_context, reinterpret_cast<jlong>(context));
+            JNIJSCJSContext::IDENTITY.set(env, j_context, reinterpret_cast<jlong>(context));
+            auto collector = std::make_unique<JSGlobalContextCollector>(context);
+            JNIJSCJSGlobalContext::COLLECTOR.set(env, j_context, reinterpret_cast<jlong>(collector.get()));
+            GCSupport::attach_collector(env, j_context, collector.get());
+            collector.release();
+            return j_context;
+        } catch (...) {
+            JSGlobalContextRelease(context);
+            throw;
+        }
     }
 
     JSGlobalContextCollector::JSGlobalContextCollector(JSGlobalContextRef context)
