@@ -1,5 +1,5 @@
-#include "net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative.h"
-#include "net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative.h"
+#include "net_gamatron_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_native_access.hpp"
 
 #include <Ultralight/platform/FileSystem.h>
 
@@ -8,7 +8,7 @@
 #include "ujr/util/JniRef.hpp"
 #include "ujr/wrapper/buffer/BufferNative.hpp"
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativeFileExists(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativeFileExists(
     JNIEnv *env, jobject self, jstring path
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -22,7 +22,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_filesystem_
 }
 
 JNIEXPORT jstring JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativeGetFileMimeType(
+Java_net_gamatron_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativeGetFileMimeType(
     JNIEnv *env, jobject self, jstring path
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -39,7 +39,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativ
 }
 
 JNIEXPORT jstring JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativeGetFileCharset(
+Java_net_gamatron_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativeGetFileCharset(
     JNIEnv *env, jobject self, jstring path
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -55,7 +55,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativeOpenFile(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_nativeOpenFile(
     JNIEnv *env, jobject self, jstring path
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {

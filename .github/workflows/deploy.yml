@@ -32,7 +32,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Set environment variables for publish
         run: |
@@ -43,9 +43,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
 
       - name: Setup Java
-        uses: actions/setup-java@v2
+        uses: actions/setup-java@v6
         with:
-          java-version: 21 # Even though we target Java 8, buildSrc uses a Java 21 toolchain
+          java-version: 21 # buildSrc requires a Java 21 toolchain; the project targets Java 17
           distribution: temurin
           architecture: ${{ matrix.arch }}
 
@@ -59,7 +59,7 @@ jobs:
         shell: bash
 
       - name: Upload prebuilt libraries
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: ultralight-java-reborn-platform-jni-prebuilts
           path: ${{ runner.temp }}/prebuilt-natives
@@ -77,10 +77,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Download prebuilt libraries
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v8
         with:
           name: ultralight-java-reborn-platform-jni-prebuilts
           path: ${{ runner.temp }}/prebuilt-natives
@@ -94,9 +94,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
 
       - name: Setup Java
-        uses: actions/setup-java@v2
+        uses: actions/setup-java@v6
         with:
-          java-version: 21 # Even though we target Java 8, buildSrc uses a Java 21 toolchain
+          java-version: 21 # buildSrc requires a Java 21 toolchain; the project targets Java 17
           distribution: temurin
 
       - name: Build libraries
@@ -110,7 +110,7 @@ jobs:
         shell: bash
 
       - name: Upload built libraries
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: ultralight-java-reborn-core
           path: |

@@ -1,5 +1,5 @@
 #include "ujr/javascript/JSClass.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
 
 namespace ujr {
     JniLocalRef<jobject> JSClass::wrap(const JniEnv &env, JSClassRef clazz) {

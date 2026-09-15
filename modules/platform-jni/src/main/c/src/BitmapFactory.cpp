@@ -1,6 +1,6 @@
-#include "net_janrupf_ujr_api_bitmap_UlBitmapFormat_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlBitmapFactory.h"
+#include "net_gamatron_ujr_api_bitmap_UlBitmapFormat_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory.h"
 
 #include <Ultralight/Bitmap.h>
 
@@ -24,14 +24,14 @@ namespace {
 } // namespace
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate0(JNIEnv *env, jobject) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate0(JNIEnv *env, jobject) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         auto bitmap = ujr::Bitmap::wrap(env, ultralight::Bitmap::Create());
         return bitmap.leak();
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate1(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate1(
     JNIEnv *env, jobject, jlong width, jlong height, jobject format
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -47,7 +47,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmapFact
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate2(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate2(
     JNIEnv *env, jobject, jlong width, jlong height, jobject format, jlong alignment
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -65,7 +65,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmapFact
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate3(JNIEnv *env, jobject, jobject other) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate3(JNIEnv *env, jobject, jobject other) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 

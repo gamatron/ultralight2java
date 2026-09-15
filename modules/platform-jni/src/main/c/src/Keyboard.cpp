@@ -1,4 +1,4 @@
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlKeyboard.h"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlKeyboard.h"
 
 #include <Ultralight/KeyEvent.h>
 
@@ -6,7 +6,7 @@
 #include "ujr/util/JniEnv.hpp"
 #include "ujr/util/JniRef.hpp"
 
-JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlKeyboard_nativeKeyIdentifierFromVirtualKeyCode(
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlKeyboard_nativeKeyIdentifierFromVirtualKeyCode(
     JNIEnv *env, jobject /* self */, jint virtual_key_code
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jstring {
@@ -21,7 +21,7 @@ JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlKeyboard_n
     });
 }
 
-JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlKeyboard_nativeKeyFromVirtualKeyCode(
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlKeyboard_nativeKeyFromVirtualKeyCode(
     JNIEnv *env, jobject /* self */, jint virtual_key_code, jboolean shift
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jstring {

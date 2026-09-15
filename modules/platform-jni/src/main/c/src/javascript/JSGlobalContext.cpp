@@ -1,12 +1,12 @@
 #include "ujr/javascript/JSGlobalContext.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext.h"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext.h"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext_native_access.hpp"
 
 #include "ujr/javascript/JSString.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext_nativeSetName(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext_nativeSetName(
     JNIEnv *env, jobject self, jstring new_name
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {
@@ -24,7 +24,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJ
 }
 
 JNIEXPORT jstring JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext_nativeGetName(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext_nativeGetName(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSContext;
 

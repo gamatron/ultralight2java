@@ -1,8 +1,8 @@
 #include "ujr/javascript/JSObject.hpp"
-#include "net_janrupf_ujr_api_javascript_JSPropertyAttribute_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject.h"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
+#include "net_gamatron_ujr_api_javascript_JSPropertyAttribute_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject.h"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
 
 #include <vector>
 
@@ -14,7 +14,7 @@
 #include "ujr/util/JniEntryGuard.hpp"
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPrototype(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPrototype(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSValue;
 
@@ -28,7 +28,7 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetProtot
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetPrototype(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetPrototype(
     JNIEnv *env, jobject self, jobject prototype
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -43,7 +43,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJ
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeHasProperty(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeHasProperty(
     JNIEnv *env, jobject self, jstring name
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -62,7 +62,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNI
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetProperty(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetProperty(
     JNIEnv *env, jobject self, jstring name
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -86,7 +86,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetProperty(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetProperty(
     JNIEnv *env, jobject self, jstring name, jobject value, jobjectArray attributes
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -112,7 +112,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJ
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeDeleteProperty(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeDeleteProperty(
     JNIEnv *env, jobject self, jstring name
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -135,7 +135,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNI
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeHasPropertyForKey(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeHasPropertyForKey(
     JNIEnv *env, jobject self, jobject key
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -157,7 +157,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNI
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPropertyForKey(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPropertyForKey(
     JNIEnv *env, jobject self, jobject key
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -180,7 +180,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetPropertyForKey(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetPropertyForKey(
     JNIEnv *env, jobject self, jobject key, jobject value, jobjectArray attributes
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -204,7 +204,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJ
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeDeletePropertyForKey(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeDeletePropertyForKey(
     JNIEnv *env, jobject self, jobject key
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -226,7 +226,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNI
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPropertyAtIndex(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPropertyAtIndex(
     JNIEnv *env, jobject self, jint index
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -245,7 +245,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetPropertyAtIndex(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetPropertyAtIndex(
     JNIEnv *env, jobject self, jint index, jobject value
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -266,7 +266,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJ
 }
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeIsFunction(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeIsFunction(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSValue;
 
@@ -277,7 +277,7 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeIsFunctio
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeCallAsFunction(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeCallAsFunction(
     JNIEnv *env, jobject self, jobject this_object, jobjectArray arguments
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -313,7 +313,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
 }
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeIsConstructor(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeIsConstructor(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSValue;
 
@@ -324,7 +324,7 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeIsConstru
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeCallAsConstructor(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeCallAsConstructor(
     JNIEnv *env, jobject self, jobjectArray arguments
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -355,7 +355,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
 }
 
 JNIEXPORT jobjectArray JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPropertyNames(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPropertyNames(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSObject;
         using ujr::native_access::JNIJSCJSValue;

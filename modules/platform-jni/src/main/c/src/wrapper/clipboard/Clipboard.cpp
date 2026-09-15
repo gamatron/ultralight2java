@@ -1,5 +1,5 @@
 #include "ujr/wrapper/clipboard/Clipboard.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_clipboard_JNIUlClipboard_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboard_native_access.hpp"
 
 namespace ujr {
     Clipboard::Clipboard(JniGlobalRef<jobject> j_clipboard)

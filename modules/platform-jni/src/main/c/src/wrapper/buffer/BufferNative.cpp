@@ -1,5 +1,5 @@
-#include "net_janrupf_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative.h"
-#include "net_janrupf_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative.h"
+#include "net_gamatron_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative_native_access.hpp"
 
 #include <Ultralight/Buffer.h>
 
@@ -7,7 +7,7 @@
 #include "ujr/wrapper/buffer/BufferNative.hpp"
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative_nativeAsByteBuffer(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative_nativeAsByteBuffer(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBufferNative;
 
@@ -20,7 +20,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative_nativeAsByteB
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative_nativeClose(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_buffer_JNIUlBufferNative_nativeClose(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBufferNative;
 

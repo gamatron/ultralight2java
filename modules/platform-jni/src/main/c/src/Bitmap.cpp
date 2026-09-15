@@ -1,8 +1,8 @@
 #include "ujr/Bitmap.hpp"
-#include "net_janrupf_ujr_api_bitmap_UlBitmapFormat_native_access.hpp"
-#include "net_janrupf_ujr_api_math_IntRect_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlBitmap.h"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_native_access.hpp"
+#include "net_gamatron_ujr_api_bitmap_UlBitmapFormat_native_access.hpp"
+#include "net_gamatron_ujr_api_math_IntRect_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlBitmap.h"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_native_access.hpp"
 
 #include <Ultralight/String.h>
 
@@ -10,7 +10,7 @@
 
 #include "ujr/util/JniEntryGuard.hpp"
 
-JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeWidth(JNIEnv *env, jobject self) {
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeWidth(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -19,7 +19,7 @@ JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativ
     });
 }
 
-JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeHeight(JNIEnv *env, jobject self) {
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeHeight(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -28,7 +28,7 @@ JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeBounds(JNIEnv *env, jobject self) {
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeBounds(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
         using ujr::native_access::IntRect;
@@ -46,7 +46,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nat
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeFormat(JNIEnv *env, jobject self) {
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeFormat(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlBitmap;
         using ujr::native_access::UlBitmapFormat;
@@ -65,7 +65,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nat
     });
 }
 
-JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeBpp(JNIEnv *env, jobject self) {
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeBpp(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -74,7 +74,7 @@ JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativ
     });
 }
 
-JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeRowBytes(JNIEnv *env, jobject self) {
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeRowBytes(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -83,7 +83,7 @@ JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativ
     });
 }
 
-JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeSize(JNIEnv *env, jobject self) {
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeSize(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -93,7 +93,7 @@ JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativ
 }
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeOwnsPixels(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeOwnsPixels(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -103,7 +103,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeOwnsPixels(JNIEnv *env,
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeLockPixels(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeLockPixels(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -135,7 +135,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeLockPixels(JNIEnv *env,
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeIsEmpty(JNIEnv *env, jobject self) {
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeIsEmpty(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -144,7 +144,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_na
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeErase(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeErase(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -154,7 +154,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_native
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeSet(JNIEnv *env, jobject self, jobject other) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeSet(JNIEnv *env, jobject self, jobject other) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
         using ujr::native_access::JNIUlBitmap;
@@ -167,7 +167,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeSet(JNIEnv *env, jobjec
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeDrawBitmap(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeDrawBitmap(
     JNIEnv *env, jobject self, jobject src_rect, jobject dest_rect, jobject bitmap, jboolean pad_repeat
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -193,7 +193,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_na
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeWritePNG(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeWritePNG(
     JNIEnv *env, jobject self, jstring path, jboolean convert_to_rgba, jboolean convert_to_straight_alpha
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -207,7 +207,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_na
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeResample(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeResample(
     JNIEnv *env, jobject self, jobject destination, jboolean high_quality
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -223,7 +223,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_na
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeSwapRedBlueChannels(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeSwapRedBlueChannels(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -233,7 +233,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeSwapRedBlueChannels(JNI
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeConvertToStraightAlpha(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeConvertToStraightAlpha(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 
@@ -243,7 +243,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeConvertToStraightAlpha(
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmap_nativeConvertToPremultipliedAlpha(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeConvertToPremultipliedAlpha(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
 

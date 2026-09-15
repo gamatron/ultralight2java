@@ -1,6 +1,6 @@
-#include "net_janrupf_ujr_api_math_IntRect_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative.h"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_native_access.hpp"
+#include "net_gamatron_ujr_api_math_IntRect_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative.h"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_native_access.hpp"
 
 #include <Ultralight/platform/Surface.h>
 
@@ -8,7 +8,7 @@
 #include "ujr/util/JniRef.hpp"
 
 JNIEXPORT jlong JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeWidth(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeWidth(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSurfaceNative;
 
@@ -18,7 +18,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeWidth
 }
 
 JNIEXPORT jlong JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeHeight(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeHeight(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSurfaceNative;
 
@@ -28,7 +28,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeHeigh
 }
 
 JNIEXPORT jlong JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeRowBytes(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeRowBytes(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSurfaceNative;
 
@@ -38,7 +38,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeRowBy
 }
 
 JNIEXPORT jlong JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeSize(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeSize(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSurfaceNative;
 
@@ -48,7 +48,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeSize(
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeLockPixels(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeLockPixels(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSurfaceNative;
 
@@ -80,7 +80,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeLockP
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeUnlockPixels(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeUnlockPixels(
     JNIEnv *env, jobject self, jbyteArray storage
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {
@@ -100,7 +100,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSu
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeResize(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeResize(
     JNIEnv *env, jobject self, jlong width, jlong height
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {
@@ -111,7 +111,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSu
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeSetDirtyBounds(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeSetDirtyBounds(
     JNIEnv *env, jobject self, jobject dirty_bounds
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {
@@ -131,7 +131,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSu
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeDirtyBounds(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeDirtyBounds(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSurfaceNative;
         using ujr::native_access::IntRect;
@@ -150,7 +150,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeDirty
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeClearDirtyBounds(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_nativeClearDirtyBounds(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSurfaceNative;
 

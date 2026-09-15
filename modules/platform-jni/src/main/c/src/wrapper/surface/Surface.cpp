@@ -1,7 +1,7 @@
 #include "ujr/wrapper/surface/Surface.hpp"
-#include "net_janrupf_ujr_api_math_IntRect_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_buffer_JNIUlDelegatedBuffer_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurface_native_access.hpp"
+#include "net_gamatron_ujr_api_math_IntRect_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_buffer_JNIUlDelegatedBuffer_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurface_native_access.hpp"
 
 #include "ujr/wrapper/buffer/Buffer.hpp"
 

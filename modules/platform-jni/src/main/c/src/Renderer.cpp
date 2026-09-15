@@ -1,8 +1,8 @@
-#include "net_janrupf_ujr_api_config_UlViewConfig_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlRenderer.h"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlSession_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
+#include "net_gamatron_ujr_api_config_UlViewConfig_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlRenderer.h"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlSession_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
 
 #include <Ultralight/Renderer.h>
 #include <Ultralight/platform/Platform.h>
@@ -16,7 +16,7 @@
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/View.hpp"
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeRefreshDisplay(JNIEnv *env, jobject self, jlong display_id) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeRefreshDisplay(JNIEnv *env, jobject self, jlong display_id) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlRenderer;
         if (display_id < 0 || display_id > UINT32_MAX) throw std::invalid_argument("Invalid display ID");
@@ -24,7 +24,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nati
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeCreateSession(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeCreateSession(
     JNIEnv *env, jobject self, jboolean is_persistent, jstring name
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -41,7 +41,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_n
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeDefaultSession(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeDefaultSession(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlRenderer;
 
@@ -53,7 +53,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeDefaultSession(JNIEnv
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeCreateView(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeCreateView(
     JNIEnv *env, jobject self, jint width, jint height, jobject config, jobject session
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -116,7 +116,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_n
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeUpdate(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeUpdate(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlRenderer;
 
@@ -125,7 +125,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nati
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeRender(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeRender(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlRenderer;
 
@@ -136,7 +136,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nati
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeRenderOnly(JNIEnv *env, jobject self, jobjectArray views) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeRenderOnly(JNIEnv *env, jobject self, jobjectArray views) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlRenderer;
         using ujr::native_access::JNIUlView;
@@ -159,7 +159,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeRenderOnly(JNIEnv *en
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativePurgeMemory(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativePurgeMemory(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlRenderer;
 
@@ -169,7 +169,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativePurgeMemory(JNIEnv *e
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeLogMemoryUsage(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeLogMemoryUsage(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlRenderer;
 
@@ -178,7 +178,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeLogMemoryUsage(JNIEnv
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeStartRemoteInspectorServer(
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeStartRemoteInspectorServer(
     JNIEnv *env, jobject self, jstring address, jint port
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -192,7 +192,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlRenderer_nativeSetGamepadDetails(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeSetGamepadDetails(
     JNIEnv *env, jobject self, jlong index, jstring id, jlong axis_count, jlong button_count
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {

@@ -1,5 +1,5 @@
 #include "ujr/javascript/JniJavaScriptValueException.hpp"
-#include "net_janrupf_ujr_platform_jni_exception_JniJavaScriptValueException_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_exception_JniJavaScriptValueException_native_access.hpp"
 
 #include "ujr/javascript/JSValue.hpp"
 #include "ujr/util/JniEnv.hpp"

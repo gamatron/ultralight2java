@@ -1,6 +1,6 @@
 #include "ujr/support/GC.hpp"
-#include "net_janrupf_ujr_platform_jni_gc_ObjectCollector.h"
-#include "net_janrupf_ujr_platform_jni_gc_ObjectCollector_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_gc_ObjectCollector.h"
+#include "net_gamatron_ujr_platform_jni_gc_ObjectCollector_native_access.hpp"
 
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/Platform.hpp"
@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <vector>
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_gc_ObjectCollector_nativeCollect(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_gc_ObjectCollector_nativeCollect(
     JNIEnv *env, jclass /* self */, jlongArray collectors
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {

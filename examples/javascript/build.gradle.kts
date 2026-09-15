@@ -9,7 +9,7 @@ repositories {
 }
 
 application {
-    mainClass.set("net.janrupf.ujr.example.javascript.JavaScriptExample")
+    mainClass.set("net.gamatron.ujr.example.javascript.JavaScriptExample")
     applicationDefaultJvmArgs = listOf("-Xcheck:jni")
 
     if (Os.isFamily(Os.FAMILY_MAC)) {

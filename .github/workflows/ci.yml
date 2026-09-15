@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - '*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-jni:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ linux, macos, windows ]
+        include:
+          - os: linux
+            image: ubuntu-latest
+            arch: x64
+          - os: macos
+            image: macos-latest
+            arch: x64
+          # - os: windows
+          #   image: windows-latest
+          #   arch: x86
+          - os: windows
+            image: windows-latest
+            arch: x64
+
+    runs-on: ${{ matrix.image }}
+    name: Build JNI for ${{ matrix.os }}-${{ matrix.arch }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21 # buildSrc requires a Java 21 toolchain; the project targets Java 17
+          distribution: temurin
+          architecture: ${{ matrix.arch }}
+
+      - name: Build and export JNI platform libraries
+        run: |
+          ./gradlew \
+            '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
+            -Pujr.nativeReleaseBuild=true \
+            :modules:ultralight-java-reborn-platform-jni:exportPrebuiltNatives
+        shell: bash
+
+      - name: Build libraries
+        run: |
+          ./gradlew \
+            '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
+            -Pujr.importPrebuiltNatives=true \
+            :modules:ultralight-java-reborn-core:build \
+            :modules:ultralight-java-reborn-platform-jni:build
+        shell: bash

@@ -1,19 +1,19 @@
-#include "net_janrupf_ujr_api_event_UlKeyEvent_native_access.hpp"
-#include "net_janrupf_ujr_api_event_UlKeyEventModifiers_native_access.hpp"
-#include "net_janrupf_ujr_api_event_UlKeyEventType_native_access.hpp"
-#include "net_janrupf_ujr_api_event_UlMouseButton_native_access.hpp"
-#include "net_janrupf_ujr_api_event_UlMouseEvent_native_access.hpp"
-#include "net_janrupf_ujr_api_event_UlMouseEventType_native_access.hpp"
-#include "net_janrupf_ujr_api_event_UlScrollEvent_native_access.hpp"
-#include "net_janrupf_ujr_api_event_UlScrollEventType_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_exception_JniJavaScriptException_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlBitmapSurface_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlView.h"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_listener_JNIUlLoadListenerNative_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_listener_JNIUlViewListenerNative_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurface_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_native_access.hpp"
+#include "net_gamatron_ujr_api_event_UlKeyEvent_native_access.hpp"
+#include "net_gamatron_ujr_api_event_UlKeyEventModifiers_native_access.hpp"
+#include "net_gamatron_ujr_api_event_UlKeyEventType_native_access.hpp"
+#include "net_gamatron_ujr_api_event_UlMouseButton_native_access.hpp"
+#include "net_gamatron_ujr_api_event_UlMouseEvent_native_access.hpp"
+#include "net_gamatron_ujr_api_event_UlMouseEventType_native_access.hpp"
+#include "net_gamatron_ujr_api_event_UlScrollEvent_native_access.hpp"
+#include "net_gamatron_ujr_api_event_UlScrollEventType_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_exception_JniJavaScriptException_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlBitmapSurface_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlView.h"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlLoadListenerNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlViewListenerNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurface_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_native_access.hpp"
 
 #include <Ultralight/View.h>
 
@@ -50,7 +50,7 @@ namespace ujr {
     }
 } // namespace ujr
 
-JNIEXPORT jbyteArray JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeRenderTarget(JNIEnv *env, jobject self) {
+JNIEXPORT jbyteArray JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeRenderTarget(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jbyteArray {
         using ujr::native_access::JNIUlView;
         auto *view = reinterpret_cast<ultralight::View *>(JNIUlView::HANDLE.get(env, self));
@@ -62,7 +62,7 @@ JNIEXPORT jbyteArray JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_na
     });
 }
 
-JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeUrl(JNIEnv *env, jobject self) {
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeUrl(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -71,7 +71,7 @@ JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativ
     });
 }
 
-JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeTitle(JNIEnv *env, jobject self) {
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeTitle(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -80,7 +80,7 @@ JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativ
     });
 }
 
-JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeWidth(JNIEnv *env, jobject self) {
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeWidth(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -89,7 +89,7 @@ JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeW
     });
 }
 
-JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeHeight(JNIEnv *env, jobject self) {
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeHeight(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -99,7 +99,7 @@ JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeH
 }
 
 JNIEXPORT jdouble JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeDeviceScale(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeDeviceScale(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -109,7 +109,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeDeviceScale(JNIEnv *env, 
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSetDeviceScale(JNIEnv *env, jobject self, jdouble scale) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSetDeviceScale(JNIEnv *env, jobject self, jdouble scale) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -119,7 +119,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSetDeviceScale(JNIEnv *en
 }
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeIsAccelerated(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeIsAccelerated(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -129,7 +129,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeIsAccelerated(JNIEnv *env
 }
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeIsTransparent(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeIsTransparent(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -138,7 +138,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeIsTransparent(JNIEnv *env
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeIsLoading(JNIEnv *env, jobject self) {
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeIsLoading(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -147,7 +147,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nati
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSurface(JNIEnv *env, jobject self) {
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSurface(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlView;
         using ujr::native_access::JNIUlSurface;
@@ -184,7 +184,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativ
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeLoadHTML(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeLoadHTML(
     JNIEnv *env, jobject self, jstring html, jstring url, jboolean add_to_history
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {
@@ -200,7 +200,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeLo
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeLoadURL(JNIEnv *env, jobject self, jstring url) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeLoadURL(JNIEnv *env, jobject self, jstring url) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -213,7 +213,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeLoadURL(JNIEnv *env, jobj
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeResize(JNIEnv *env, jobject self, jlong width, jlong height) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeResize(JNIEnv *env, jobject self, jlong width, jlong height) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -224,7 +224,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeResize(JNIEnv *env, jobje
 }
 
 JNIEXPORT jstring JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeEvaluateScript(JNIEnv *env, jobject self, jstring script) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeEvaluateScript(JNIEnv *env, jobject self, jstring script) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jstring {
         using ujr::native_access::JNIUlView;
         using ujr::native_access::JniJavaScriptException;
@@ -250,7 +250,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeEvaluateScript(JNIEnv *en
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeCanGoBack(JNIEnv *env, jobject self) {
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeCanGoBack(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -260,7 +260,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nati
 }
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeCanGoForward(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeCanGoForward(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -269,7 +269,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeCanGoForward(JNIEnv *env,
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeGoBack(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeGoBack(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -278,7 +278,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeGo
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeGoForward(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeGoForward(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -288,7 +288,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeGo
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeGoToHistoryOffset(JNIEnv *env, jobject self, jint offset) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeGoToHistoryOffset(JNIEnv *env, jobject self, jint offset) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -297,7 +297,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeGoToHistoryOffset(JNIEnv 
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeReload(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeReload(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -306,7 +306,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeRe
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeStop(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeStop(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -315,7 +315,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSt
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeFocus(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeFocus(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -324,7 +324,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeFo
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeUnfocus(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeUnfocus(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -333,7 +333,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeUn
     });
 }
 
-JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeHasFocus(JNIEnv *env, jobject self) {
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeHasFocus(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -343,7 +343,7 @@ JNIEXPORT jboolean JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nati
 }
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeHasInputFocus(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeHasInputFocus(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -354,7 +354,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeHasInputFocus(JNIEnv *env
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeFireKeyEvent(JNIEnv *env, jobject self, jobject event) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeFireKeyEvent(JNIEnv *env, jobject self, jobject event) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
         using ujr::native_access::UlKeyEvent;
@@ -425,7 +425,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeFireKeyEvent(JNIEnv *env,
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeFireMouseEvent(JNIEnv *env, jobject self, jobject event) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeFireMouseEvent(JNIEnv *env, jobject self, jobject event) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
         using ujr::native_access::UlMouseEvent;
@@ -474,7 +474,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeFireMouseEvent(JNIEnv *en
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeFireScrollEvent(JNIEnv *env, jobject self, jobject event) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeFireScrollEvent(JNIEnv *env, jobject self, jobject event) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
         using ujr::native_access::UlScrollEvent;
@@ -503,7 +503,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeFireScrollEvent(JNIEnv *e
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSetViewListener(JNIEnv *env, jobject self, jobject listener) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSetViewListener(JNIEnv *env, jobject self, jobject listener) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -529,7 +529,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSetViewListener(JNIEnv *e
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeViewListener(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeViewListener(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlView;
         using ujr::native_access::JNIUlViewListenerNative;
@@ -556,7 +556,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeViewListener(JNIEnv *env,
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSetLoadListener(JNIEnv *env, jobject self, jobject listener) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSetLoadListener(JNIEnv *env, jobject self, jobject listener) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -582,7 +582,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSetLoadListener(JNIEnv *e
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeLoadListener(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeLoadListener(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlView;
         using ujr::native_access::JNIUlLoadListenerNative;
@@ -609,7 +609,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeLoadListener(JNIEnv *env,
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSetNeedsPaint(JNIEnv *env, jobject self, jboolean needs_paint) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeSetNeedsPaint(JNIEnv *env, jobject self, jboolean needs_paint) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -619,7 +619,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeSetNeedsPaint(JNIEnv *env
 }
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeNeedsPaint(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeNeedsPaint(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 
@@ -630,7 +630,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeNeedsPaint(JNIEnv *env, j
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlView_nativeCreateLocalInspectorView(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeCreateLocalInspectorView(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlView;
 

@@ -232,7 +232,7 @@ if (!importPrebuiltNatives) {
     tasks.named<Copy>("processResources") {
         dependsOn(compactNativeTask)
         from(compactedDir) {
-            into("META-INF/resources/net.janrupf.ujr")
+            into("META-INF/resources/net.gamatron.ujr")
         }
     }
 
@@ -284,7 +284,7 @@ if (!importPrebuiltNatives) {
         // Create a jar from all the files in the directory
         val jarTaskForSystem = tasks.register<Jar>("jar-$systemIdent") {
             from(it) {
-                into("META-INF/resources/net.janrupf.ujr")
+                into("META-INF/resources/net.gamatron.ujr")
             }
 
             archiveClassifier.set(systemIdent)

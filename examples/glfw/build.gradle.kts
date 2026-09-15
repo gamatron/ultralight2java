@@ -14,7 +14,7 @@ repositories {
 }
 
 application {
-    mainClass.set("net.janrupf.ujr.example.glfw.GLFWExample")
+    mainClass.set("net.gamatron.ujr.example.glfw.GLFWExample")
     applicationDefaultJvmArgs = listOf("-Xcheck:jni")
 
     if (Os.isFamily(Os.FAMILY_MAC)) {
@@ -116,8 +116,8 @@ fun integrationTask(name: String, entrypoint: String, arguments: List<String>) {
         args(arguments)
     }
 }
-integrationTask("smokeTest", "net.janrupf.ujr.example.glfw.GLFWExample",
-    listOf("--cpu", "--smoke-test", layout.buildDirectory.file("verification/smoke.png").get().asFile.absolutePath))
-integrationTask("gpuSmokeTest", "net.janrupf.ujr.example.glfw.GLFWExample",
-    listOf("--gpu", "--smoke-test", layout.buildDirectory.file("verification/gpu-smoke.png").get().asFile.absolutePath))
-integrationTask("gpuFailureTest", "net.janrupf.ujr.example.glfw.GPUFailureTest", emptyList())
+integrationTask("smokeTest", "net.gamatron.ujr.example.glfw.GLFWExample",
+    listOf("--cpu", "--smoke-test", rootProject.file("log/smoke.png").absolutePath))
+integrationTask("gpuSmokeTest", "net.gamatron.ujr.example.glfw.GLFWExample",
+    listOf("--gpu", "--smoke-test", rootProject.file("log/gpu-smoke.png").absolutePath))
+integrationTask("gpuFailureTest", "net.gamatron.ujr.example.glfw.GPUFailureTest", emptyList())

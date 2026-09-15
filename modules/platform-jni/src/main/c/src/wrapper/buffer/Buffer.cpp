@@ -1,5 +1,5 @@
 #include "ujr/wrapper/buffer/Buffer.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_buffer_JNIUlDelegatedBuffer_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_buffer_JNIUlDelegatedBuffer_native_access.hpp"
 
 #include <cstdlib>
 #include <cstring>

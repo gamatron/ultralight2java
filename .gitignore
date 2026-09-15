@@ -28,5 +28,4 @@ bin/
 hs_err_pid*
 
 .lwjgl/
-/build-*.log
-/smoke-*.log
+/log/

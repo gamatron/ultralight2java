@@ -1,12 +1,12 @@
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlBitmapSurfaceFactoryProvider.h"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlBitmapSurfaceFactoryProvider.h"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_native_access.hpp"
 
 #include <Ultralight/platform/Surface.h>
 
 #include "ujr/util/JniEntryGuard.hpp"
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlBitmapSurfaceFactoryProvider_nativeGetBitmapSurfaceFactory(
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapSurfaceFactoryProvider_nativeGetBitmapSurfaceFactory(
     JNIEnv *env, jobject self
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {

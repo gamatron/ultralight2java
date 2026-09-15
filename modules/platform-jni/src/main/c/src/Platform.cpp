@@ -1,12 +1,12 @@
-#include "net_janrupf_ujr_api_config_UlConfig_native_access.hpp"
-#include "net_janrupf_ujr_api_config_UlFaceWinding_native_access.hpp"
-#include "net_janrupf_ujr_api_config_UlFontHinting_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlPlatform.h"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_logger_JNIUlLoggerNative_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_native_access.hpp"
+#include "net_gamatron_ujr_api_config_UlConfig_native_access.hpp"
+#include "net_gamatron_ujr_api_config_UlFaceWinding_native_access.hpp"
+#include "net_gamatron_ujr_api_config_UlFontHinting_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlPlatform.h"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_filesystem_JNIUlFilesystemNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_logger_JNIUlLoggerNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_native_access.hpp"
 
 #include <AppCore/Platform.h>
 #include <Ultralight/platform/Config.h>
@@ -26,7 +26,7 @@
 #include "ujr/wrapper/surface/SurfaceFactory.hpp"
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetGPUDriver(JNIEnv *env, jobject self, jobject driver) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetGPUDriver(JNIEnv *env, jobject self, jobject driver) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlPlatform;
         auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
@@ -40,12 +40,12 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetGPUDriver(JNIEnv *
 }
 
 JNIEXPORT jstring JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeVersion(JNIEnv *env, jobject) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeVersion(JNIEnv *env, jobject) {
     return env->NewStringUTF(UltralightVersionString());
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetConfig(JNIEnv *env, jobject self, jobject config) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetConfig(JNIEnv *env, jobject self, jobject config) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::UlConfig;
         using ujr::native_access::UlFaceWinding;
@@ -107,7 +107,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetConfig(JNIEnv *env
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeUsePlatformFontLoader(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeUsePlatformFontLoader(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlPlatform;
 
@@ -117,7 +117,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeUsePlatformFontLoader
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetLogger(JNIEnv *env, jobject self, jobject logger) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetLogger(JNIEnv *env, jobject self, jobject logger) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlPlatform;
 
@@ -143,7 +143,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetLogger(JNIEnv *env
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeGetLogger(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeGetLogger(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlPlatform;
         using ujr::native_access::JNIUlLoggerNative;
@@ -169,7 +169,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeGetLogger(JNIEnv *env
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetFilesystem(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetFilesystem(
     JNIEnv *env, jobject self, jobject filesystem
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {
@@ -196,7 +196,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nati
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeGetFilesystem(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeGetFilesystem(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlPlatform;
         using ujr::native_access::JNIUlFilesystemNative;
@@ -223,7 +223,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeGetFilesystem(JNIEnv 
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetClipboard(JNIEnv *env, jobject self, jobject clipboard) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetClipboard(JNIEnv *env, jobject self, jobject clipboard) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlPlatform;
 
@@ -248,7 +248,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetClipboard(JNIEnv *
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeGetClipboard(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeGetClipboard(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlPlatform;
         using ujr::native_access::JNIUlClipboardNative;
@@ -275,7 +275,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeGetClipboard(JNIEnv *
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSetSurfaceFactory(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetSurfaceFactory(
     JNIEnv *env, jobject self, jobject surface_factory
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {
@@ -302,7 +302,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nati
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSurfaceFactory(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSurfaceFactory(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlPlatform;
         using ujr::native_access::JNIUlSurfaceFactoryNative;
@@ -331,7 +331,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeSurfaceFactory(JNIEnv
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlPlatform_nativeCreateRenderer(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeCreateRenderer(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlPlatform;
         auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));

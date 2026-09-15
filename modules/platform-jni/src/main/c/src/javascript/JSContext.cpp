@@ -1,10 +1,10 @@
 #include "ujr/javascript/JSContext.hpp"
 #include "ujr/javascript/JSJavaPrivateData.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext.h"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSObject_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext.h"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
 
 #include "ujr/javascript/JniJavaScriptValueException.hpp"
 #include "ujr/javascript/JSContextGroup.hpp"
@@ -16,7 +16,7 @@
 #include "ujr/util/JniEntryGuard.hpp"
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGlobalContext(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGlobalContext(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSContext;
 
@@ -29,7 +29,7 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGloba
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGroup(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGroup(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSContext;
 
@@ -42,7 +42,7 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGroup
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGlobalObject(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGlobalObject(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSContext;
 
@@ -55,7 +55,7 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGloba
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeUndefined(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeUndefined(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSContext;
 
@@ -67,7 +67,7 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeUnde
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeNull(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeNull(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSContext;
 
@@ -78,7 +78,7 @@ Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeNull
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeBoolean(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeBoolean(
     JNIEnv *env, jobject self, jboolean value
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -91,7 +91,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeNumber(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeNumber(
     JNIEnv *env, jobject self, jdouble value
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -104,7 +104,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeString(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeString(
     JNIEnv *env, jobject self, jstring value
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -121,7 +121,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeSymbol(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeSymbol(
     JNIEnv *env, jobject self, jstring description
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -138,7 +138,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeFromJSONString(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeFromJSONString(
     JNIEnv *env, jobject self, jstring json_value
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -155,7 +155,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeObject(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeObject(
     JNIEnv *env, jobject self, jobject clazz
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -179,7 +179,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeArray(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeArray(
     JNIEnv *env, jobject self, jobjectArray arguments
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -204,7 +204,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeDate(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeDate(
     JNIEnv *env, jobject self, jobjectArray arguments
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -229,7 +229,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeError(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeError(
     JNIEnv *env, jobject self, jobjectArray arguments
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -254,7 +254,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeRegExp(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeRegExp(
     JNIEnv *env, jobject self, jobjectArray arguments
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -279,7 +279,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeFunction(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeFunction(
     JNIEnv *env,
     jobject self,
     jstring name,
@@ -331,7 +331,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeEvaluateScript(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeEvaluateScript(
     JNIEnv *env, jobject self, jstring script, jobject this_object, jstring source_url, jint starting_line_number
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -363,7 +363,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeCheckScriptSyntax(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeCheckScriptSyntax(
     JNIEnv *env, jobject self, jstring script, jstring source_url, jint starting_line_number
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -390,7 +390,7 @@ JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJ
 }
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeCollectGarbage(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeCollectGarbage(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIJSCJSContext;
 

@@ -1,5 +1,5 @@
-#include "net_janrupf_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative.h"
-#include "net_janrupf_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative.h"
+#include "net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_native_access.hpp"
 
 #include <Ultralight/platform/Clipboard.h>
 
@@ -8,7 +8,7 @@
 #include "ujr/util/JniRef.hpp"
 
 JNIEXPORT void JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeClear(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeClear(JNIEnv *env, jobject self) {
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlClipboardNative;
 
@@ -17,7 +17,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeC
     });
 }
 
-JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeReadPlainText(
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeReadPlainText(
     JNIEnv *env, jobject self
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -28,7 +28,7 @@ JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_clipboard_JN
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeWritePlainText(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeWritePlainText(
     JNIEnv *env, jobject self, jstring text
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {

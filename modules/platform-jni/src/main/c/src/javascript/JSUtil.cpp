@@ -1,7 +1,7 @@
 #include "ujr/javascript/JSUtil.hpp"
-#include "net_janrupf_ujr_api_javascript_JSClassAttribute_native_access.hpp"
-#include "net_janrupf_ujr_api_javascript_JSPropertyAttribute_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
+#include "net_gamatron_ujr_api_javascript_JSClassAttribute_native_access.hpp"
+#include "net_gamatron_ujr_api_javascript_JSPropertyAttribute_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
 
 #include <JavaScriptCore/JSObjectRef.h>
 

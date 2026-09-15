@@ -1,8 +1,8 @@
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCClassDefinition_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSClassFactory.h"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSStaticFunction_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSStaticValue_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCClassDefinition_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSClassFactory.h"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSStaticFunction_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSStaticValue_native_access.hpp"
 
 #include <JavaScriptCore/JSObjectRef.h>
 #include <Ultralight/Defines.h>
@@ -52,7 +52,7 @@
 #define UJR_CONVERT_TO_TYPE convertToType
 #endif
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSClassFactory_nativeNewClass(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSClassFactory_nativeNewClass(
     JNIEnv *env, jclass, jobject definition
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {

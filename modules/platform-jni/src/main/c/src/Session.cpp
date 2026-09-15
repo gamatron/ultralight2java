@@ -1,11 +1,11 @@
 #include "ujr/Session.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlSession.h"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlSession_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlSession.h"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlSession_native_access.hpp"
 
 #include "ujr/util/JniEntryGuard.hpp"
 
 JNIEXPORT jboolean JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlSession_nativeIsPersistent(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlSession_nativeIsPersistent(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSession;
 
@@ -15,7 +15,7 @@ Java_net_janrupf_ujr_platform_jni_impl_JNIUlSession_nativeIsPersistent(JNIEnv *e
     });
 }
 
-JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlSession_nativeName(JNIEnv *env, jobject self) {
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlSession_nativeName(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSession;
 
@@ -26,7 +26,7 @@ JNIEXPORT jstring JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlSession_na
     });
 }
 
-JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlSession_nativeId(JNIEnv *env, jobject self) {
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlSession_nativeId(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSession;
 
@@ -37,7 +37,7 @@ JNIEXPORT jlong JNICALL Java_net_janrupf_ujr_platform_jni_impl_JNIUlSession_nati
 }
 
 JNIEXPORT jstring JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_JNIUlSession_nativeDiskPath(JNIEnv *env, jobject self) {
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlSession_nativeDiskPath(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlSession;
 

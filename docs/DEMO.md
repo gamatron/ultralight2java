@@ -49,7 +49,7 @@ Build outputs:
 - `examples/glfw/build/install/ultralight-java-reborn-example-glfw/`: runnable distribution;
 - `examples/glfw/build/distributions/ultralight-java-reborn-example-glfw-0.1.0-ultralight1.4.0.zip`: ZIP with both modes;
 - `modules/core/build/libs/` and `modules/platform-jni/build/libs/`: wrapper JARs, including native payload in the JNI JAR;
-- `examples/glfw/build/verification/`: integration screenshots.
+- `log/`: application logs and integration screenshots.
 
 ## Verification
 

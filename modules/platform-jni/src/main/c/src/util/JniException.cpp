@@ -1,6 +1,6 @@
 #include "ujr/util/JniException.hpp"
-#include "net_janrupf_ujr_platform_jni_exception_JniJavaScriptValueException_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_exception_JniJavaScriptValueException_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
 
 #include <stdexcept>
 
@@ -9,17 +9,17 @@
 #include "ujr/util/JniMethod.hpp"
 
 namespace ujr {
-    static JniClass<"net/janrupf/ujr/platform/jni/exception/CPPException", jthrowable> CPP_EXCEPTION_CLASS;
+    static JniClass<"net/gamatron/ujr/platform/jni/exception/CPPException", jthrowable> CPP_EXCEPTION_CLASS;
     static JniConstructor<decltype(CPP_EXCEPTION_CLASS), jstring> CPP_EXCEPTION_CONSTRUCTOR(CPP_EXCEPTION_CLASS);
 
-    static JniClass<"net/janrupf/ujr/api/javascript/JavaScriptValueException", jthrowable>
+    static JniClass<"net/gamatron/ujr/api/javascript/JavaScriptValueException", jthrowable>
         JAVA_SCRIPT_VALUE_EXCEPTION_CLASS;
 
-    static JniClass<"net/janrupf/ujr/api/javascript/JSValue", jobject> JS_VALUE_CLASS;
+    static JniClass<"net/gamatron/ujr/api/javascript/JSValue", jobject> JS_VALUE_CLASS;
     static JniInstanceField<
         decltype(JS_VALUE_CLASS),
         "value",
-        JniClass<"net/janrupf/ujr/core/platform/abstraction/javascript/JSCJSValue">>
+        JniClass<"net/gamatron/ujr/core/platform/abstraction/javascript/JSCJSValue">>
         JS_VALUE_VALUE_FIELD(JS_VALUE_CLASS);
 
     static JniInstanceField<decltype(JAVA_SCRIPT_VALUE_EXCEPTION_CLASS), "value", decltype(JS_VALUE_CLASS)>

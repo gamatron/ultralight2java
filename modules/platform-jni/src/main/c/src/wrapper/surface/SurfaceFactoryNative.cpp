@@ -1,14 +1,14 @@
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlBitmapSurface_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative.h"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlBitmapSurface_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative.h"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_native_access.hpp"
 
 #include <Ultralight/platform/Surface.h>
 
 #include "ujr/util/JniEntryGuard.hpp"
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_nativeCreateSurface(
+Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_nativeCreateSurface(
     JNIEnv *env, jobject self, jlong width, jlong height
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -35,7 +35,7 @@ Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_nati
     });
 }
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_nativeDestroySurface(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_nativeDestroySurface(
     JNIEnv *env, jobject self, jobject surface
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {

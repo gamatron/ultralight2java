@@ -1,10 +1,10 @@
 #include "ujr/wrapper/listener/ViewListener.hpp"
-#include "net_janrupf_ujr_api_cursor_UlCursor_native_access.hpp"
-#include "net_janrupf_ujr_api_listener_UlMessageLevel_native_access.hpp"
-#include "net_janrupf_ujr_api_listener_UlMessageSource_native_access.hpp"
-#include "net_janrupf_ujr_api_math_IntRect_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_listener_JNIUlViewListener_native_access.hpp"
+#include "net_gamatron_ujr_api_cursor_UlCursor_native_access.hpp"
+#include "net_gamatron_ujr_api_listener_UlMessageLevel_native_access.hpp"
+#include "net_gamatron_ujr_api_listener_UlMessageSource_native_access.hpp"
+#include "net_gamatron_ujr_api_math_IntRect_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlViewListener_native_access.hpp"
 
 #include <Ultralight/View.h>
 

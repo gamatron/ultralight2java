@@ -1,5 +1,5 @@
 #include "ujr/wrapper/surface/SurfaceFactory.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactory_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactory_native_access.hpp"
 
 #include "ujr/wrapper/surface/Surface.hpp"
 

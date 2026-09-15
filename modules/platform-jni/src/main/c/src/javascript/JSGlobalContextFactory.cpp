@@ -1,12 +1,12 @@
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContextGroup_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory.h"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContextGroup_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory.h"
 
 #include "ujr/javascript/JSGlobalContext.hpp"
 #include "ujr/javascript/JSJavaPrivateData.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 
-JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory_nativeCreate(
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory_nativeCreate(
     JNIEnv *env, jobject, jobject global_class
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {
@@ -29,7 +29,7 @@ JNIEXPORT jobject JNICALL Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJ
 }
 
 JNIEXPORT jobject JNICALL
-Java_net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory_nativeCreateInGroup(
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory_nativeCreateInGroup(
     JNIEnv *env, jobject, jobject group, jobject global_class
 ) {
     return ujr::jni_entry_guard(env, [&](auto env) {

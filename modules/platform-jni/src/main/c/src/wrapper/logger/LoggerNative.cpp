@@ -1,6 +1,6 @@
-#include "net_janrupf_ujr_api_logger_UltralightLogLevel_native_access.hpp"
-#include "net_janrupf_ujr_platform_jni_wrapper_logger_JNIUlLoggerNative.h"
-#include "net_janrupf_ujr_platform_jni_wrapper_logger_JNIUlLoggerNative_native_access.hpp"
+#include "net_gamatron_ujr_api_logger_UltralightLogLevel_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_wrapper_logger_JNIUlLoggerNative.h"
+#include "net_gamatron_ujr_platform_jni_wrapper_logger_JNIUlLoggerNative_native_access.hpp"
 
 #include <Ultralight/platform/Logger.h>
 
@@ -26,7 +26,7 @@ namespace {
     }
 } // namespace
 
-JNIEXPORT void JNICALL Java_net_janrupf_ujr_platform_jni_wrapper_logger_JNIUlLoggerNative_nativeLogMessage(
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_logger_JNIUlLoggerNative_nativeLogMessage(
     JNIEnv *env, jobject self, jobject log_level, jstring message
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {

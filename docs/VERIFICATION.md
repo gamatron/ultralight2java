@@ -18,4 +18,4 @@ The earlier 1.4.1 rendering run is retained as historical evidence only; it does
 
 The 1.4.0 adapter uses the two legacy Fill/FillPath GLSL programs shipped in `sdk/shaders/glsl`; the native build must be rerun before claiming runtime shader verification.
 
-Reproduction commands are in DEMO.md (README.md inside the ZIP). Local evidence is under `build/verification`, with Gradle test screenshots under `examples/glfw/build/verification`. These generated logs/images are not committed.
+Reproduction commands are in DEMO.md (README.md inside the ZIP). Local logs and smoke-test screenshots are written under `log/`. These generated logs/images are not committed.

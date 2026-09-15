@@ -1,5 +1,5 @@
 #include "ujr/javascript/JSContextGroup.hpp"
-#include "net_janrupf_ujr_platform_jni_impl_javascript_JNIJSCJSContextGroup_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContextGroup_native_access.hpp"
 
 namespace ujr {
     JniLocalRef<jobject> JSContextGroup::wrap(const JniEnv &env, JSContextGroupRef group) {
