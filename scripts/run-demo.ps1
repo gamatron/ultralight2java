@@ -18,10 +18,10 @@ try {
             $env:JAVA_OPTS += ' --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow'
         }
     }
-    $launcher = Join-Path $PSScriptRoot 'bin/ultralight-java-reborn-example-glfw.bat'
+    $launcher = Join-Path $PSScriptRoot 'bin/ultralight-java-example-glfw.bat'
     if (-not (Test-Path $launcher)) {
         $projectRoot = Split-Path $PSScriptRoot -Parent
-        $launcher = Join-Path $projectRoot 'examples/glfw/build/install/ultralight-java-reborn-example-glfw/bin/ultralight-java-reborn-example-glfw.bat'
+        $launcher = Join-Path $projectRoot 'examples/glfw/build/install/ultralight-java-example-glfw/bin/ultralight-java-example-glfw.bat'
     }
     if (-not (Test-Path $launcher)) { throw 'Build the demo first with scripts/build.ps1.' }
     & $launcher @DemoArgs

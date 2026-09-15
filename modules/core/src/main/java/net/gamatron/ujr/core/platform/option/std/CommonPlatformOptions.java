@@ -1,6 +1,6 @@
 package net.gamatron.ujr.core.platform.option.std;
 
-import net.gamatron.ujr.core.exception.UltralightJavaRebornRuntimeException;
+import net.gamatron.ujr.core.exception.UltralightJavaRuntimeException;
 import net.gamatron.ujr.core.platform.PlatformIdentification;
 import net.gamatron.ujr.core.platform.option.PlatformEnvironmentOption;
 
@@ -104,7 +104,7 @@ public final class CommonPlatformOptions implements PlatformEnvironmentOption.Pr
                 // a consistent directory for each application run. This can be useful on
                 // systems like windows, where a full cleanup of the temporary directory
                 // on application shutdown may not be possible (due to file locks).
-                this.temporaryDirectory = Paths.get(tempDirectory).resolve("ultralight-java-reborn");
+                this.temporaryDirectory = Paths.get(tempDirectory).resolve("ultralight-java");
 
                 try {
                     Files.createDirectories(this.temporaryDirectory);
@@ -118,9 +118,9 @@ public final class CommonPlatformOptions implements PlatformEnvironmentOption.Pr
         if (this.temporaryDirectory == null) {
             // Previous attempt failed, try to create a temporary directory using NIO
             try {
-                this.temporaryDirectory = Files.createTempDirectory("ultralight-java-reborn");
+                this.temporaryDirectory = Files.createTempDirectory("ultralight-java");
             } catch (IOException e) {
-                throw new UltralightJavaRebornRuntimeException("Failed to create temporary directory", e);
+                throw new UltralightJavaRuntimeException("Failed to create temporary directory", e);
             }
         }
 

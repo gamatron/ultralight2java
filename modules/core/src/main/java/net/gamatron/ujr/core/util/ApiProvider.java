@@ -1,13 +1,13 @@
 package net.gamatron.ujr.core.util;
 
-import net.gamatron.ujr.core.UltralightJavaReborn;
+import net.gamatron.ujr.core.UltralightJava;
 import net.gamatron.ujr.core.platform.UnsupportedPlatformApiException;
 
 /**
- * This is a helper class meant for API libraries built on top of Ultralight Java Reborn.
+ * This is a helper class meant for API libraries built on top of Ultralight Java.
  * <p>
  * The provider gives you access API implementations of the underlying platform based on
- * the currently active Ultralight Java Reborn instance. This is effectively a (cached)
+ * the currently active Ultralight Java instance. This is effectively a (cached)
  * shortcode to the {@link net.gamatron.ujr.core.platform.PlatformEnvironment#tryProvideApi(Class)}
  * mechanism.
  */
@@ -38,7 +38,7 @@ public class ApiProvider<T> {
         T cached = this.cached.get();
 
         if (cached == null) {
-            cached = UltralightJavaReborn.getActiveInstance().getPlatformEnvironment().tryProvideApi(apiClass);
+            cached = UltralightJava.getActiveInstance().getPlatformEnvironment().tryProvideApi(apiClass);
             this.cached.set(cached);
         }
 
@@ -55,7 +55,7 @@ public class ApiProvider<T> {
         T cached = this.cached.get();
 
         if (cached == null) {
-            cached = UltralightJavaReborn.getActiveInstance().getPlatformEnvironment().requireApi(apiClass);
+            cached = UltralightJava.getActiveInstance().getPlatformEnvironment().requireApi(apiClass);
             this.cached.set(cached);
         }
 

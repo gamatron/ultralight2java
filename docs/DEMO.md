@@ -16,7 +16,7 @@ Install a current x64 JDK and an OpenGL 3.3 graphics driver. Tested here with **
 
 The default mode is CPU. Both modes use the bundled offline HTML, JavaScript, CSS, SVG, blur, drop-shadow, gradients and animation. Resize or minimize/restore the window; try the button, Czech text input and scrollable panel. The small red corner is a color/orientation test marker.
 
-The launcher uses `java` on PATH. Override it with `UJR_RUNTIME_JAVA_HOME`. It works from any working directory. Alternatively use `bin/ultralight-java-reborn-example-glfw.bat` with a suitable `JAVA_HOME` and pass the same mode argument.
+The launcher uses `java` on PATH. Override it with `UJR_RUNTIME_JAVA_HOME`. It works from any working directory. Alternatively use `bin/ultralight-java-example-glfw.bat` with a suitable `JAVA_HOME` and pass the same mode argument.
 
 SDK libraries, ICU, certificates, Java dependencies, HTML and shader sources are included. The JDK and graphics driver are not included. No downloads are needed at runtime. The ZIP also contains the wrapper/SDK license files.
 
@@ -46,15 +46,15 @@ SDK version, required files and 64-bit architecture are checked before linking. 
 
 Build outputs:
 
-- `examples/glfw/build/install/ultralight-java-reborn-example-glfw/`: runnable distribution;
-- `examples/glfw/build/distributions/ultralight-java-reborn-example-glfw-0.1.0-ultralight1.4.0.zip`: ZIP with both modes;
+- `examples/glfw/build/install/ultralight-java-example-glfw/`: runnable distribution;
+- `examples/glfw/build/distributions/ultralight-java-example-glfw-0.1.0-ultralight1.4.0.zip`: ZIP with both modes;
 - `modules/core/build/libs/` and `modules/platform-jni/build/libs/`: wrapper JARs, including native payload in the JNI JAR;
 - `log/`: application logs and integration screenshots.
 
 ## Verification
 
 ```powershell
-./scripts/build.ps1 ':examples:ultralight-java-reborn-example-glfw:smokeTest' ':examples:ultralight-java-reborn-example-glfw:gpuSmokeTest' ':examples:ultralight-java-reborn-example-glfw:gpuFailureTest'
+./scripts/build.ps1 ':examples:ultralight-java-example-glfw:smokeTest' ':examples:ultralight-java-example-glfw:gpuSmokeTest' ':examples:ultralight-java-example-glfw:gpuFailureTest'
 ```
 
 Or test an extracted ZIP from any directory:

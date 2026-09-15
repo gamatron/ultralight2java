@@ -1,7 +1,7 @@
 package net.gamatron.ujr.example.glfw;
 import net.gamatron.ujr.api.*;
 import net.gamatron.ujr.api.gpu.UltralightGPUDriver;
-import net.gamatron.ujr.core.UltralightJavaReborn;
+import net.gamatron.ujr.core.UltralightJava;
 import net.gamatron.ujr.core.platform.PlatformEnvironment;
 import net.gamatron.ujr.example.glfw.bridge.FilesystemBridge;
 import java.lang.reflect.Proxy;
@@ -10,7 +10,7 @@ import java.lang.reflect.Proxy;
 public final class GPUFailureTest {
     public static void main(String[] args) throws Exception {
         final String expected = "intentional GPU texture failure";
-        try (UltralightJavaReborn ujr = new UltralightJavaReborn(PlatformEnvironment.load())) {
+        try (UltralightJava ujr = new UltralightJava(PlatformEnvironment.load())) {
             ujr.activate();
             UltralightPlatform platform = UltralightPlatform.instance();
             platform.usePlatformFontLoader(); platform.setFilesystem(new FilesystemBridge());

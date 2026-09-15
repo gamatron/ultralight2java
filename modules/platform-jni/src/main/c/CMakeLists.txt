@@ -2,7 +2,7 @@
 # CMake setup #
 ###############
 cmake_minimum_required(VERSION 3.25)
-project(ultralight-java-reborn)
+project(ultralight-java)
 
 #####################
 # Set CMake options #
@@ -132,20 +132,20 @@ set(UJR_SOURCES
         src/UJRLibrary.cpp
         src/View.cpp)
 
-add_library(ultralight-java-reborn SHARED ${UJR_SOURCES})
+add_library(ultralight-java SHARED ${UJR_SOURCES})
 if(MSVC)
     # JDK 11 can preload its older msvcp140.dll. Use the ABI-compatible mutex initializer.
     # https://github.com/microsoft/STL/wiki/Changelog#vs-2022-1710
-    target_compile_definitions(ultralight-java-reborn PRIVATE _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
-    target_link_libraries(ultralight-java-reborn PRIVATE Version)
+    target_compile_definitions(ultralight-java PRIVATE _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
+    target_link_libraries(ultralight-java PRIVATE Version)
 endif()
-target_include_directories(ultralight-java-reborn PRIVATE ${UJR_JNI_HEADER_DIR} ${CMAKE_CURRENT_LIST_DIR}/include)
-target_link_libraries(ultralight-java-reborn PRIVATE ultralight JNI::JNI)
+target_include_directories(ultralight-java PRIVATE ${UJR_JNI_HEADER_DIR} ${CMAKE_CURRENT_LIST_DIR}/include)
+target_link_libraries(ultralight-java PRIVATE ultralight JNI::JNI)
 
 ############################
 # Add install instructions #
 ############################
-install(TARGETS ultralight-java-reborn
+install(TARGETS ultralight-java
         RUNTIME DESTINATION lib
         LIBRARY DESTINATION lib
         ARCHIVE DESTINATION lib)

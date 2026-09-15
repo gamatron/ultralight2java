@@ -1,6 +1,6 @@
 package net.gamatron.ujr.core.platform;
 
-import net.gamatron.ujr.core.exception.UltralightJavaRebornRuntimeException;
+import net.gamatron.ujr.core.exception.UltralightJavaRuntimeException;
 import net.gamatron.ujr.core.platform.provider.PlatformEnvironmentProvider;
 
 /**
@@ -11,7 +11,7 @@ import net.gamatron.ujr.core.platform.provider.PlatformEnvironmentProvider;
  * {@link PlatformEnvironmentProvider} and do not support the platform you are being called on, throw a
  * {@link UnsupportedPlatformEnvironmentException} instead!
  */
-public class InvalidPlatformEnvironmentException extends UltralightJavaRebornRuntimeException {
+public class InvalidPlatformEnvironmentException extends UltralightJavaRuntimeException {
     public InvalidPlatformEnvironmentException(String message) {
         super(message);
     }

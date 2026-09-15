@@ -1,7 +1,7 @@
 package net.gamatron.ujr.example.glfw.web;
 
 import net.gamatron.ujr.api.*;
-import net.gamatron.ujr.core.UltralightJavaReborn;
+import net.gamatron.ujr.core.UltralightJava;
 import net.gamatron.ujr.core.platform.PlatformEnvironment;
 import net.gamatron.ujr.example.glfw.window.WindowController;
 import net.gamatron.ujr.example.glfw.bridge.FilesystemBridge;
@@ -20,7 +20,7 @@ public class WebController implements AutoCloseable {
 
     private final WindowController windowController;
     private final Set<WebWindow> windows;
-    private final UltralightJavaReborn ujr;
+    private final UltralightJava ujr;
     private final net.gamatron.ujr.example.glfw.render.OpenGLGPUDriver gpu;
 
 
@@ -30,13 +30,13 @@ public class WebController implements AutoCloseable {
         this.windowController = windowController;
         this.windows = new HashSet<>();
 
-        // Load the platform and create the Ultralight Java Reborn instance
+        // Load the platform and create the Ultralight Java instance
         PlatformEnvironment environment = PlatformEnvironment.load();
         LOGGER.info("Platform environment has been loaded!");
 
-        ujr = new UltralightJavaReborn(environment);
+        ujr = new UltralightJava(environment);
         ujr.activate();
-        LOGGER.info("Ultralight Java Reborn has been activated!");
+        LOGGER.info("Ultralight Java has been activated!");
 
         // Activate global bridge instances for Ultralight
         UltralightPlatform platform = UltralightPlatform.instance();
@@ -60,7 +60,7 @@ public class WebController implements AutoCloseable {
     }
 
     public void terminate() {
-        LOGGER.debug("Cleaning up Ultralight Java Reborn...");
+        LOGGER.debug("Cleaning up Ultralight Java...");
         for (WebWindow window : windows) { window.close(); }
         windows.clear();
         windowController.activateRootContext();

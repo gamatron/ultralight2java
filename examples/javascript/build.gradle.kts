@@ -21,7 +21,7 @@ dependencies {
     implementation(project(":modules:ultralight-java-core"))
     runtimeOnly(project(":modules:ultralight-java-platform-jni"))
 
-    // Only used in the example, not required for Ultralight Java Reborn
+    // Only used in the example, not required for Ultralight Java
     implementation(platform("org.apache.logging.log4j:log4j-core:2.20.0"))
     implementation("org.apache.logging.log4j:log4j-api")
     runtimeOnly("org.apache.logging.log4j:log4j-core")

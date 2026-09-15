@@ -108,7 +108,7 @@ public class FilesystemBridge implements UltralightFilesystem {
                 // Wrap the array in a buffer
                 //
                 // The native code later will have to copy this again as the buffer is not a direct buffer.
-                // However, Ultralight Java Reborn handles this detail internally for you.
+                // However, Ultralight Java handles this detail internally for you.
                 return new NioUltralightBuffer(ByteBuffer.wrap(out.toByteArray()));
             }
         }

@@ -59,7 +59,7 @@ try {
     }
     $runtimeArgs = @()
     if ($runtimeHome) { $runtimeArgs = @("-Pujr.runtimeJavaHome=$runtimeHome") }
-    if (-not $GradleArgs) { $GradleArgs = @('build', ':examples:ultralight-java-reborn-example-glfw:installDist') }
+    if (-not $GradleArgs) { $GradleArgs = @('build', ':examples:ultralight-java-example-glfw:installDist') }
     Push-Location $projectRoot
     try {
         $gradle = if ($isWindows) { './gradlew.bat' } else { './gradlew' }

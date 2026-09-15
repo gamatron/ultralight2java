@@ -1,1 +1,1 @@
-rootProject.name = "ultralight-java-reborn-conventions"
+rootProject.name = "ultralight-java-conventions"

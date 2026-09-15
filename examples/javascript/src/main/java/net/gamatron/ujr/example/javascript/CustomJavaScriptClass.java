@@ -7,7 +7,7 @@ import org.apache.logging.log4j.Logger;
 /**
  * This class is used to demonstrate how to create a custom JavaScript class.
  * <p>
- * Please note that this depicts a rather low level API. Once the Ultralight Java Reborn API is more mature, there
+ * Please note that this depicts a rather low level API. Once the Ultralight Java API is more mature, there
  * will be an alternative way to create custom JavaScript classes.
  */
 public class CustomJavaScriptClass {

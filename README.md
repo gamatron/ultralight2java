@@ -1,6 +1,6 @@
 [Ultralight Discord](https://chat.ultralig.ht) | [Ultralight Upstream](https://github.com/Ultralight-ux/Ultralight)
 
-# Ultralight Java Reborn
+# Ultralight Java
 
 ###### Complete rewrite of the original Java wrapper for the [Ultralight](https://ultralig.ht) web engine
 
@@ -30,10 +30,10 @@ and meant to be embedded into native applications (on desktop or console platfor
 projects that want a UI that runs off of HTML but doesn't want to deal with the complexity of embedding a full
 browser like Chromium or WebKit.
 
-## What makes Ultralight Java Reborn different from other solutions?
+## What makes Ultralight Java different from other solutions?
 
 Other than solutions like JCEF and the JavaFX WebView, Ultralight is meant to be embedded into applications and
-games. As such, it focuses on speed and integration with custom code. Ultralight Java Reborn is a wrapper around
+games. As such, it focuses on speed and integration with custom code. Ultralight Java is a wrapper around
 the Ultralight C++ API.
 
 ## Contact

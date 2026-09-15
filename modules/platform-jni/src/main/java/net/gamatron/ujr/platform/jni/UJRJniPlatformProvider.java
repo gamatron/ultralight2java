@@ -91,7 +91,7 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
                         Path targetFile = nativesDir.resolve(name);
 
                         // TODO: This possible runs into file locking issues on Windows when multiple applications
-                        //       using Ultralight Java Reborn are running at the same time.
+                        //       using Ultralight Java are running at the same time.
                         Files.copy(in, targetFile, StandardCopyOption.REPLACE_EXISTING);
                     }
                 }
@@ -112,7 +112,7 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
                 "WebCore", // WebCore, depends on all previous libraries
                 "Ultralight", // Main library, depends on all previous libraries
                 "AppCore", // AppCore, depends on all previous libraries
-                "ultralight-java-reborn" // JNI library, depends on all previous libraries
+                "ultralight-java" // JNI library, depends on all previous libraries
         );
 
         // And finally: load the libraries

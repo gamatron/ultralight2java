@@ -3,7 +3,7 @@ package net.gamatron.ujr.example.png;
 import net.gamatron.ujr.api.*;
 import net.gamatron.ujr.api.bitmap.UltralightBitmap;
 import net.gamatron.ujr.api.bitmap.UltralightBitmapSurface;
-import net.gamatron.ujr.core.UltralightJavaReborn;
+import net.gamatron.ujr.core.UltralightJava;
 import net.gamatron.ujr.core.platform.PlatformEnvironment;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -11,9 +11,9 @@ import org.apache.logging.log4j.Logger;
 public class UJRFullExample {
     public static void main(String[] args) {
         Logger logger = LogManager.getLogger(UJRFullExample.class);
-        logger.info("Starting Ultralight Java Reborn full example...");
+        logger.info("Starting Ultralight Java full example...");
 
-        // Ultralight Java Reborn uses the concept of platform environments to abstract
+        // Ultralight Java uses the concept of platform environments to abstract
         // away the loading and management of the native API's. Our examples depend on
         // the JNI platform environment, which is provided by the platform-jni module.
         //
@@ -26,7 +26,7 @@ public class UJRFullExample {
         // environment that binds to the Ultralight library using project Panama instead of
         // JNI.
         //
-        // With that being said, let's create a new Ultralight Java Reborn instance:
+        // With that being said, let's create a new Ultralight Java instance:
 
         // We use the PlatformEnvironment.load() method to load the platform environment
         // and have it automatically detect all the correct options. If you want to customize
@@ -36,13 +36,13 @@ public class UJRFullExample {
 
         // Now that the environment is loaded, we can create the actual library instance
         // and start using it.
-        UltralightJavaReborn ujr = new UltralightJavaReborn(environment);
+        UltralightJava ujr = new UltralightJava(environment);
 
         // Ultralight itself is not thread-safe, so we need to make sure that we only use it
         // from a single thread. This is why we need to activate the current thread as the
-        // Ultralight Java Reborn thread.
+        // Ultralight Java thread.
         ujr.activate();
-        logger.info("Ultralight Java Reborn has been activated on the thread {}!", Thread.currentThread().getName());
+        logger.info("Ultralight Java has been activated on the thread {}!", Thread.currentThread().getName());
 
         // We can now start using the API implementation which is implemented on top of the lower
         // level platform abstraction.

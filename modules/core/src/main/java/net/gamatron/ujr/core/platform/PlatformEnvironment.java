@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.ServiceLoader;
 
 /**
- * This represents the environment the Ultralight Java Reborn is operating on.
+ * This represents the environment the Ultralight Java library is operating on.
  * <p>
  * The environment describes which libraries should be loaded, in which order and what
  * other initialization steps to perform.

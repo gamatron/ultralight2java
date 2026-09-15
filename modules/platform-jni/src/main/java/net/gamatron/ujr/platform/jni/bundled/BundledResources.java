@@ -1,6 +1,6 @@
 package net.gamatron.ujr.platform.jni.bundled;
 
-import net.gamatron.ujr.core.exception.UltralightJavaRebornRuntimeException;
+import net.gamatron.ujr.core.exception.UltralightJavaRuntimeException;
 import net.gamatron.ujr.core.platform.PlatformIdentification;
 import net.gamatron.ujr.core.platform.UnsupportedPlatformEnvironmentException;
 
@@ -77,7 +77,7 @@ public class BundledResources {
         try {
             nativesMetadataFiles = thisLoader.getResources(BUNDLED_RESOURCES_PREFIX + "ultralight-natives.dat");
         } catch (IOException e) {
-            throw new UltralightJavaRebornRuntimeException("Failed to query classloader for bundled resources metadata", e);
+            throw new UltralightJavaRuntimeException("Failed to query classloader for bundled resources metadata", e);
         }
 
         // Index all bundled native files
@@ -136,9 +136,9 @@ public class BundledResources {
                     ));
                 }
             } catch (IOException e) {
-                throw new UltralightJavaRebornRuntimeException("Failed to read bundled resources metadata", e);
+            throw new UltralightJavaRuntimeException("Failed to read bundled resources metadata", e);
             } catch (URISyntaxException e) {
-                throw new UltralightJavaRebornRuntimeException("Failed to parse bundled resources metadata URI", e);
+            throw new UltralightJavaRuntimeException("Failed to parse bundled resources metadata URI", e);
             }
         }
 
