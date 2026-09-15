@@ -54,12 +54,6 @@ public final class OpenGLGPUDriver implements UltralightGPUDriver, AutoCloseable
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        if (format == 0 && pixels != null) {
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_ZERO);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_ZERO);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_ZERO);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_RED);
-        }
         upload(id, w, h, stride, format, pixels);
     }
     private void upload(int id, int w, int h, int stride, int format, ByteBuffer pixels) {
@@ -152,23 +146,16 @@ public final class OpenGLGPUDriver implements UltralightGPUDriver, AutoCloseable
     private static String source(String name, boolean vertex) {
         String resource;
         switch (name) {
-            case "vertex_path": resource = "shader_v2f_c4f_t2f_vert.h"; break;
-            case "vertex_quad": resource = "shader_v2f_c4f_t2f_t2f_d28f_vert.h"; break;
-            case "fill": resource = "shader_fill_frag.h"; break;
-            case "fill_path": resource = "shader_fill_path_frag.h"; break;
+            case "vertex_path": resource = "shader_v2f_c4f_t2f_vert.glsl"; break;
+            case "vertex_quad": resource = "shader_v2f_c4f_t2f_t2f_d28f_vert.glsl"; break;
+            case "fill": resource = "shader_fill_frag.glsl"; break;
+            case "fill_path": resource = "shader_fill_path_frag.glsl"; break;
             default: throw new IllegalArgumentException("Unknown SDK shader " + name);
         }
         InputStream shaderStream = OpenGLGPUDriver.class.getResourceAsStream("/ultralight-shaders/" + resource);
-        if (shaderStream == null) {
-            shaderStream = OpenGLGPUDriver.class.getResourceAsStream("/ultralight-shaders/" + name + ".glsl");
-        }
         try (InputStream in = shaderStream) {
             if(in==null)throw new IllegalStateException("Missing SDK shader " + name);
             String s=new String(in.readAllBytes(),StandardCharsets.UTF_8);
-            if (s.contains("R\"(")) {
-                int begin = s.indexOf("R\"(") + 3, end = s.lastIndexOf(")\"");
-                s = s.substring(begin, end);
-            }
             // DXC's stage prefixes differ; GLSL 330 links varyings by name.
             return vertex?s.replace("out_var_","vary_"):s.replace("in_var_","vary_");
         } catch(IOException e){throw new IllegalStateException(e);}

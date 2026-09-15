@@ -83,17 +83,39 @@ distributions {
     }
 }
 
+val sdkRoot = rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk")
+val generatedShaders = sdkRoot.resolve("shaders/generated/temp")
+val extractedShaders = layout.buildDirectory.dir("generated/ultralight-shaders")
+val extractShaders = tasks.register("extractUltralightShaders") {
+    inputs.files(fileTree(sdkRoot.resolve("shaders/glsl")) { include("shader_*.h") })
+    outputs.dir(extractedShaders)
+    doLast {
+        val outputDir = extractedShaders.get().asFile
+        outputDir.mkdirs()
+        fileTree(sdkRoot.resolve("shaders/glsl")) {
+            include("shader_*.h")
+        }.forEach { header ->
+            val literals = Regex("R\"\\((.*?)\\)\"", setOf(RegexOption.DOT_MATCHES_ALL))
+                .findAll(header.readText())
+                .map { it.groupValues[1] }
+                .toList()
+            check(literals.isNotEmpty()) { "No GLSL raw string found in $header" }
+            outputDir.resolve(header.nameWithoutExtension + ".glsl")
+                .writeText(literals.joinToString(""))
+        }
+    }
+}
+
 tasks.named<ProcessResources>("processResources") {
-    val sdkRoot = rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk")
-    val generatedShaders = sdkRoot.resolve("shaders/generated/temp")
     if (generatedShaders.isDirectory) {
         from(generatedShaders) {
             include("*.glsl")
             into("ultralight-shaders")
         }
     } else {
-        from(sdkRoot.resolve("shaders/glsl")) {
-            include("shader_*.h")
+        dependsOn(extractShaders)
+        from(extractedShaders) {
+            include("*.glsl")
             into("ultralight-shaders")
         }
     }
