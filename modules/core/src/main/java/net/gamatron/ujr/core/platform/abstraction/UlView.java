@@ -6,6 +6,7 @@ import net.gamatron.ujr.api.event.UlScrollEvent;
 import net.gamatron.ujr.api.javascript.JavaScriptException;
 import net.gamatron.ujr.api.listener.UltralightLoadListener;
 import net.gamatron.ujr.api.listener.UltralightViewListener;
+import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSGlobalContext;
 import net.gamatron.ujr.api.surface.UltralightSurface;
 
 public interface UlView extends AutoCloseable {
@@ -40,7 +41,7 @@ public interface UlView extends AutoCloseable {
 
     void resize(long width, long height);
 
-    // TODO: LockJSContext
+    JSCJSGlobalContext lockJSContext();
 
     // Skipped: JavaScriptVM
 

@@ -77,6 +77,10 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     jvmArgs("-Xcheck:jni")
+
+    // Ultralight owns process-global native state and cannot be initialized reliably
+    // after another test class has shut it down. Isolate native test classes by JVM.
+    forkEvery = 1L
 }
 
 publishing {

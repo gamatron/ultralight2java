@@ -24,4 +24,14 @@ namespace ujr {
 
         void collect() final;
     };
+
+    class LockedJSContextCollector : public NativeCollector {
+    private:
+        ultralight::RefPtr<ultralight::JSContext> context;
+
+    public:
+        explicit LockedJSContextCollector(ultralight::RefPtr<ultralight::JSContext> context);
+
+        void collect() final;
+    };
 } // namespace ujr

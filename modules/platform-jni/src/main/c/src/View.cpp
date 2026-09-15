@@ -10,6 +10,8 @@
 #include "net_gamatron_ujr_platform_jni_impl_JNIUlBitmapSurface_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_impl_JNIUlView.h"
 #include "net_gamatron_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_native_access.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContext_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlLoadListenerNative_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlViewListenerNative_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurface_native_access.hpp"
@@ -19,6 +21,7 @@
 
 #include <memory>
 #include <stdexcept>
+#include <utility>
 
 #include "ujr/util/JniClass.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
@@ -53,6 +56,11 @@ namespace ujr {
             throw;
         }
     }
+
+    LockedJSContextCollector::LockedJSContextCollector(ultralight::RefPtr<ultralight::JSContext> context)
+        : context(std::move(context)) {}
+
+    void LockedJSContextCollector::collect() { context = nullptr; }
 } // namespace ujr
 
 JNIEXPORT jbyteArray JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeRenderTarget(JNIEnv *env, jobject self) {
@@ -226,6 +234,29 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeResize(JNIEnv *env, jobj
         auto *view = reinterpret_cast<ultralight::View *>(JNIUlView::HANDLE.get(env, self));
 
         view->Resize(static_cast<uint32_t>(width), static_cast<uint32_t>(height));
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeLockJSContext(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
+        using ujr::native_access::JNIJSCJSContext;
+        using ujr::native_access::JNIJSCJSGlobalContext;
+        using ujr::native_access::JNIUlView;
+
+        auto *view = reinterpret_cast<ultralight::View *>(JNIUlView::HANDLE.get(env, self));
+        auto locked_context = view->LockJSContext();
+        if (!locked_context) throw std::runtime_error("Failed to lock the view JavaScript context");
+
+        auto j_context = JNIJSCJSGlobalContext::CLAZZ.alloc_object(env);
+        auto collector = std::make_unique<ujr::LockedJSContextCollector>(locked_context);
+        auto context = locked_context->ctx();
+        JNIJSCJSContext::HANDLE.set(env, j_context, reinterpret_cast<jlong>(context));
+        JNIJSCJSContext::IDENTITY.set(env, j_context, reinterpret_cast<jlong>(context));
+        JNIJSCJSGlobalContext::COLLECTOR.set(env, j_context, reinterpret_cast<jlong>(collector.get()));
+        ujr::GCSupport::attach_collector(env, j_context, collector.get());
+        collector.release();
+        return j_context.leak();
     });
 }
 

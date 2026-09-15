@@ -10,6 +10,7 @@ import net.gamatron.ujr.api.listener.UltralightViewListener;
 import net.gamatron.ujr.api.surface.UltralightSurface;
 import net.gamatron.ujr.core.platform.abstraction.UlBitmapSurface;
 import net.gamatron.ujr.core.platform.abstraction.UlView;
+import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSGlobalContext;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
 import net.gamatron.ujr.platform.jni.gc.NativeResource;
 import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
@@ -175,6 +176,14 @@ public class JNIUlView implements UlView, RendererChildResource {
     }
 
     private native void nativeResize(long width, long height);
+
+    @Override
+    public JSCJSGlobalContext lockJSContext() {
+        validateNativeResource();
+        return nativeLockJSContext();
+    }
+
+    private native net.gamatron.ujr.platform.jni.impl.javascript.JNIJSCJSGlobalContext nativeLockJSContext();
 
     @Override
     public String evaluateScript(String script) throws JavaScriptException {

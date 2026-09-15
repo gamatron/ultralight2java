@@ -8,6 +8,7 @@ import net.gamatron.ujr.api.event.UlMouseEvent;
 import net.gamatron.ujr.api.event.UlScrollEvent;
 import net.gamatron.ujr.api.javascript.JSObject;
 import net.gamatron.ujr.api.javascript.JavaScriptException;
+import net.gamatron.ujr.api.javascript.JSGlobalContext;
 import net.gamatron.ujr.api.filesystem.UltralightFilesystem;
 import net.gamatron.ujr.api.listener.UltralightLoadListener;
 import net.gamatron.ujr.api.listener.UltralightViewListener;
@@ -206,7 +207,23 @@ public class UltralightView implements AutoCloseable {
     /** @return a snapshot of the accelerated view's render target */
     public net.gamatron.ujr.api.gpu.UltralightRenderTarget renderTarget() { return view.renderTarget(); }
 
-    // TODO: lockJSContext
+    /**
+     * Locks and returns the page's main JavaScript context.
+     * <p>
+     * The returned context owns the native view lock and must be closed on the same thread before
+     * another thread can modify JavaScript state. The context becomes invalid after it is closed.
+     * Prefer try-with-resources:
+     * <pre>{@code
+     * try (JSGlobalContext context = view.lockJSContext()) {
+     *     // Access window, document, and other JavaScript objects through context.
+     * }
+     * }</pre>
+     *
+     * @return the locked page context
+     */
+    public JSGlobalContext lockJSContext() {
+        return new JSGlobalContext(view.lockJSContext());
+    }
 
     // Skipped javascriptVM
 
