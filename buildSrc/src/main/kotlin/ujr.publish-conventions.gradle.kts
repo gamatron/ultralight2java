@@ -1,33 +1,25 @@
 plugins {
     `maven-publish`
-    signing
 }
 
-val ossrhUser = System.getenv("UJR_OSSRH_USER")
-val pssrhPassword = System.getenv("UJR_OSSRH_PASSWORD")
-
-val isSnapshot = rootProject.version.toString().endsWith("-SNAPSHOT")
+val buildUsername = System.getenv("BUILD_USERNAME")
+val buildToken = System.getenv("BUILD_TOKEN")
 
 publishing {
     repositories {
-        if (ossrhUser != null && pssrhPassword != null) {
+        if (buildUsername != null && buildToken != null) {
             maven {
-                name = "ossrh-ultralight-java-reborn"
-
-                if (isSnapshot) {
-                    url = uri("https://s01.oss.sonatype.org/content/repositories/snapshots/")
-                } else {
-                    url = uri("https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/")
-                }
+                name = "githubPackages"
+                url = uri("https://maven.pkg.github.com/gamatron/ultralight-java-with-sdk")
 
                 credentials {
-                    username = ossrhUser
-                    password = pssrhPassword
+                    username = buildUsername
+                    password = buildToken
                 }
             }
         } else {
             maven {
-                name = "github-maven-ultralight-java-reborn"
+                name = "localMaven"
                 url = rootProject.layout.buildDirectory.dir("maven-repo").get().asFile.toURI()
             }
         }
@@ -38,7 +30,7 @@ publishing {
             from(components["java"])
 
             pom {
-                url.set("https://github.com/Janrupf/ultralight-java-reborn")
+                url.set("https://github.com/gamatron/ultralight-java-with-sdk")
 
                 licenses {
                     license {
@@ -56,21 +48,11 @@ publishing {
                 }
 
                 scm {
-                    connection.set("scm:git:https://github.com/Janrupf/ultralight-java-reborn.git")
-                    developerConnection.set("scm:git:ssh://github.com/Janrupf/ultralight-java-reborn.git")
-                    url.set("https://github.com/Janrupf/ultralight-java-reborn")
+                    connection.set("scm:git:https://github.com/gamatron/ultralight-java-with-sdk.git")
+                    developerConnection.set("scm:git:ssh://github.com/gamatron/ultralight-java-with-sdk.git")
+                    url.set("https://github.com/gamatron/ultralight-java-with-sdk")
                 }
             }
         }
-    }
-}
-
-if (rootProject.properties["ujr.enableSigning"]?.toString()?.toBoolean() == true) {
-    signing {
-        val signingKey = System.getenv("UJR_SIGNING_KEY")
-        val signingPassword = System.getenv("UJR_SIGNING_PASSWORD")
-        useInMemoryPgpKeys(signingKey, signingPassword)
-
-        sign(publishing.publications["mavenJava"])
     }
 }

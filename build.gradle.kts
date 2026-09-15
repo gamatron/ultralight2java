@@ -1,4 +1,4 @@
-group = "net.janrupf.ultralight"
+group = "net.gamatron"
 version = determineProjectVersion()
 
 fun gitCommand(vararg arguments: String): Pair<Int, String> {

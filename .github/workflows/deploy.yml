@@ -1,11 +1,8 @@
-name: CI
+name: Deploy
 on:
   push:
-    branches:
-      - '*'
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+.[0-9]+-SNAPSHOT'
 
 jobs:
   build-jni:
@@ -124,14 +121,11 @@ jobs:
         run: |
           ./gradlew \
             -Pujr.version=${{ env.UJR_VERSION }} \
-            -Pujr.enableSigning=true \
             '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
             -Pujr.importPrebuiltNatives=true \
             publish
         shell: bash
         if: env.UJR_PUBLISH
         env:
-          UJR_OSSRH_USER: ${{ secrets.UJR_OSSRH_USER }}
-          UJR_OSSRH_PASSWORD: ${{ secrets.UJR_OSSRH_PASSWORD }}
-          UJR_SIGNING_KEY: ${{ secrets.UJR_SIGNING_KEY }}
-          UJR_SIGNING_PASSWORD: ${{ secrets.UJR_SIGNING_PASSWORD }}
+          BUILD_USERNAME: ${{ vars.BUILD_USERNAME }}
+          BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}

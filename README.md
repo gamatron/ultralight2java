@@ -15,7 +15,7 @@ Both CPU bitmap rendering and real GPU rendering through a Java/LWJGL OpenGL GPU
 ./scripts/run-demo.ps1 --gpu
 ```
 
-See [build, runtime and verification instructions](docs/DEMO.md). Build uses Gradle 9.7.1 on JDK 21 and targets JDK 17; the demo is tested on JDK 25. The published snapshot instructions below describe the original upstream library, not this local port.
+See [build, runtime and verification instructions](docs/DEMO.md). Build uses Gradle 9.7.1 on JDK 21 and targets JDK 17; the demo is tested on JDK 25.
 
 # About
 
@@ -43,14 +43,24 @@ If you have any questions, feel free to join the [Ultralight Discord](https://ch
 
 # Using the library
 
-Snapshot builds are published to https://s01.oss.sonatype.org/content/repositories/snapshots.
+Releases are published to GitHub Packages in [gamatron/ultralight-java-with-sdk](https://github.com/gamatron/ultralight-java-with-sdk/packages).
+GitHub Packages requires authentication. Configure a GitHub username and a token with package read access for consuming the artifacts.
 
 ## Gradle
 
 Add the repository:
 ```kotlin
 repositories {
-    maven("https://s01.oss.sonatype.org/content/repositories/snapshots")
+    maven {
+        name = "GitHubPackages"
+        url = uri("https://maven.pkg.github.com/gamatron/ultralight-java-with-sdk")
+        credentials {
+            username = providers.gradleProperty("gpr.user").orNull
+                ?: System.getenv("BUILD_USERNAME")
+            password = providers.gradleProperty("gpr.key").orNull
+                ?: System.getenv("BUILD_TOKEN")
+        }
+    }
 }
 ```
 
@@ -58,11 +68,11 @@ Add the dependencies:
 ```kotlin
 dependencies {
     // Java libraries, these are needed for compilation and runtime
-    implementation("net.janrupf.ultralight:ultralight-java-reborn-core:0.0.2-SNAPSHOT")
-    implementation("net.janrupf.ultralight:ultralight-java-reborn-platform-jni:0.0.2-SNAPSHOT")
+    implementation("net.gamatron:ultralight-java-reborn-core:VERSION")
+    implementation("net.gamatron:ultralight-java-reborn-platform-jni:VERSION")
 
     // The native libraries, these are needed for runtime only (they contain no Java code)
-    runtimeOnly("net.janrupf.ultralight:ultralight-java-reborn-platform-jni:0.0.2-SNAPSHOT:linux-x64")
+    runtimeOnly("net.gamatron:ultralight-java-reborn-platform-jni:VERSION:linux-x64")
     // or win-x64, mac-x64, or just add all 3 as dependencies
 }
 ```
@@ -73,8 +83,8 @@ Add the repository:
 ```xml
 <repositories>
     <repository>
-        <id>sonatype-snapshots</id>
-        <url>https://s01.oss.sonatype.org/content/repositories/snapshots</url>
+        <id>github</id>
+        <url>https://maven.pkg.github.com/gamatron/ultralight-java-with-sdk</url>
     </repository>
 </repositories>
 ```
@@ -84,21 +94,21 @@ Add the dependencies:
 <dependencies>
     <dependency>
         <!-- Core library -->
-        <groupId>net.janrupf.ultralight</groupId>
+        <groupId>net.gamatron</groupId>
         <artifactId>ultralight-java-reborn-core</artifactId>
-        <version>0.0.2-SNAPSHOT</version>
+        <version>VERSION</version>
     </dependency>
     <dependency>
         <!-- Platform JNI library -->
-        <groupId>net.janrupf.ultralight</groupId>
+        <groupId>net.gamatron</groupId>
         <artifactId>ultralight-java-reborn-platform-jni</artifactId>
-        <version>0.0.2-SNAPSHOT</version>
+        <version>VERSION</version>
     </dependency>
     <dependency>
         <!-- Platform JNI natives -->
-        <groupId>net.janrupf.ultralight</groupId>
+        <groupId>net.gamatron</groupId>
         <artifactId>ultralight-java-reborn-platform-jni</artifactId>
-        <version>0.0.2-SNAPSHOT</version>
+        <version>VERSION</version>
         <classifier>linux-x64</classifier>
         <scope>runtime</scope> <!-- Only required at runtime, contains no Java code -->
         <!-- or win-x64, mac-x64, or just add all 3 as dependencies -->
