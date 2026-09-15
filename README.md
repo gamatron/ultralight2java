@@ -1,54 +1,53 @@
-[Ultralight Discord](https://chat.ultralig.ht) | [Ultralight Upstream](https://github.com/Ultralight-ux/Ultralight)
+[Ultralight](https://ultralig.ht) | [Ultralight Discord](https://chat.ultralig.ht) | [Ultralight SDK](https://docs.ultralig.ht)
 
-# Ultralight Java
+# Ultralight Java with SDK
 
-###### Complete rewrite of the original Java wrapper for the [Ultralight](https://ultralig.ht) web engine
+This repository is a maintained fork of [Janrupf/ultralight-java-reborn](https://github.com/Janrupf/ultralight-java-reborn), which is itself derived from the original [LabyMod/ultralight-java](https://github.com/LabyMod/ultralight-java) project.
 
-## Local Ultralight 1.4.0 port (Windows/Linux x64)
+It packages the Java wrapper together with the Ultralight 1.4.0 SDK and builds the JNI platform libraries for Windows, Linux and macOS. The repository also contains small Java examples using LWJGL.
 
-This checkout builds against the SDK in `sdk/` and includes an offline Java / LWJGL **3.4.2** demo.
-Both CPU bitmap rendering and real GPU rendering through a Java/LWJGL OpenGL GPUDriver are implemented.
+## Project layout
+
+- `modules/core` contains the Java API and platform abstractions.
+- `modules/platform-jni` contains the JNI implementation and native library build.
+- `modules/native-ap` contains the annotation processor used by the JNI bindings.
+- `sdk` contains the Ultralight SDK used as a build input.
+- `examples` contains the GLFW, JavaScript and PNG examples.
+
+The SDK libraries in `sdk` are build inputs. Project outputs are written below `build` and are packaged into the platform-specific JNI artifacts.
+
+## Building
+
+Requirements:
+
+- JDK 21 for the Gradle build
+- JDK 17 or newer for the generated Java bytecode and runtime
+- CMake 3.25 or newer
+- a 64-bit C++ toolchain
+
+On Windows, install the Visual Studio 2022 x64 C++ Build Tools and Windows SDK.
+
+Place the matching Ultralight 1.4.0 SDK in `sdk/`, then run:
 
 ```powershell
 ./scripts/build.ps1
+```
+
+The GLFW demo can be run with either the CPU or GPU rendering path:
+
+```powershell
 ./scripts/run-demo.ps1 --cpu
 ./scripts/run-demo.ps1 --gpu
 ```
 
-See [build, runtime and verification instructions](docs/DEMO.md). Build uses Gradle 9.7.1 on JDK 21 and targets JDK 17; the demo is tested on JDK 25.
+More detailed demo and verification instructions are in [`docs/DEMO.md`](docs/DEMO.md).
 
-# About
+## Using the published artifacts
 
-This project is a Java wrapper for the [Ultralight](https://ultralig.ht) web engine which focuses on providing a 
-simple, easy-to-use, and lightweight API for embedding web content in Java applications.
+Releases are published to [GitHub Packages](https://github.com/gamatron/ultralight-java-with-sdk/packages). GitHub Packages requires authentication with a GitHub token that has package read access.
 
-## What is Ultralight?
+### Gradle
 
-Ultralight is a lightweight, cross-platform, standards-compliant HTML UI engine. It's not a full browser, it's
-designed specifically for creating native applications with HTML, CSS, and JavaScript. Ultralight is written in C++
-and meant to be embedded into native applications (on desktop or console platforms). It's a great solution for
-projects that want a UI that runs off of HTML but doesn't want to deal with the complexity of embedding a full
-browser like Chromium or WebKit.
-
-## What makes Ultralight Java different from other solutions?
-
-Other than solutions like JCEF and the JavaFX WebView, Ultralight is meant to be embedded into applications and
-games. As such, it focuses on speed and integration with custom code. Ultralight Java is a wrapper around
-the Ultralight C++ API.
-
-## Contact
-
-If you have any questions, feel free to join the [Ultralight Discord](https://chat.ultralig.ht) and ask in the
-`#java` channel.
-
-# Using the library
-
-Releases are published to GitHub Packages in [gamatron/ultralight-java-with-sdk](https://github.com/gamatron/ultralight-java-with-sdk/packages).
-GitHub Packages requires authentication. Configure a GitHub username and a token with package read access for consuming the artifacts.
-
-## Gradle
-
-Add the repository:
 ```kotlin
 repositories {
     maven {
@@ -62,66 +61,52 @@ repositories {
         }
     }
 }
-```
 
-Add the dependencies:
-```kotlin
 dependencies {
-    // Java libraries, these are needed for compilation and runtime
     implementation("net.gamatron:ultralight-java-core:VERSION")
     implementation("net.gamatron:ultralight-java-platform-jni:VERSION")
-
-    // The native libraries, these are needed for runtime only (they contain no Java code)
     runtimeOnly("net.gamatron:ultralight-java-platform-jni:VERSION:linux-x64")
-    // or win-x64, mac-x64, or just add all 3 as dependencies
+    // Use win-x64 or mac-x64 for the corresponding platform.
 }
 ```
 
-## Maven
+The platform JNI artifact contains the Java JNI implementation. Its classified runtime artifacts contain the native libraries for one supported platform.
 
-Add the repository:
+### Maven
+
+Configure the GitHub Packages repository:
+
 ```xml
-<repositories>
-    <repository>
-        <id>github</id>
-        <url>https://maven.pkg.github.com/gamatron/ultralight-java-with-sdk</url>
-    </repository>
-</repositories>
+<repository>
+    <id>github</id>
+    <url>https://maven.pkg.github.com/gamatron/ultralight-java-with-sdk</url>
+</repository>
 ```
 
-Add the dependencies:
+Then add the same artifacts using the usual Maven coordinates:
+
 ```xml
-<dependencies>
-    <dependency>
-        <!-- Core library -->
-        <groupId>net.gamatron</groupId>
-        <artifactId>ultralight-java-core</artifactId>
-        <version>VERSION</version>
-    </dependency>
-    <dependency>
-        <!-- Platform JNI library -->
-        <groupId>net.gamatron</groupId>
-        <artifactId>ultralight-java-platform-jni</artifactId>
-        <version>VERSION</version>
-    </dependency>
-    <dependency>
-        <!-- Platform JNI natives -->
-        <groupId>net.gamatron</groupId>
-        <artifactId>ultralight-java-platform-jni</artifactId>
-        <version>VERSION</version>
-        <classifier>linux-x64</classifier>
-        <scope>runtime</scope> <!-- Only required at runtime, contains no Java code -->
-        <!-- or win-x64, mac-x64, or just add all 3 as dependencies -->
-    </dependency>
-</dependencies>
+<dependency>
+    <groupId>net.gamatron</groupId>
+    <artifactId>ultralight-java-core</artifactId>
+    <version>VERSION</version>
+</dependency>
+<dependency>
+    <groupId>net.gamatron</groupId>
+    <artifactId>ultralight-java-platform-jni</artifactId>
+    <version>VERSION</version>
+</dependency>
+<dependency>
+    <groupId>net.gamatron</groupId>
+    <artifactId>ultralight-java-platform-jni</artifactId>
+    <version>VERSION</version>
+    <classifier>linux-x64</classifier>
+    <scope>runtime</scope>
+</dependency>
 ```
 
-# Licensing
+Replace `linux-x64` with `win-x64` or `mac-x64` as needed.
 
-This wrapper is licensed under the LGPLv3 license. See the [LICENSE](LICENSE) file for more information.
+## Licensing
 
-**However, Ultralight itself requires a commercial license for use in commercial products.** See the
-official [Ultralight website](https://ultralig.ht) for more information.
-
-Moreover, some of the Jar files produced by this project contain the non-free proprietary binaries of Ultralight.
-
+The Java wrapper is licensed under LGPLv3; see [`LICENSE`](LICENSE). The Ultralight SDK and its native binaries are proprietary and subject to the [Ultralight license](https://github.com/ultralight-ux/Ultralight/blob/master/license/LICENSE.txt). Check the Ultralight license before using the bundled SDK in a commercial product.
