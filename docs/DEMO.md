@@ -70,6 +70,8 @@ The GPU failure test injects a throwing Java texture callback and verifies excep
 
 ## API and ownership
 
+For filesystem/logger worker callbacks and error propagation, see [SDK callback threads](CALLBACK_THREADS.md).
+
 New API:
 
 - `UltralightPlatform.version()`: version reported by the loaded library.

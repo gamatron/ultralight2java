@@ -1,3 +1,4 @@
+#include "ujr/util/JniCallbackGuard.hpp"
 #include "ujr/wrapper/logger/Logger.hpp"
 #include "net_gamatron_ujr_api_logger_UltralightLogLevel_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_wrapper_logger_JNIUlLogger_native_access.hpp"
@@ -29,14 +30,14 @@ namespace ujr {
         : j_logger(std::move(j_logger)) {}
 
     void Logger::LogMessage(ultralight::LogLevel log_level, const ultralight::String &message) {
-        auto env = JniEnv::require_existing_from_thread();
+        return jni_callback_guard([&](auto env) -> void {
+            // Translate the log level and message
+            auto j_log_level = translate_log_level(env, log_level);
+            auto j_message = JniLocalRef<jstring>::from_utf16(env, message.utf16());
 
-        // Translate the log level and message
-        auto j_log_level = translate_log_level(env, log_level);
-        auto j_message = JniLocalRef<jstring>::from_utf16(env, message.utf16());
-
-        // Call the Java instance
-        native_access::JNIUlLogger::LOG_MESSAGE.invoke(env, j_logger, j_log_level, j_message);
+            // Call the Java instance
+            native_access::JNIUlLogger::LOG_MESSAGE.invoke(env, j_logger, j_log_level, j_message);
+        });
     }
 
     const JniGlobalRef<jobject> &Logger::get_j_logger() const { return j_logger; }

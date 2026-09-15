@@ -1,3 +1,4 @@
+#include "ujr/util/JniCallbackGuard.hpp"
 #include "ujr/wrapper/buffer/Buffer.hpp"
 #include "net_gamatron_ujr_platform_jni_wrapper_buffer_JNIUlDelegatedBuffer_native_access.hpp"
 
@@ -245,27 +246,30 @@ namespace ujr {
              * @param buffer the delegated buffer holder
              */
             static void delete_callback(void *buffer, void *) {
-                auto *holder = static_cast<DelegatedBufferHolder *>(buffer);
+                jni_callback_guard([&](auto) {
+                    auto *holder = static_cast<DelegatedBufferHolder *>(buffer);
 
-                // Make sure to _always_ release the holder
-                // This is ugly, but not worth the effort to make it nicer using RAII
-                try {
-                    holder->release();
-                    delete holder;
-                } catch (...) {
-                    // If something goes wrong, lets at least free the memory
-                    if (holder->copy_region) {
-                        ALIGNED_FREE(holder->copy_region);
+                    // Make sure to _always_ release the holder
+                    // This is ugly, but not worth the effort to make it nicer using RAII
+                    try {
+                        holder->release();
+                        delete holder;
+                    } catch (...) {
+                        // If something goes wrong, lets at least free the memory
+                        if (holder->copy_region) {
+                            ALIGNED_FREE(holder->copy_region);
+                        }
+
+                        if (holder->elements) {
+                            auto env = JniEnv::from_thread();
+                            env->ReleaseByteArrayElements(holder->backing_array, holder->elements, JNI_ABORT);
+                        }
+
+                        delete holder;
+                        throw;
                     }
 
-                    if (holder->elements) {
-                        auto env = JniEnv::from_thread();
-                        env->ReleaseByteArrayElements(holder->backing_array, holder->elements, JNI_ABORT);
-                    }
-
-                    delete holder;
-                    throw;
-                }
+                });
             }
         };
     } // namespace

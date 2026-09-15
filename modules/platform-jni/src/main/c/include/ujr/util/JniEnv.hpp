@@ -1,6 +1,7 @@
 #pragma once
 
 #include <jni.h>
+#include <atomic>
 
 namespace ujr {
     template <typename T>
@@ -11,7 +12,7 @@ namespace ujr {
      */
     class JniEnv {
     private:
-        static JavaVM *jvm;
+        static std::atomic<JavaVM *> jvm;
 
         JNIEnv *env;
 
@@ -50,7 +51,8 @@ namespace ujr {
          * The created environment may not be valid if {@code auto_attach} is false and
          * the current thread is not attached to the JVM.
          *
-         * The thread is not automatically detached from the JVM, even if it was attached.
+         * New attachments are daemon threads and are detached when the native thread exits.
+         * Existing Java thread attachments are never detached by this helper.
          *
          * @param auto_attach whether to automatically attach the current thread to the JVM
          *                    if it is not already attached

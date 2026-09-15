@@ -5,6 +5,7 @@
 #include <iostream>
 
 #include "ujr/util/JniEnv.hpp"
+#include "ujr/util/JniCallbackGuard.hpp"
 #include "ujr/util/JniException.hpp"
 
 namespace ujr {
@@ -22,6 +23,7 @@ namespace ujr {
         auto c_env = JniEnv::from_existing(env);
         try {
             cb(c_env);
+            CallbackFailure::rethrow();
         } catch (...) {
             auto exception = JniException::from_cpp(std::current_exception());
 
@@ -46,7 +48,9 @@ namespace ujr {
     {
         auto c_env = JniEnv::from_existing(env);
         try {
-            return std::forward<std::invoke_result_t<Cb, JniEnv>>(cb(c_env));
+            auto result = cb(c_env);
+            CallbackFailure::rethrow();
+            return result;
         } catch (...) {
             auto exception = JniException::from_cpp(std::current_exception());
 
