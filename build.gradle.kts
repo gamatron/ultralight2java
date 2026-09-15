@@ -12,7 +12,7 @@ fun gitCommand(vararg arguments: String): Pair<Int, String> {
 
 fun determineProjectVersion(): String {
     // Attempt to read the version from the project properties
-    val propertyVersion = project.properties["ujr.version"]?.toString()
+    val propertyVersion = providers.gradleProperty("ujr.version").orNull
     if (!propertyVersion.isNullOrEmpty()) {
         return propertyVersion
     }

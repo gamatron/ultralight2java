@@ -117,14 +117,14 @@ tasks.named<JavaCompile>("compileJava") {
 
 // Sometimes we want to disable the native build, for example when cross-compiling
 val prebuiltNativesDir =
-    project.properties["ujr.prebuiltNativesDir"]?.toString()?.let { file(it) } ?: file(
+    providers.gradleProperty("ujr.prebuiltNativesDir").orNull?.let { file(it) } ?: file(
         layout.buildDirectory.dir("prebuilt-natives").get().asFile
     )
-val importPrebuiltNatives = project.properties["ujr.importPrebuiltNatives"]?.toString()?.toBoolean() ?: false
+val importPrebuiltNatives = providers.gradleProperty("ujr.importPrebuiltNatives").orNull?.toBoolean() ?: false
 
 if (!importPrebuiltNatives) {
     val nativeConfiguration =
-        if (project.properties["ujr.nativeReleaseBuild"]?.toString()?.toBoolean() == true) "Release" else "Debug"
+        if (providers.gradleProperty("ujr.nativeReleaseBuild").orNull?.toBoolean() == true) "Release" else "Debug"
 
     // During gradle configuration, also perform CMake configuration
     val nativeDir = layout.buildDirectory.dir("native").get().asFile.toPath()
