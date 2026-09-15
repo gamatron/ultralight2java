@@ -25,8 +25,8 @@ public final class OpenGLGPUDriver implements UltralightGPUDriver, AutoCloseable
 
     public OpenGLGPUDriver() {
         try {
-            String[] fragments = {"fill", "fill_path"};
-            for (int i = 0; i < programs.length; i++) programs[i] = program(i == 1 ? "vertex_path" : "vertex_quad", fragments[i]);
+            programs[0] = program("vertex_quad", "fill");
+            programs[1] = program("vertex_path", "fill_path");
         } catch (RuntimeException e) { close(); throw e; }
     }
     public long drawCount() { return draws; }
