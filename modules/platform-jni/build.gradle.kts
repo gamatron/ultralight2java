@@ -302,6 +302,14 @@ if (!importPrebuiltNatives) {
             dependsOn(jarTaskForSystem)
         }
 
+        // The platform-jni tests run from this project and therefore do not
+        // resolve the published variants of the project itself. Add the
+        // imported natives explicitly so PlatformEnvironment.load() can see
+        // the bundled metadata and libraries during tests.
+        dependencies {
+            add("testRuntimeOnly", files(jarTaskForSystem))
+        }
+
         artifacts {
             add("nativesElements", jarTaskForSystem)
         }
