@@ -1,7 +1,6 @@
 .gradle
 .gradle-user-home/
 .tools/
-sdk/
 build/
 cmake-build-*/
 !gradle/wrapper/gradle-wrapper.jar
