@@ -69,15 +69,6 @@ fun calculateFileHash(file: Path): ByteArray = MessageDigest.getInstance("SHA-25
 dependencies {
     compileOnlyApi(project(":modules:ultralight-java-reborn-core"))
     annotationProcessor(project(":modules:ultralight-java-reborn-native-ap"))
-    api(platform("org.lwjgl:lwjgl-bom:3.4.2"))
-    api("org.lwjgl:lwjgl-opengles")
-}
-
-tasks.named<ProcessResources>("processResources") {
-    from(rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk").resolve("shaders/glsl")) {
-        include("shader_*.h")
-        into("ultralight-shaders")
-    }
 }
 
 publishing {
