@@ -7,6 +7,7 @@ on:
 jobs:
   build-jni:
     permissions:
+      contents: read
       packages: write
 
     strategy:
@@ -55,13 +56,13 @@ jobs:
             '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
             -Pujr.nativeReleaseBuild=true \
             -Pujr.version=${{ env.UJR_VERSION }} \
-            :modules:ultralight-java-reborn-platform-jni:exportPrebuiltNatives
+            :modules:ultralight-java-platform-jni:exportPrebuiltNatives
         shell: bash
 
       - name: Upload prebuilt libraries
         uses: actions/upload-artifact@v7
         with:
-          name: ultralight-java-reborn-platform-jni-prebuilts
+          name: ultralight-java-with-sdk-platform-jni-prebuilts
           path: ${{ runner.temp }}/prebuilt-natives
           if-no-files-found: error
           retention-days: 1
@@ -70,6 +71,7 @@ jobs:
     needs: [ build-jni ]
 
     permissions:
+      contents: read
       packages: write
 
     runs-on: ubuntu-latest
@@ -82,7 +84,7 @@ jobs:
       - name: Download prebuilt libraries
         uses: actions/download-artifact@v8
         with:
-          name: ultralight-java-reborn-platform-jni-prebuilts
+          name: ultralight-java-with-sdk-platform-jni-prebuilts
           path: ${{ runner.temp }}/prebuilt-natives
 
       - name: Set environment variables for publish
@@ -105,14 +107,14 @@ jobs:
             '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
             -Pujr.importPrebuiltNatives=true \
             -Pujr.version=${{ env.UJR_VERSION }} \
-            :modules:ultralight-java-reborn-core:build \
-            :modules:ultralight-java-reborn-platform-jni:build
+            :modules:ultralight-java-core:build \
+            :modules:ultralight-java-platform-jni:build
         shell: bash
 
       - name: Upload built libraries
         uses: actions/upload-artifact@v7
         with:
-          name: ultralight-java-reborn-core
+          name: ultralight-java-with-sdk-core
           path: |
             modules/core/build/libs/*.jar
             modules/platform-jni/build/libs/*.jar

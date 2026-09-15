@@ -17,7 +17,7 @@ tasks.named<Javadoc>("javadoc") {
     classpath = files(
         sourceSets.main.get().output,
         configurations["compileClasspath"],
-        project(":modules:ultralight-java-reborn-core").tasks.named<Jar>("jar"),
+        project(":modules:ultralight-java-core").tasks.named<Jar>("jar"),
     )
 }
 
@@ -67,8 +67,8 @@ fun findCMake(): Path = findProgram("cmake")
 fun calculateFileHash(file: Path): ByteArray = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file))
 
 dependencies {
-    compileOnlyApi(project(":modules:ultralight-java-reborn-core"))
-    annotationProcessor(project(":modules:ultralight-java-reborn-native-ap"))
+    compileOnlyApi(project(":modules:ultralight-java-core"))
+    annotationProcessor(project(":modules:ultralight-java-native-ap"))
 }
 
 publishing {

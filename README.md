@@ -68,11 +68,11 @@ Add the dependencies:
 ```kotlin
 dependencies {
     // Java libraries, these are needed for compilation and runtime
-    implementation("net.gamatron:ultralight-java-reborn-core:VERSION")
-    implementation("net.gamatron:ultralight-java-reborn-platform-jni:VERSION")
+    implementation("net.gamatron:ultralight-java-core:VERSION")
+    implementation("net.gamatron:ultralight-java-platform-jni:VERSION")
 
     // The native libraries, these are needed for runtime only (they contain no Java code)
-    runtimeOnly("net.gamatron:ultralight-java-reborn-platform-jni:VERSION:linux-x64")
+    runtimeOnly("net.gamatron:ultralight-java-platform-jni:VERSION:linux-x64")
     // or win-x64, mac-x64, or just add all 3 as dependencies
 }
 ```
@@ -95,19 +95,19 @@ Add the dependencies:
     <dependency>
         <!-- Core library -->
         <groupId>net.gamatron</groupId>
-        <artifactId>ultralight-java-reborn-core</artifactId>
+        <artifactId>ultralight-java-core</artifactId>
         <version>VERSION</version>
     </dependency>
     <dependency>
         <!-- Platform JNI library -->
         <groupId>net.gamatron</groupId>
-        <artifactId>ultralight-java-reborn-platform-jni</artifactId>
+        <artifactId>ultralight-java-platform-jni</artifactId>
         <version>VERSION</version>
     </dependency>
     <dependency>
         <!-- Platform JNI natives -->
         <groupId>net.gamatron</groupId>
-        <artifactId>ultralight-java-reborn-platform-jni</artifactId>
+        <artifactId>ultralight-java-platform-jni</artifactId>
         <version>VERSION</version>
         <classifier>linux-x64</classifier>
         <scope>runtime</scope> <!-- Only required at runtime, contains no Java code -->

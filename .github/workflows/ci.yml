@@ -47,7 +47,7 @@ jobs:
           ./gradlew \
             '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
             -Pujr.nativeReleaseBuild=true \
-            :modules:ultralight-java-reborn-platform-jni:exportPrebuiltNatives
+            :modules:ultralight-java-platform-jni:exportPrebuiltNatives
         shell: bash
 
       - name: Build libraries
@@ -55,6 +55,6 @@ jobs:
           ./gradlew \
             '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
             -Pujr.importPrebuiltNatives=true \
-            :modules:ultralight-java-reborn-core:build \
-            :modules:ultralight-java-reborn-platform-jni:build
+            :modules:ultralight-java-core:build \
+            :modules:ultralight-java-platform-jni:build
         shell: bash

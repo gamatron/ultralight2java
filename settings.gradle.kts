@@ -10,11 +10,12 @@ fun addExample(name: String) {
 }
 
 fun addModule(name: String) {
-    val projName = ":modules:${name}"
+    val projName = ":modules:ultralight-java-${name}"
 
     include(projName)
     project(projName).apply {
-        this.name = "ultralight-java-reborn-${name}"
+        projectDir = file("modules/${name}")
+        this.name = "ultralight-java-${name}"
     }
 }
 

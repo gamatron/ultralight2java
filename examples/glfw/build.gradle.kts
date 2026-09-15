@@ -49,8 +49,8 @@ fun lwjglNativeDep(name: String? = null): String {
 }
 
 dependencies {
-    implementation(project(":modules:ultralight-java-reborn-core"))
-    runtimeOnly(project(":modules:ultralight-java-reborn-platform-jni"))
+    implementation(project(":modules:ultralight-java-core"))
+    runtimeOnly(project(":modules:ultralight-java-platform-jni"))
 
     // LWJGL
     implementation(platform("org.lwjgl:lwjgl-bom:3.4.2"))
