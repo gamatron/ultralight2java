@@ -37,6 +37,19 @@ import net.gamatron.ujr.core.platform.abstraction.UlView;
  * Renderer/App was created on.
  */
 public class UltralightView implements AutoCloseable {
+    /** Obtain an owning DOM handle for the current page, also when JavaScript is disabled.
+     * Returns null before the first document exists. Close the handle when finished.
+     */
+    public net.gamatron.ujr.api.dom.DomDocument domDocument() { return view.domDocument(); }
+    /** Create navigation-surviving DOM listeners. Attach them before loading a page. */
+    public net.gamatron.ujr.api.dom.DomTriggers createDOMTriggers() { return view.createDOMTriggers(); }
+    public net.gamatron.ujr.api.dom.DomDataTypeBuilder createDOMDataTypeBuilder(String name) { return view.createDOMDataTypeBuilder(name); }
+    public net.gamatron.ujr.api.dom.DomDataContext createDOMDataContext() { return view.createDOMDataContext(); }
+    public boolean attachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context, int flags, String... origins) { return view.attachDOMDataContext(context, flags, origins); }
+    public void detachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context) { view.detachDOMDataContext(context); }
+    /** Origin rules follow the SDK syntax. Empty rules use the SDK's app-content defaults. */
+    public boolean attachDOMTriggers(net.gamatron.ujr.api.dom.DomTriggers triggers, int flags, String... origins) { return view.attachDOMTriggers(triggers, flags, origins); }
+    public void detachDOMTriggers(net.gamatron.ujr.api.dom.DomTriggers triggers) { view.detachDOMTriggers(triggers); }
     private final UlView view;
 
     // Do not use this constructor, it's only for internal use by platforms!
@@ -470,4 +483,60 @@ public class UltralightView implements AutoCloseable {
     public int hashCode() {
         return view.hashCode();
     }
+    // BEGIN GENERATED SDK 2 ACCESSORS
+    /** SDK 2 binding for {@code View::editor()->Execute}. */
+    public boolean executeEditingCommand(net.gamatron.ujr.api.config.UlEditorCommand command) { return view.executeEditingCommand(command); }
+    /** SDK 2 binding for {@code View::editor()->CanExecute}. */
+    public boolean canExecuteEditingCommand(net.gamatron.ujr.api.config.UlEditorCommand command) { return view.canExecuteEditingCommand(command); }
+    /** SDK 2 binding for {@code View::editor()->InsertText}. */
+    public boolean insertText(String text) { return view.insertText(text); }
+    /** SDK 2 binding for {@code View::editor()->CommitComposition}. */
+    public boolean commitComposition(String text) { return view.commitComposition(text); }
+    /** SDK 2 binding for {@code View::editor()->FinishComposition}. */
+    public boolean finishComposition() { return view.finishComposition(); }
+    /** SDK 2 binding for {@code View::editor()->CancelComposition}. */
+    public boolean cancelComposition() { return view.cancelComposition(); }
+    /** SDK 2 binding for {@code View::editor()->HasComposition}. */
+    public boolean hasComposition() { return view.hasComposition(); }
+    /** SDK 2 binding for {@code View::editor()->GetCompositionCharacterCount}. */
+    public long compositionCharacterCount() { return view.compositionCharacterCount(); }
+    /** SDK 2 binding for {@code View::editor()->GetTextInRange}. */
+    public String textInRange(long start, long end) { return view.textInRange(start, end); }
+    /** SDK 2 binding for {@code View::editor()->ReplaceTextInRange}. */
+    public boolean replaceTextInRange(long start, long end, String text) { return view.replaceTextInRange(start, end, text); }
+    /** SDK 2 binding for {@code View::display_id}. */
+    public long displayId() { return view.displayId(); }
+    /** SDK 2 binding for {@code View::set_display_id}. */
+    public void setDisplayId(long id) { view.setDisplayId(id); }
+    /** SDK 2 binding for {@code View::is_settled}. */
+    public boolean isSettled() { return view.isSettled(); }
+    /** SDK 2 binding for {@code View::Resize}. */
+    public void resize(long width, long height, double scale) { view.resize(width, height, scale); }
+    /** SDK 2 binding for {@code View::set_visible}. */
+    public void setVisible(boolean visible) { view.setVisible(visible); }
+    /** SDK 2 binding for {@code View::is_visible}. */
+    public boolean isVisible() { return view.isVisible(); }
+    /** SDK 2 binding for {@code View::set_max_render_fps}. */
+    public void setMaxRenderFps(long fps) { view.setMaxRenderFps(fps); }
+    /** SDK 2 binding for {@code View::max_render_fps}. */
+    public long maxRenderFps() { return view.maxRenderFps(); }
+    /** SDK 2 binding for {@code View::set_preferred_color_scheme}. */
+    public void setPreferredColorScheme(net.gamatron.ujr.api.config.UlColorScheme scheme) { view.setPreferredColorScheme(scheme); }
+    /** SDK 2 binding for {@code View::preferred_color_scheme}. */
+    public net.gamatron.ujr.api.config.UlColorScheme preferredColorScheme() { return view.preferredColorScheme(); }
+    /** SDK 2 binding for {@code View::set_compositor_debug_info_enabled}. */
+    public void setCompositorDebugInfoEnabled(boolean enabled) { view.setCompositorDebugInfoEnabled(enabled); }
+    /** SDK 2 binding for {@code View::compositor_debug_info_enabled}. */
+    public boolean compositorDebugInfoEnabled() { return view.compositorDebugInfoEnabled(); }
+    /** SDK 2 binding for {@code View::RenderTreeAsString}. */
+    public String renderTreeAsString(int flags) { return view.renderTreeAsString(flags); }
+    /** SDK 2 binding for {@code View::PageSource}. */
+    public String pageSource() { return view.pageSource(); }
+    /** SDK 2 binding for {@code View::DumpAsText}. */
+    public String dumpAsText(boolean childFrames) { return view.dumpAsText(childFrames); }
+    /** SDK 2 binding for {@code View::CancelDownload}. */
+    public void cancelDownload(long id) { view.cancelDownload(id); }
+    /** SDK 2 binding for {@code View::damage_verify_mismatches}. */
+    public long damageVerifyMismatches() { return view.damageVerifyMismatches(); }
+    // END GENERATED SDK 2 ACCESSORS
 }

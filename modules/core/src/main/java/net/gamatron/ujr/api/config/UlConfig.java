@@ -9,6 +9,29 @@ import java.lang.annotation.Native;
  * See {@link net.gamatron.ujr.core.platform.abstraction.UlPlatform#setConfig(UlConfig)}
  */
 public class UlConfig {
+    // SDK 2 configuration. Defaults match the bundled SDK.
+    public double fontContrast = -1;
+    public double fontStemDarkening = -1;
+    public double fontEmbolden = -1;
+    public boolean enablePhoton = true;
+    public boolean enablePhotonText = true;
+    public long photonTextMinPx = 16;
+    public double pageSettleDelay = 0.1;
+    public double pageSettleTick = 0.006;
+    public boolean idleGcEnabled = true;
+    public double idleGcIdleTime = 2;
+    public UlMemoryProfile memoryProfile = UlMemoryProfile.BALANCED;
+    public UlEffectQuality effectQuality = UlEffectQuality.MEDIUM;
+    public long maxHeapSize = 0;
+    public boolean ignoreSslErrors = false;
+    public boolean useSystemCertificateStore = false;
+    public boolean paintFullLayers = false;
+    public long resourceSampleInterval = 500;
+    public boolean developerMode = false;
+    public UlDiagnosticsLevel javascriptDiagnostics = UlDiagnosticsLevel.AUTO;
+    public UlDiagnosticsLevel domDiagnostics = UlDiagnosticsLevel.AUTO;
+    public net.gamatron.ujr.api.logger.UltralightLogLevel minimumLogLevel = net.gamatron.ujr.api.logger.UltralightLogLevel.INFO;
+
     /**
      * The file path to a writable directory that will be used to store cookies, cached resources,
      * and other persistent data.
@@ -45,7 +68,7 @@ public class UlConfig {
      * and Apple prefer 1.8, others may prefer 2.2).
      */
     @Native
-    public double fontGamma = 1.8;
+    public double fontGamma = 0.0;
 
     /**
      * Default user stylesheet. You should set this to your own custom CSS string to define default
@@ -63,17 +86,17 @@ public class UlConfig {
 
     /**
      * When a CSS animation is active, the amount of time (in seconds) to wait before triggering
-     * another repaint. Default is 60 Hz.
+     * another repaint. Ignored by SDK 2; use display refresh rate and view max render FPS.
      */
     @Native
-    public double animationTimerDelay = 1.0 / 60.0;
+    @Deprecated public double animationTimerDelay = 1.0 / 60.0;
 
     /**
      * When a smooth scroll animation is active, the amount of time (in seconds) to wait before
-     * triggering another repaint. Default is 60 Hz.
+     * triggering another repaint. Ignored by SDK 2; use display refresh rate and view max render FPS.
      */
     @Native
-    public double scrollTimerDelay = 1.0 / 60.0;
+    @Deprecated public double scrollTimerDelay = 1.0 / 60.0;
 
     /**
      * The amount of time (in seconds) to wait before running the recycler (will attempt to return
@@ -89,7 +112,7 @@ public class UlConfig {
      * typically uses 128+ MiB for its cache.
      */
     @Native
-    public long memoryCacheSize = 64 * 1024 * 1024;
+    public long memoryCacheSize = 256 * 1024 * 1024;
 
     /**
      * Number of pages to keep in the cache. Defaults to 0 (none).
@@ -116,7 +139,7 @@ public class UlConfig {
      * heaps start with a smaller initial value.
      */
     @Native
-    public long minLargeHeapSize = 32 * 1024 * 1024;
+    public long minLargeHeapSize = 0;
 
     /**
      * The minimum size of small VM heaps in JavaScriptCore. Set this to a lower value to make these

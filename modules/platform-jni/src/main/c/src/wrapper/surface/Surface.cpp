@@ -4,8 +4,21 @@
 #include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurface_native_access.hpp"
 
 #include "ujr/wrapper/buffer/Buffer.hpp"
+#include "ujr/util/JniCallbackGuard.hpp"
 
 namespace ujr {
+    bool Surface::Scroll(const ultralight::IntRect& bounds, int dx, int dy) {
+        return jni_callback_guard([&](auto env) {
+            if (!locked_pixels) throw std::logic_error("Surface::Scroll requires locked pixels");
+            ultralight::Surface::ShiftPixels(locked_pixels->data(), row_bytes(), bounds, dx, dy);
+            auto rect = native_access::IntRect::CLAZZ.alloc_object(env);
+            native_access::IntRect::LEFT.set(env, rect, static_cast<jlong>(bounds.left));
+            native_access::IntRect::TOP.set(env, rect, static_cast<jlong>(bounds.top));
+            native_access::IntRect::RIGHT.set(env, rect, static_cast<jlong>(bounds.right));
+            native_access::IntRect::BOTTOM.set(env, rect, static_cast<jlong>(bounds.bottom));
+            return native_access::JNIUlSurface::SCROLL.invoke(env, j_surface, rect, static_cast<jint>(dx), static_cast<jint>(dy));
+        });
+    }
     Surface::Surface(JniGlobalRef<jobject> j_surface)
         : j_surface(std::move(j_surface))
         , j_locked_pixels(JniGlobalRef<jobject>::null())

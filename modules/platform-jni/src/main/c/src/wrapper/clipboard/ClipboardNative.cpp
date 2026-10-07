@@ -6,6 +6,20 @@
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/util/JniEnv.hpp"
 #include "ujr/util/JniRef.hpp"
+#include "ujr/ClipboardData.hpp"
+
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeRead(JNIEnv* raw, jobject self) {
+    return ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* clipboard = reinterpret_cast<ultralight::Clipboard*>(ujr::native_access::JNIUlClipboardNative::HANDLE.get(env, self));
+        return ujr::clipboard_to_java(env, clipboard->Read()).leak();
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeWrite(JNIEnv* raw, jobject self, jobject data) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* clipboard = reinterpret_cast<ultralight::Clipboard*>(ujr::native_access::JNIUlClipboardNative::HANDLE.get(env, self));
+        clipboard->Write(ujr::clipboard_from_java(env, data));
+    });
+}
 
 JNIEXPORT void JNICALL
 Java_net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboardNative_nativeClear(JNIEnv *env, jobject self) {
@@ -24,7 +38,7 @@ JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_clipboard_J
         using ujr::native_access::JNIUlClipboardNative;
 
         auto *clipboard = reinterpret_cast<ultralight::Clipboard *>(JNIUlClipboardNative::HANDLE.get(env, self));
-        return ujr::JniLocalRef<jstring>::from_utf16(env, clipboard->ReadPlainText().utf16()).leak();
+        return ujr::JniLocalRef<jstring>::from_utf16(env, clipboard->Read()->AsText().utf16()).leak();
     });
 }
 
@@ -37,6 +51,6 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIU
         auto j_text = env.wrap_argument(text);
 
         auto *clipboard = reinterpret_cast<ultralight::Clipboard *>(JNIUlClipboardNative::HANDLE.get(env, self));
-        clipboard->WritePlainText(j_text.to_utf16());
+        clipboard->Write(ultralight::ClipboardData::Create(j_text.to_utf16()));
     });
 }

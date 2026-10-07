@@ -18,6 +18,10 @@
 #include "net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceNative_native_access.hpp"
 
 #include <Ultralight/View.h>
+#include <Ultralight/CAPI/CAPI_DOMTriggers.h>
+#include <Ultralight/CAPI/CAPI_DOMData.h>
+#include <cstring>
+#include <vector>
 
 #include <memory>
 #include <stdexcept>
@@ -31,6 +35,73 @@
 #include "ujr/wrapper/listener/LoadListener.hpp"
 #include "ujr/wrapper/listener/ViewListener.hpp"
 #include "ujr/wrapper/surface/Surface.hpp"
+
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeDOMDocument(JNIEnv* env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        auto* view = reinterpret_cast<ultralight::View*>(ujr::native_access::JNIUlView::HANDLE.get(env, self));
+        return reinterpret_cast<jlong>(view->GetDOMDocument());
+    });
+}
+
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeCreateDOMTriggers(JNIEnv* env, jobject) {
+    return ujr::jni_entry_guard(env, [&](auto) { return reinterpret_cast<jlong>(ulCreateDOMTriggers()); });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeAttachDOMTriggers(JNIEnv* raw, jobject self, jlong triggers, jint flags, jobjectArray origins) {
+    return ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* view = reinterpret_cast<ultralight::View*>(ujr::native_access::JNIUlView::HANDLE.get(env, self));
+        std::vector<ultralight::String8> strings;
+        std::vector<const char*> rules;
+        auto count = env->GetArrayLength(origins);
+        strings.reserve(count); rules.reserve(count);
+        for (jsize i = 0; i < count; ++i) {
+            auto rule = ujr::JniLocalRef<jstring>::wrap(env, static_cast<jstring>(env->GetObjectArrayElement(origins, i)));
+            strings.push_back(ultralight::String(rule.require_non_null_argument("origin rule").to_utf16()).utf8());
+            rules.push_back(strings.back().data());
+        }
+        return view->AttachDOMTriggers(reinterpret_cast<ULDOMTriggers>(triggers), static_cast<unsigned>(flags), rules.data(), rules.size());
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeDetachDOMTriggers(JNIEnv* raw, jobject self, jlong triggers) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* view = reinterpret_cast<ultralight::View*>(ujr::native_access::JNIUlView::HANDLE.get(env, self));
+        view->DetachDOMTriggers(reinterpret_cast<ULDOMTriggers>(triggers));
+    });
+}
+
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeCreateDOMDataTypeBuilder(JNIEnv* raw, jobject, jstring name) {
+    return ujr::jni_entry_guard(raw, [&](auto env) {
+        auto text = ultralight::String(env.wrap_argument(name).require_non_null_argument("name").to_utf16()).utf8();
+        if (text.length() && std::memchr(text.data(), 0, text.length())) throw std::invalid_argument("Embedded NUL in type name");
+        return reinterpret_cast<jlong>(ulCreateDOMDataTypeBuilder(text.data()));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeCreateDOMDataContext(JNIEnv* raw, jobject) {
+    return ujr::jni_entry_guard(raw, [&](const auto&) { return reinterpret_cast<jlong>(ulCreateDOMDataContext()); });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeAttachDOMDataContext(JNIEnv* raw, jobject self, jlong context, jint flags, jobjectArray origins) {
+    return ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* view = reinterpret_cast<ultralight::View*>(ujr::native_access::JNIUlView::HANDLE.get(env, self));
+        std::vector<ultralight::String8> strings;
+        std::vector<const char*> rules;
+        auto count = env->GetArrayLength(origins);
+        strings.reserve(static_cast<size_t>(count)); rules.reserve(static_cast<size_t>(count));
+        for (jsize i = 0; i < count; ++i) {
+            auto rule = ujr::JniLocalRef<jstring>::wrap(env, static_cast<jstring>(env->GetObjectArrayElement(origins, i)));
+            ujr::JniException::throw_if_pending(env);
+            strings.push_back(ultralight::String(rule.require_non_null_argument("origin rule").to_utf16()).utf8());
+            auto& text = strings.back();
+            if (text.length() && std::memchr(text.data(), 0, text.length())) throw std::invalid_argument("Embedded NUL in origin rule");
+            rules.push_back(text.data());
+        }
+        return view->AttachDOMDataContext(reinterpret_cast<ULDOMDataContext>(context), static_cast<unsigned>(flags), rules.data(), rules.size());
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nativeDetachDOMDataContext(JNIEnv* raw, jobject self, jlong context) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* view = reinterpret_cast<ultralight::View*>(ujr::native_access::JNIUlView::HANDLE.get(env, self));
+        view->DetachDOMDataContext(reinterpret_cast<ULDOMDataContext>(context));
+    });
+}
 
 namespace ujr {
     namespace {

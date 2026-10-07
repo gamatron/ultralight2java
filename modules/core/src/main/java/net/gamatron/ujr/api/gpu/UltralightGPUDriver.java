@@ -12,7 +12,17 @@ public interface UltralightGPUDriver {
     void endSynchronize();
     /** format: 0 = alpha8, 1 = premultiplied BGRA8. Null pixels denotes a render-target texture. */
     void createTexture(int id, int width, int height, int rowBytes, int format, ByteBuffer pixels);
+    /** SDK 2 texture flags. Legacy drivers can accept single-sample, immutable textures. */
+    default void createTexture(int id, int width, int height, int rowBytes, int format, ByteBuffer pixels, int flags) {
+        if ((flags & 2) != 0) throw new UnsupportedOperationException("Multisampled textures are unsupported");
+        createTexture(id, width, height, rowBytes, format, pixels);
+    }
     void updateTexture(int id, int width, int height, int rowBytes, int format, ByteBuffer pixels);
+    /** The bitmap is complete; dirty bounds identify the region that changed. */
+    default void updateTexture(int id, int width, int height, int rowBytes, int format, ByteBuffer pixels,
+                               int left, int top, int right, int bottom) {
+        updateTexture(id, width, height, rowBytes, format, pixels);
+    }
     void destroyTexture(int id);
     void createRenderBuffer(int id, int textureId, int width, int height);
     void destroyRenderBuffer(int id);
@@ -20,7 +30,7 @@ public interface UltralightGPUDriver {
     void createGeometry(int id, int format, ByteBuffer vertices, ByteBuffer indices);
     void updateGeometry(int id, int format, ByteBuffer vertices, ByteBuffer indices);
     void destroyGeometry(int id);
-    /** Packed Ultralight 1.4.0 Command records, native byte order, 794 bytes each.
+    /** Packed Ultralight 2.0 Command records, native byte order, 833 bytes each.
      * GPUState.transform has already been projected for OpenGL offscreen rendering (flip_y=true).
      * See GPUCommandLayout. Process now or copy before returning; do not retain this buffer.
      */

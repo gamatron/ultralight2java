@@ -74,6 +74,8 @@ endif()
 # Add CMake targets #
 #####################
 set(UJR_SOURCES
+        src/DOM.cpp
+        src/SDK2.cpp
         src/GPUDriver.cpp
         src/javascript/JniJavaScriptValueException.cpp
         src/javascript/JSClass.cpp

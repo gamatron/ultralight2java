@@ -1,0 +1,9 @@
+2026-10-07 16:50:07.329 INFO  n.g.u.e.j.JavaScriptExample > Starting Ultralight Java JavaScript example...
+2026-10-07 16:50:07.386 INFO  n.g.u.e.j.JavaScriptExample > Platform environment has been loaded!
+2026-10-07 16:50:07.395 INFO  n.g.u.e.j.JavaScriptExample > Ultralight Java has been activated on the thread main!
+2026-10-07 16:50:07.432 INFO  n.g.u.e.j.CustomJavaScriptClass > Initializing JavaScript object CustomJavaJavaScriptObject in context net.gamatron.ujr.api.javascript.JSContext@bf417b0b
+2026-10-07 16:50:07.433 INFO  n.g.u.e.j.CustomJavaScriptClass > Setting property test of JavaScript object CustomJavaJavaScriptObject to 42 in context net.gamatron.ujr.api.javascript.JSContext@bf417b0b
+2026-10-07 16:50:07.434 INFO  n.g.u.e.j.CustomJavaScriptClass > Calling constructor of JavaScript object CustomJavaJavaScriptObject in context net.gamatron.ujr.api.javascript.JSContext@bf417b0b
+2026-10-07 16:50:07.434 INFO  n.g.u.e.j.CustomJavaScriptClass > Calling function null of JavaScript object CustomJavaJavaScriptObject in context net.gamatron.ujr.api.javascript.JSContext@bf417b0b
+2026-10-07 16:50:07.434 INFO  n.g.u.e.j.CustomJavaScriptClass > Deleting property test of JavaScript object CustomJavaJavaScriptObject in context net.gamatron.ujr.api.javascript.JSContext@bf417b0b
+2026-10-07 16:50:07.435 INFO  n.g.u.e.j.CustomJavaScriptClass > Finalizing JavaScript object (Java identity 724608044)

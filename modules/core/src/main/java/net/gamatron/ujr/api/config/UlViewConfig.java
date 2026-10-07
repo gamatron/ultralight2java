@@ -4,6 +4,25 @@ package net.gamatron.ujr.api.config;
  * Configuration of specific Ultralight views.
  */
 public class UlViewConfig {
+    // SDK 2 configuration. Defaults match the bundled SDK.
+    public long displayId = 0;
+    public UlColorScheme preferredColorScheme = UlColorScheme.AUTO;
+    public String backgroundColor = "";
+    public boolean enableCompositor = true;
+    public boolean enableCompositorDebugInfo = false;
+    public boolean enableCanvasFilters = true;
+    public boolean matchNativeEditingBehavior = false;
+    public UlClipboardReadPolicy clipboardReadPolicy = UlClipboardReadPolicy.ALLOW_FOR_APP_CONTENT;
+    public boolean enableHiddenTimerThrottling = false;
+    public long maxRenderFps = 0;
+    public boolean javascriptCanOpenWindowsAutomatically = false;
+    public boolean allowUniversalAccessFromFileUrls = true;
+    public String fontFamilyCursive = "Comic Sans MS";
+    public String fontFamilyFantasy = "Impact";
+    public String fontFamilyPictograph = "";
+    public long fontSizeDefault = 16;
+    public long fontSizeFixed = 13;
+
     // TODO: Fix doc comment references
     /**
      * Whether to render using the GPU renderer (accelerated) or the CPU renderer (unaccelerated).
@@ -71,8 +90,6 @@ public class UlViewConfig {
     /**
      * Default user-agent string to use.
      */
-    public String userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
-            "AppleWebKit/605.1.15 (KHTML, like Gecko) " +
-            "Ultralight/1.3.0 Version/13.0.3 Safari/605.1.15 " +
-            "UltralightJava/0.0.1";
+    /** Empty selects the SDK default user agent. */
+    public String userAgent = "";
 }

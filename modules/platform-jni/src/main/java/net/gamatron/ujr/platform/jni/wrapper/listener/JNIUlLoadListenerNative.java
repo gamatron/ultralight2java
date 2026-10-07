@@ -78,6 +78,11 @@ public class JNIUlLoadListenerNative implements UltralightLoadListener {
 
     private native void nativeOnUpdateHistory(JNIUlView implementation);
 
+    @Override public void onPageSettled(UltralightView view, String url) {
+        nativeOnPageSettled((JNIUlView) view.getImplementation(), url);
+    }
+    private native void nativeOnPageSettled(JNIUlView view, String url);
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

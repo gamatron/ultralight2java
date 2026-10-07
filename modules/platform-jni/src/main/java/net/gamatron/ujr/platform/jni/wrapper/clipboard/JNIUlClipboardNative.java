@@ -1,6 +1,7 @@
 package net.gamatron.ujr.platform.jni.wrapper.clipboard;
 
 import net.gamatron.ujr.api.clipboard.UltralightClipboard;
+import net.gamatron.ujr.api.clipboard.ClipboardData;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
 
 import java.util.Objects;
@@ -20,6 +21,11 @@ public class JNIUlClipboardNative implements UltralightClipboard {
     }
 
     private native void nativeClear();
+
+    @Override public ClipboardData read() { return nativeRead(); }
+    private native ClipboardData nativeRead();
+    @Override public void write(ClipboardData data) { nativeWrite(Objects.requireNonNull(data)); }
+    private native void nativeWrite(ClipboardData data);
 
     @Override
     public String readPlainText() {

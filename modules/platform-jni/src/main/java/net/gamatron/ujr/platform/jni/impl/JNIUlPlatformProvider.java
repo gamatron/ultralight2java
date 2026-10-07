@@ -5,6 +5,11 @@ import net.gamatron.ujr.api.config.UlConfig;
 import net.gamatron.ujr.api.config.UlFaceWinding;
 import net.gamatron.ujr.api.config.UlFontHinting;
 import net.gamatron.ujr.api.config.UlViewConfig;
+import net.gamatron.ujr.api.config.UlColorScheme;
+import net.gamatron.ujr.api.config.UlClipboardReadPolicy;
+import net.gamatron.ujr.api.config.UlMemoryProfile;
+import net.gamatron.ujr.api.config.UlEffectQuality;
+import net.gamatron.ujr.api.config.UlDiagnosticsLevel;
 import net.gamatron.ujr.api.cursor.UlCursor;
 import net.gamatron.ujr.api.event.*;
 import net.gamatron.ujr.api.javascript.JSClassAttribute;
@@ -28,6 +33,11 @@ import net.gamatron.ujr.platform.jni.gc.ObjectCollector;
         UlViewConfig.class,
         UlFaceWinding.class,
         UlFontHinting.class,
+        UlColorScheme.class,
+        UlClipboardReadPolicy.class,
+        UlMemoryProfile.class,
+        UlEffectQuality.class,
+        UlDiagnosticsLevel.class,
         UltralightLogLevel.class,
 
         // We also need access to event classes

@@ -8,7 +8,7 @@ public final class UltralightRenderTarget {
     public final int width, height, textureId, textureWidth, textureHeight, format, renderBufferId;
     public final float u0, v0, u1, v1;
     public UltralightRenderTarget(byte[] packed) {
-        if (packed.length != 42) throw new IllegalArgumentException("Invalid 1.4.0 render target");
+        if (packed.length != 42) throw new IllegalArgumentException("Invalid 2.0.0-beta.2 render target");
         ByteBuffer b = ByteBuffer.wrap(packed).order(ByteOrder.nativeOrder());
         empty = b.get() != 0;
         width = b.getInt(); height = b.getInt(); textureId = b.getInt();

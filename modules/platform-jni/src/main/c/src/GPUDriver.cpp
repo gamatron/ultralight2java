@@ -4,21 +4,12 @@
 #include <Ultralight/RenderTarget.h>
 #include "ujr/util/JniException.hpp"
 
-// The command wire layout changed in 1.4.1. Keep the adapter pinned to the
-// 1.4.0 layout used by this checkout while still producing a useful diagnostic
-// if a newer SDK is accidentally selected.
-#if ULTRALIGHT_VERSION_PATCH >= 1
-static_assert(sizeof(ultralight::Command) == 826);
-static_assert(sizeof(ultralight::GPUState) == 813);
-static_assert(offsetof(ultralight::GPUState, uniform_integer) == 91);
-static_assert(offsetof(ultralight::GPUState, clip) == 284);
-static_assert(offsetof(ultralight::GPUState, scissor_rect) == 797);
-#else
-static_assert(sizeof(ultralight::Command) == 794);
-static_assert(sizeof(ultralight::GPUState) == 781);
-static_assert(offsetof(ultralight::GPUState, clip) == 252);
-static_assert(offsetof(ultralight::GPUState, scissor_rect) == 765);
-#endif
+// SDK 2.0 packed layout, shared with GPUCommandLayout.java.
+static_assert(sizeof(ultralight::Command) == 833);
+static_assert(sizeof(ultralight::GPUState) == 820);
+static_assert(offsetof(ultralight::GPUState, uniform_integer) == 98);
+static_assert(offsetof(ultralight::GPUState, clip) == 291);
+static_assert(offsetof(ultralight::GPUState, scissor_rect) == 804);
 static_assert(sizeof(ultralight::RenderTarget) == 42);
 static_assert(sizeof(ultralight::Vertex_2f_4ub_2f) == 20);
 static_assert(sizeof(ultralight::Vertex_2f_4ub_2f_2f_28f) == 140);
@@ -33,8 +24,8 @@ GPUDriver::GPUDriver(JniGlobalRef<jobject> object) : target(std::move(object)), 
         return id;
     };
     begin = method("beginSynchronize", "()V"); end = method("endSynchronize", "()V");
-    create_texture = method("createTexture", "(IIIIILjava/nio/ByteBuffer;)V");
-    update_texture = method("updateTexture", "(IIIIILjava/nio/ByteBuffer;)V");
+    create_texture = method("createTexture", "(IIIIILjava/nio/ByteBuffer;I)V");
+    update_texture = method("updateTexture", "(IIIIILjava/nio/ByteBuffer;IIII)V");
     destroy_texture = method("destroyTexture", "(I)V");
     create_buffer = method("createRenderBuffer", "(IIII)V");
     destroy_buffer = method("destroyRenderBuffer", "(I)V");
@@ -61,15 +52,19 @@ void GPUDriver::EndSynchronize() {
     // Always let the implementation restore its GL state, including after a failed callback.
     auto env = JniEnv::require_existing_from_thread(); env->CallVoidMethod(target.get(), end); check(env.operator->());
 }
-void GPUDriver::texture(jmethodID method, uint32_t id, ultralight::RefPtr<ultralight::Bitmap> bitmap) {
+void GPUDriver::texture(jmethodID method, uint32_t id, ultralight::RefPtr<ultralight::Bitmap> bitmap, uint32_t flags, const ultralight::IntRect* dirty) {
     if (failure.get()) return;
     auto env = JniEnv::require_existing_from_thread();
     bool locked = !bitmap->IsEmpty();
     void *pixels = locked ? bitmap->LockPixels() : nullptr;
     jobject data = pixels ? env->NewDirectByteBuffer(pixels, bitmap->size()) : nullptr;
-    if (!env->ExceptionCheck()) env->CallVoidMethod(target.get(), method, static_cast<jint>(id),
+    if (!env->ExceptionCheck() && dirty) env->CallVoidMethod(target.get(), method, static_cast<jint>(id),
         static_cast<jint>(bitmap->width()), static_cast<jint>(bitmap->height()),
-        static_cast<jint>(bitmap->row_bytes()), static_cast<jint>(bitmap->format()), data);
+        static_cast<jint>(bitmap->row_bytes()), static_cast<jint>(bitmap->format()), data,
+        static_cast<jint>(dirty->left), static_cast<jint>(dirty->top), static_cast<jint>(dirty->right), static_cast<jint>(dirty->bottom));
+    else if (!env->ExceptionCheck()) env->CallVoidMethod(target.get(), method, static_cast<jint>(id),
+        static_cast<jint>(bitmap->width()), static_cast<jint>(bitmap->height()),
+        static_cast<jint>(bitmap->row_bytes()), static_cast<jint>(bitmap->format()), data, static_cast<jint>(flags));
     check(env.operator->());
     if (data) env->DeleteLocalRef(data);
     if (locked) bitmap->UnlockPixels();

@@ -1,3 +1,5 @@
+#include "net_gamatron_ujr_api_config_UlClipboardReadPolicy_native_access.hpp"
+#include "net_gamatron_ujr_api_config_UlColorScheme_native_access.hpp"
 #include "net_gamatron_ujr_api_config_UlViewConfig_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_impl_JNIUlRenderer.h"
 #include "net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_native_access.hpp"
@@ -91,8 +93,46 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_
         ul_config.font_family_sans_serif = UlViewConfig::FONT_FAMILY_SANS_SERIF.get(env, j_config)
                                                .require_non_null_argument("config.fontFamilySansSerif")
                                                .to_utf16();
-        ul_config.user_agent
-            = UlViewConfig::USER_AGENT.get(env, j_config).require_non_null_argument("config.userAgent").to_utf16();
+        auto userAgent = UlViewConfig::USER_AGENT.get(env, j_config).require_non_null_argument("config.userAgent").to_utf16();
+        if (!userAgent.empty()) ul_config.user_agent = userAgent;
+
+        auto displayId = UlViewConfig::DISPLAY_ID.get(env, j_config);
+        if (displayId < 0 || displayId > UINT32_MAX) throw std::invalid_argument("Invalid displayId");
+        ul_config.display_id = static_cast<uint32_t>(displayId);
+        auto preferredColorScheme = UlViewConfig::PREFERRED_COLOR_SCHEME.get(env, j_config).require_non_null_argument("preferredColorScheme");
+        if (preferredColorScheme == ujr::native_access::UlColorScheme::AUTO.get(env)) ul_config.preferred_color_scheme = ultralight::ColorScheme::Auto;
+        else if (preferredColorScheme == ujr::native_access::UlColorScheme::LIGHT.get(env)) ul_config.preferred_color_scheme = ultralight::ColorScheme::Light;
+        else if (preferredColorScheme == ujr::native_access::UlColorScheme::DARK.get(env)) ul_config.preferred_color_scheme = ultralight::ColorScheme::Dark;
+        else throw std::invalid_argument("Invalid preferredColorScheme");
+        auto backgroundColor = ultralight::String(UlViewConfig::BACKGROUND_COLOR.get(env, j_config) .require_non_null_argument("backgroundColor").to_utf16());
+        if (!backgroundColor.empty()) {
+            ul_config.background_color = ultralight::Color::Parse(backgroundColor);
+            if (!ul_config.background_color) throw std::invalid_argument("Invalid backgroundColor");
+        }
+        ul_config.enable_compositor = UlViewConfig::ENABLE_COMPOSITOR.get(env, j_config);
+        ul_config.enable_compositor_debug_info = UlViewConfig::ENABLE_COMPOSITOR_DEBUG_INFO.get(env, j_config);
+        ul_config.enable_canvas_filters = UlViewConfig::ENABLE_CANVAS_FILTERS.get(env, j_config);
+        ul_config.match_native_editing_behavior = UlViewConfig::MATCH_NATIVE_EDITING_BEHAVIOR.get(env, j_config);
+        auto clipboardReadPolicy = UlViewConfig::CLIPBOARD_READ_POLICY.get(env, j_config).require_non_null_argument("clipboardReadPolicy");
+        if (clipboardReadPolicy == ujr::native_access::UlClipboardReadPolicy::DENY.get(env)) ul_config.clipboard_read_policy = ultralight::ClipboardReadPolicy::Deny;
+        else if (clipboardReadPolicy == ujr::native_access::UlClipboardReadPolicy::ALLOW_FOR_APP_CONTENT.get(env)) ul_config.clipboard_read_policy = ultralight::ClipboardReadPolicy::AllowForAppContent;
+        else if (clipboardReadPolicy == ujr::native_access::UlClipboardReadPolicy::ALLOW.get(env)) ul_config.clipboard_read_policy = ultralight::ClipboardReadPolicy::Allow;
+        else throw std::invalid_argument("Invalid clipboardReadPolicy");
+        ul_config.enable_hidden_timer_throttling = UlViewConfig::ENABLE_HIDDEN_TIMER_THROTTLING.get(env, j_config);
+        auto maxRenderFps = UlViewConfig::MAX_RENDER_FPS.get(env, j_config);
+        if (maxRenderFps < 0 || maxRenderFps > UINT32_MAX) throw std::invalid_argument("Invalid maxRenderFps");
+        ul_config.max_render_fps = static_cast<uint32_t>(maxRenderFps);
+        ul_config.javascript_can_open_windows_automatically = UlViewConfig::JAVASCRIPT_CAN_OPEN_WINDOWS_AUTOMATICALLY.get(env, j_config);
+        ul_config.allow_universal_access_from_file_urls = UlViewConfig::ALLOW_UNIVERSAL_ACCESS_FROM_FILE_URLS.get(env, j_config);
+        ul_config.font_family_cursive = UlViewConfig::FONT_FAMILY_CURSIVE.get(env, j_config) .require_non_null_argument("fontFamilyCursive").to_utf16();
+        ul_config.font_family_fantasy = UlViewConfig::FONT_FAMILY_FANTASY.get(env, j_config) .require_non_null_argument("fontFamilyFantasy").to_utf16();
+        ul_config.font_family_pictograph = UlViewConfig::FONT_FAMILY_PICTOGRAPH.get(env, j_config) .require_non_null_argument("fontFamilyPictograph").to_utf16();
+        auto fontSizeDefault = UlViewConfig::FONT_SIZE_DEFAULT.get(env, j_config);
+        if (fontSizeDefault < 0 || fontSizeDefault > UINT32_MAX) throw std::invalid_argument("Invalid fontSizeDefault");
+        ul_config.font_size_default = static_cast<uint32_t>(fontSizeDefault);
+        auto fontSizeFixed = UlViewConfig::FONT_SIZE_FIXED.get(env, j_config);
+        if (fontSizeFixed < 0 || fontSizeFixed > UINT32_MAX) throw std::invalid_argument("Invalid fontSizeFixed");
+        ul_config.font_size_fixed = static_cast<uint32_t>(fontSizeFixed);
 
         auto *renderer = reinterpret_cast<ultralight::Renderer *>(JNIUlRenderer::HANDLE.get(env, self));
 
@@ -145,7 +185,19 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeRenderOnly(JNIEnv *e
             view_handles[i] = view;
         }
 
+        #if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable: 4996)
+#else
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
         renderer->RenderOnly(view_handles.data(), view_count);
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#else
+#pragma GCC diagnostic pop
+#endif
         if (auto *driver = dynamic_cast<ujr::GPUDriver *>(ultralight::Platform::instance().gpu_driver())) driver->rethrowFailure(env.operator->());
     });
 }

@@ -1,0 +1,46 @@
+2026-10-07 17:53:05.998 INFO  n.g.u.e.p.UJRFullExample > Starting Ultralight Java full example...
+2026-10-07 17:53:06.048 INFO  n.g.u.e.p.UJRFullExample > Platform environment has been loaded!
+2026-10-07 17:53:06.057 INFO  n.g.u.e.p.UJRFullExample > Ultralight Java has been activated on the thread main!
+2026-10-07 17:53:06.074 INFO  Ultralight > [render] Initializing Ultralight v2.0.0 (WebKit 615.1.18.100.1) with the following configuration
+    cache_path: C:\Users\Ondra\AppData\Local\Temp\
+    resource_path_prefix: $built-in/resources/
+    face_winding: CounterClockwise
+    font_hinting: Normal
+    font_profile: Default
+    font_blend_mode: Profile (profile default)
+    font_gamma: 0 (profile default)
+    font_contrast: -1 (profile default)
+    font_stem_darkening: -1 (profile default)
+    font_embolden: -1 (profile default)
+    force_repaint: disabled
+    recycle_delay: 4.0 s
+    memory_cache_size: 256.00 MB
+    page_cache_size: 0 pages
+    memory_profile: Balanced
+    override_ram_size: disabled
+    min_large_heap_size: auto
+    min_small_heap_size: 1.00 MB
+    num_renderer_threads: 0
+    max_update_time: 5.0 ms
+    bitmap_alignment: 16
+    effect_quality: Medium
+
+2026-10-07 17:53:06.075 DEBUG n.g.u.e.p.FilesystemBridge > Checking if $built-in/resources/icudt67l.dat exists
+2026-10-07 17:53:06.076 DEBUG n.g.u.e.p.FilesystemBridge > Attempting to open $built-in/resources/icudt67l.dat
+2026-10-07 17:53:06.108 INFO  Ultralight > [net] Creating Session with the following configuration:
+    id: 2
+    is_persistent: 1
+    name: default
+    is_default: 1
+    disk_path: C:\Users\Ondra\AppData\Local\Temp\default (you can adjust this location in Config::cache_path)
+2026-10-07 17:53:06.114 INFO  Ultralight > [render] Creating View with the following configuration:
+    width: 1280
+    height: 720
+    device scale: 1
+    session id: 2
+    is_accelerated: 0
+2026-10-07 17:53:06.132 INFO  n.g.u.e.p.LoadListener > Frame id 1 started loading 
+2026-10-07 17:53:06.133 INFO  n.g.u.e.p.ViewListener > View URL changed to 
+2026-10-07 17:53:06.133 INFO  n.g.u.e.p.LoadListener > Frame id 1 DOM ready 
+2026-10-07 17:53:06.138 INFO  n.g.u.e.p.LoadListener > Frame id 1 finished loading 
+2026-10-07 17:53:06.437 INFO  n.g.u.e.p.UJRFullExample > Cleanup finished!

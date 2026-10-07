@@ -17,5 +17,9 @@ public enum UltralightLogLevel {
     /**
      * Informational messages.
      */
-    INFO
+    INFO,
+    /** An unrecoverable SDK failure. */
+    FATAL,
+    /** Verbose diagnostics, enabled through the SDK diagnostics configuration. */
+    DEBUG
 }

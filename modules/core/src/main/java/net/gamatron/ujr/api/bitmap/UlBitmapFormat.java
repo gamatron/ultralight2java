@@ -20,7 +20,15 @@ public enum UlBitmapFormat {
      * <p>
      * Color-space: sRGB gamma with premultiplied linear alpha channel.
      */
-    BGRA8_UNORM_SRGB;
+    BGRA8_UNORM_SRGB,
+    RG8_UNORM,
+    BC1_UNORM, BC2_UNORM, BC3_UNORM, BC7_UNORM,
+    RGBA16F, RGBA16UI, RGBA32F;
+
+    public boolean isCompressed() { return ordinal() >= BC1_UNORM.ordinal() && ordinal() <= BC7_UNORM.ordinal(); }
+    public int blockWidth() { return isCompressed() ? 4 : 1; }
+    public int blockHeight() { return isCompressed() ? 4 : 1; }
+    public int blockBytes() { return isCompressed() ? (this == BC1_UNORM ? 8 : 16) : bytesPerPixel(); }
 
     /**
      * Retrieves the number of bytes per pixel for this format.
@@ -33,6 +41,11 @@ public enum UlBitmapFormat {
                 return 1;
             case BGRA8_UNORM_SRGB:
                 return 4;
+            case RG8_UNORM: return 2;
+            case RGBA16F: case RGBA16UI: return 8;
+            case RGBA32F: return 16;
+            case BC1_UNORM: case BC2_UNORM: case BC3_UNORM: case BC7_UNORM:
+                throw new IllegalStateException("Block-compressed formats have no per-pixel byte size; use blockBytes()");
             default:
                 throw new IllegalStateException("Unknown format: " + this);
         }

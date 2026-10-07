@@ -49,6 +49,13 @@ subprojects {
             options.encoding = "UTF-8"
         }
 
+        tasks.withType(JavaExec::class.java).configureEach {
+            providers.gradleProperty("ujr.runtimeJavaHome").orNull?.let { home ->
+                setExecutable(file("$home/bin/java${if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""}").absolutePath)
+                jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+            }
+        }
+
         tasks.named<Javadoc>("javadoc") {
             (options as StandardJavadocDocletOptions).addBooleanOption("Xdoclint:-missing", true)
         }

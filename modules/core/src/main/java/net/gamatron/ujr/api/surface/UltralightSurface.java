@@ -26,6 +26,13 @@ import net.gamatron.ujr.api.util.UltralightBuffer;
  */
 public interface UltralightSurface {
     /**
+     * Notification after the JNI adapter shifts the locked source pixels in bounds.
+     * Shift any separate destination texture by the same offset and return true if
+     * successful. Return false to upload the complete dirty area to the destination.
+     * Do not shift the source buffer again or lock it during this callback.
+     */
+    default boolean scroll(IntRect bounds, int dx, int dy) { return false; }
+    /**
      * Retrieves the width of the surface.
      *
      * @return the width of the surface in pixels

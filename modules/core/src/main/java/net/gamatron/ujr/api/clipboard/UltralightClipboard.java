@@ -9,6 +9,10 @@ package net.gamatron.ujr.api.clipboard;
  * {@link net.gamatron.ujr.api.UltralightPlatform#setClipboard(UltralightClipboard)}.
  */
 public interface UltralightClipboard {
+    /** Read all supported MIME representations. Legacy implementations supply plain text. */
+    default ClipboardData read() { String text = readPlainText(); return text == null ? ClipboardData.empty() : ClipboardData.text(text); }
+    /** Replace the clipboard atomically. Legacy implementations keep the plain-text entry. */
+    default void write(ClipboardData data) { writePlainText(data.asText()); }
     /**
      * Clear the clipboard.
      */

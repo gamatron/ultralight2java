@@ -6,6 +6,7 @@ import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
 import net.gamatron.ujr.platform.jni.wrapper.buffer.JNIUlDelegatedBuffer;
 
 public class JNIUlSurface {
+    @NativeAccess public boolean scroll(IntRect bounds, int dx, int dy) { return delegate.scroll(bounds, dx, dy); }
     private final UltralightSurface delegate;
 
     public JNIUlSurface(UltralightSurface delegate) {

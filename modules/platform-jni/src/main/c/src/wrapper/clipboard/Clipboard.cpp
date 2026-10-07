@@ -1,4 +1,6 @@
 #include "ujr/wrapper/clipboard/Clipboard.hpp"
+#include "ujr/ClipboardData.hpp"
+#include "ujr/util/JniCallbackGuard.hpp"
 #include "net_gamatron_ujr_platform_jni_wrapper_clipboard_JNIUlClipboard_native_access.hpp"
 
 namespace ujr {
@@ -8,30 +10,25 @@ namespace ujr {
     void Clipboard::Clear() {
         using native_access::JNIUlClipboard;
 
-        auto env = JniEnv::require_existing_from_thread();
-        JNIUlClipboard::CLEAR.invoke(env, j_clipboard);
+        jni_callback_guard([&](auto env) { JNIUlClipboard::CLEAR.invoke(env, j_clipboard); });
     }
 
-    ultralight::String Clipboard::ReadPlainText() {
+    ultralight::RefPtr<ultralight::ClipboardData> Clipboard::Read() {
         using native_access::JNIUlClipboard;
 
-        auto env = JniEnv::require_existing_from_thread();
-        auto j_result = JNIUlClipboard::READ_PLAIN_TEXT.invoke(env, j_clipboard);
-
-        if (!j_result.is_valid()) {
-            return "";
-        }
-
-        return j_result.to_utf16();
+        return jni_callback_guard([&](auto env) {
+            auto j_result = JNIUlClipboard::READ.invoke(env, j_clipboard);
+            return clipboard_from_java(env, j_result.get());
+        });
     }
 
-    void Clipboard::WritePlainText(const ultralight::String &text) {
+    void Clipboard::Write(ultralight::RefPtr<ultralight::ClipboardData> data) {
         using native_access::JNIUlClipboard;
 
-        auto env = JniEnv::require_existing_from_thread();
-        auto j_text = JniLocalRef<jstring>::from_utf16(env, text.utf16());
-
-        JNIUlClipboard::WRITE_PLAIN_TEXT.invoke(env, j_clipboard, j_text);
+        jni_callback_guard([&](auto env) {
+            auto payload = clipboard_to_java(env, data);
+            JNIUlClipboard::WRITE.invoke(env, j_clipboard, payload);
+        });
     }
 
     const JniGlobalRef<jobject> &Clipboard::get_j_clipboard() const { return j_clipboard; }

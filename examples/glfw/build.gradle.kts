@@ -42,7 +42,7 @@ fun lwjglNativeDep(name: String? = null): String {
     } else if (Os.isFamily(Os.FAMILY_WINDOWS)) {
         "org.lwjgl:$libName::natives-windows"
     } else if (Os.isFamily(Os.FAMILY_MAC)) {
-        "org.lwjgl:$libName::natives-macos"
+        "org.lwjgl:$libName::natives-macos-arm64"
     } else {
         throw IllegalStateException("Unsupported OS")
     }
@@ -73,6 +73,7 @@ distributions {
         contents {
             from(rootProject.file("scripts/run-demo.ps1"))
             from(rootProject.file("docs/GPU.md")) { into("docs") }
+            from(rootProject.file("docs/DOM.md")) { into("docs") }
             from(rootProject.file("docs/VERIFICATION.md")) { into("docs") }
             from(rootProject.file("docs/DEMO.md")) { rename { "README.md" } }
             from(rootProject.file("LICENSE")) { into("licenses/wrapper") }
@@ -84,41 +85,28 @@ distributions {
 }
 
 val sdkRoot = rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk")
-val generatedShaders = sdkRoot.resolve("shaders/generated/temp")
 val extractedShaders = layout.buildDirectory.dir("generated/ultralight-shaders")
+val sdkShaderHeaders = fileTree(sdkRoot.resolve("platform/shaders/generated/headers/glsl")) {
+    include("*_vs.h", "*_fs.h")
+}
 val extractShaders = tasks.register("extractUltralightShaders") {
-    inputs.files(fileTree(sdkRoot.resolve("shaders/glsl")) { include("shader_*.h") })
+    inputs.files(sdkShaderHeaders)
     outputs.dir(extractedShaders)
     doLast {
         val outputDir = extractedShaders.get().asFile
+        outputDir.deleteRecursively()
         outputDir.mkdirs()
-        fileTree(sdkRoot.resolve("shaders/glsl")) {
-            include("shader_*.h")
-        }.forEach { header ->
-            val literals = Regex("R\"\\((.*?)\\)\"", setOf(RegexOption.DOT_MATCHES_ALL))
-                .findAll(header.readText())
-                .map { it.groupValues[1] }
-                .toList()
-            check(literals.isNotEmpty()) { "No GLSL raw string found in $header" }
-            outputDir.resolve(header.nameWithoutExtension + ".glsl")
-                .writeText(literals.joinToString(""))
+        check(sdkShaderHeaders.files.isNotEmpty()) { "SDK 2 GLSL shader headers are missing" }
+        sdkShaderHeaders.forEach { header ->
+            val literal = Regex("R\"GLSL\\((.*?)\\)GLSL\"", RegexOption.DOT_MATCHES_ALL)
+                .find(header.readText()) ?: error("No GLSL raw string found in $header")
+            outputDir.resolve(header.nameWithoutExtension + ".glsl").writeText(literal.groupValues[1])
         }
     }
 }
-
 tasks.named<ProcessResources>("processResources") {
-    if (generatedShaders.isDirectory) {
-        from(generatedShaders) {
-            include("*.glsl")
-            into("ultralight-shaders")
-        }
-    } else {
-        dependsOn(extractShaders)
-        from(extractedShaders) {
-            include("*.glsl")
-            into("ultralight-shaders")
-        }
-    }
+    dependsOn(extractShaders)
+    from(extractedShaders) { into("ultralight-shaders") }
 }
 
 fun integrationTask(name: String, entrypoint: String, arguments: List<String>) {

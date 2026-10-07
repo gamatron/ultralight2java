@@ -77,6 +77,12 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     jvmArgs("-Xcheck:jni")
+    providers.gradleProperty("ujr.runtimeJavaHome").orNull?.let { runtimeHome ->
+        executable = file("$runtimeHome/bin/" + if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java").absolutePath
+        if (file("$runtimeHome/release").readText().contains("JAVA_VERSION=\"25")) {
+            jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+        }
+    }
 
     // Ultralight owns process-global native state and cannot be initialized reliably
     // after another test class has shut it down. Isolate native test classes by JVM.

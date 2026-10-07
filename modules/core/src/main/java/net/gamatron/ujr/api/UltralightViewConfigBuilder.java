@@ -1,11 +1,29 @@
 package net.gamatron.ujr.api;
 
-import net.gamatron.ujr.api.config.UlViewConfig;
+import net.gamatron.ujr.api.config.*;
 
 /**
  * Helper class to create a new {@link UlViewConfig} instance with a fluent API.
  */
 public class UltralightViewConfigBuilder extends UlViewConfig {
+    public UltralightViewConfigBuilder displayId(long value) { this.displayId = value; return this; }
+    public UltralightViewConfigBuilder preferredColorScheme(UlColorScheme value) { this.preferredColorScheme = value; return this; }
+    public UltralightViewConfigBuilder backgroundColor(String value) { this.backgroundColor = value; return this; }
+    public UltralightViewConfigBuilder enableCompositor(boolean value) { this.enableCompositor = value; return this; }
+    public UltralightViewConfigBuilder enableCompositorDebugInfo(boolean value) { this.enableCompositorDebugInfo = value; return this; }
+    public UltralightViewConfigBuilder enableCanvasFilters(boolean value) { this.enableCanvasFilters = value; return this; }
+    public UltralightViewConfigBuilder matchNativeEditingBehavior(boolean value) { this.matchNativeEditingBehavior = value; return this; }
+    public UltralightViewConfigBuilder clipboardReadPolicy(UlClipboardReadPolicy value) { this.clipboardReadPolicy = value; return this; }
+    public UltralightViewConfigBuilder enableHiddenTimerThrottling(boolean value) { this.enableHiddenTimerThrottling = value; return this; }
+    public UltralightViewConfigBuilder maxRenderFps(long value) { this.maxRenderFps = value; return this; }
+    public UltralightViewConfigBuilder javascriptCanOpenWindowsAutomatically(boolean value) { this.javascriptCanOpenWindowsAutomatically = value; return this; }
+    public UltralightViewConfigBuilder allowUniversalAccessFromFileUrls(boolean value) { this.allowUniversalAccessFromFileUrls = value; return this; }
+    public UltralightViewConfigBuilder fontFamilyCursive(String value) { this.fontFamilyCursive = value; return this; }
+    public UltralightViewConfigBuilder fontFamilyFantasy(String value) { this.fontFamilyFantasy = value; return this; }
+    public UltralightViewConfigBuilder fontFamilyPictograph(String value) { this.fontFamilyPictograph = value; return this; }
+    public UltralightViewConfigBuilder fontSizeDefault(long value) { this.fontSizeDefault = value; return this; }
+    public UltralightViewConfigBuilder fontSizeFixed(long value) { this.fontSizeFixed = value; return this; }
+
     /**
      * Creates a new {@link UltralightViewConfigBuilder} instance with the default configuration.
      */

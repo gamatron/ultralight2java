@@ -1,3 +1,7 @@
+#include "net_gamatron_ujr_api_config_UlDiagnosticsLevel_native_access.hpp"
+#include "net_gamatron_ujr_api_config_UlEffectQuality_native_access.hpp"
+#include "net_gamatron_ujr_api_config_UlMemoryProfile_native_access.hpp"
+#include "net_gamatron_ujr_api_logger_UltralightLogLevel_native_access.hpp"
 #include "net_gamatron_ujr_api_config_UlConfig_native_access.hpp"
 #include "net_gamatron_ujr_api_config_UlFaceWinding_native_access.hpp"
 #include "net_gamatron_ujr_api_config_UlFontHinting_native_access.hpp"
@@ -91,8 +95,8 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetConfig(JNIEnv *en
         native_config.user_stylesheet
             = UlConfig::USER_STYLESHEET.get(env, config).require_non_null_argument("config.userStylesheet").to_utf16();
         native_config.force_repaint = UlConfig::FORCE_REPAINT.get(env, config);
-        native_config.animation_timer_delay = UlConfig::ANIMATION_TIMER_DELAY.get(env, config);
-        native_config.scroll_timer_delay = UlConfig::SCROLL_TIMER_DELAY.get(env, config);
+        // SDK 2 schedules animations through renderer display refresh.
+        // Scroll timing uses the display refresh rate in SDK 2.
         native_config.recycle_delay = UlConfig::RECYCLE_DELAY.get(env, config);
         native_config.memory_cache_size = static_cast<uint32_t>(UlConfig::MEMORY_CACHE_SIZE.get(env, config));
         native_config.page_cache_size = static_cast<uint32_t>(UlConfig::PAGE_CACHE_SIZE.get(env, config));
@@ -102,6 +106,58 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetConfig(JNIEnv *en
         native_config.num_renderer_threads = static_cast<uint32_t>(UlConfig::NUM_RENDERER_THREADS.get(env, config));
         native_config.max_update_time = UlConfig::MAX_UPDATE_TIME.get(env, config);
         native_config.bitmap_alignment = static_cast<uint32_t>(UlConfig::BITMAP_ALIGNMENT.get(env, config));
+
+        native_config.font_contrast = UlConfig::FONT_CONTRAST.get(env, config);
+        native_config.font_stem_darkening = UlConfig::FONT_STEM_DARKENING.get(env, config);
+        native_config.font_embolden = UlConfig::FONT_EMBOLDEN.get(env, config);
+        native_config.enable_photon = UlConfig::ENABLE_PHOTON.get(env, config);
+        native_config.enable_photon_text = UlConfig::ENABLE_PHOTON_TEXT.get(env, config);
+        auto photonTextMinPx = UlConfig::PHOTON_TEXT_MIN_PX.get(env, config);
+        if (photonTextMinPx < 0 || photonTextMinPx > UINT32_MAX) throw std::invalid_argument("Invalid photonTextMinPx");
+        native_config.photon_text_min_px = static_cast<uint32_t>(photonTextMinPx);
+        native_config.page_settle_delay = UlConfig::PAGE_SETTLE_DELAY.get(env, config);
+        native_config.page_settle_tick = UlConfig::PAGE_SETTLE_TICK.get(env, config);
+        native_config.idle_gc_enabled = UlConfig::IDLE_GC_ENABLED.get(env, config);
+        native_config.idle_gc_idle_time = UlConfig::IDLE_GC_IDLE_TIME.get(env, config);
+        auto memoryProfile = UlConfig::MEMORY_PROFILE.get(env, config).require_non_null_argument("memoryProfile");
+        if (memoryProfile == ujr::native_access::UlMemoryProfile::BALANCED.get(env)) native_config.memory_profile = ultralight::MemoryProfile::Balanced;
+        else if (memoryProfile == ujr::native_access::UlMemoryProfile::LOW_MEMORY.get(env)) native_config.memory_profile = ultralight::MemoryProfile::LowMemory;
+        else if (memoryProfile == ujr::native_access::UlMemoryProfile::PERFORMANCE.get(env)) native_config.memory_profile = ultralight::MemoryProfile::Performance;
+        else throw std::invalid_argument("Invalid memoryProfile");
+        auto effectQuality = UlConfig::EFFECT_QUALITY.get(env, config).require_non_null_argument("effectQuality");
+        if (effectQuality == ujr::native_access::UlEffectQuality::LOW.get(env)) native_config.effect_quality = ultralight::EffectQuality::Low;
+        else if (effectQuality == ujr::native_access::UlEffectQuality::MEDIUM.get(env)) native_config.effect_quality = ultralight::EffectQuality::Medium;
+        else if (effectQuality == ujr::native_access::UlEffectQuality::HIGH.get(env)) native_config.effect_quality = ultralight::EffectQuality::High;
+        else throw std::invalid_argument("Invalid effectQuality");
+        auto maxHeapSize = UlConfig::MAX_HEAP_SIZE.get(env, config);
+        if (maxHeapSize < 0 || maxHeapSize > UINT32_MAX) throw std::invalid_argument("Invalid maxHeapSize");
+        native_config.max_heap_size = static_cast<uint32_t>(maxHeapSize);
+        native_config.ignore_ssl_errors = UlConfig::IGNORE_SSL_ERRORS.get(env, config);
+        native_config.use_system_certificate_store = UlConfig::USE_SYSTEM_CERTIFICATE_STORE.get(env, config);
+        native_config.paint_full_layers = UlConfig::PAINT_FULL_LAYERS.get(env, config);
+        auto resourceSampleInterval = UlConfig::RESOURCE_SAMPLE_INTERVAL.get(env, config);
+        if (resourceSampleInterval < 0 || resourceSampleInterval > UINT32_MAX) throw std::invalid_argument("Invalid resourceSampleInterval");
+        native_config.resource_sample_interval = static_cast<uint32_t>(resourceSampleInterval);
+        native_config.diagnostics.developer_mode = UlConfig::DEVELOPER_MODE.get(env, config);
+        auto javascriptDiagnostics = UlConfig::JAVASCRIPT_DIAGNOSTICS.get(env, config).require_non_null_argument("javascriptDiagnostics");
+        if (javascriptDiagnostics == ujr::native_access::UlDiagnosticsLevel::OFF.get(env)) native_config.diagnostics.javascript = ultralight::DiagnosticsLevel::Off;
+        else if (javascriptDiagnostics == ujr::native_access::UlDiagnosticsLevel::WARN.get(env)) native_config.diagnostics.javascript = ultralight::DiagnosticsLevel::Warn;
+        else if (javascriptDiagnostics == ujr::native_access::UlDiagnosticsLevel::STRICT.get(env)) native_config.diagnostics.javascript = ultralight::DiagnosticsLevel::Strict;
+        else if (javascriptDiagnostics == ujr::native_access::UlDiagnosticsLevel::AUTO.get(env)) native_config.diagnostics.javascript = ultralight::DiagnosticsLevel::Auto;
+        else throw std::invalid_argument("Invalid javascriptDiagnostics");
+        auto domDiagnostics = UlConfig::DOM_DIAGNOSTICS.get(env, config).require_non_null_argument("domDiagnostics");
+        if (domDiagnostics == ujr::native_access::UlDiagnosticsLevel::OFF.get(env)) native_config.diagnostics.dom = ultralight::DiagnosticsLevel::Off;
+        else if (domDiagnostics == ujr::native_access::UlDiagnosticsLevel::WARN.get(env)) native_config.diagnostics.dom = ultralight::DiagnosticsLevel::Warn;
+        else if (domDiagnostics == ujr::native_access::UlDiagnosticsLevel::STRICT.get(env)) native_config.diagnostics.dom = ultralight::DiagnosticsLevel::Strict;
+        else if (domDiagnostics == ujr::native_access::UlDiagnosticsLevel::AUTO.get(env)) native_config.diagnostics.dom = ultralight::DiagnosticsLevel::Auto;
+        else throw std::invalid_argument("Invalid domDiagnostics");
+        auto minimumLogLevel = UlConfig::MINIMUM_LOG_LEVEL.get(env, config).require_non_null_argument("minimumLogLevel");
+        if (minimumLogLevel == ujr::native_access::UltralightLogLevel::FATAL.get(env)) native_config.diagnostics.min_log_level = ultralight::LogLevel::Fatal;
+        else if (minimumLogLevel == ujr::native_access::UltralightLogLevel::ERROR.get(env)) native_config.diagnostics.min_log_level = ultralight::LogLevel::Error;
+        else if (minimumLogLevel == ujr::native_access::UltralightLogLevel::WARNING.get(env)) native_config.diagnostics.min_log_level = ultralight::LogLevel::Warning;
+        else if (minimumLogLevel == ujr::native_access::UltralightLogLevel::INFO.get(env)) native_config.diagnostics.min_log_level = ultralight::LogLevel::Info;
+        else if (minimumLogLevel == ujr::native_access::UltralightLogLevel::DEBUG.get(env)) native_config.diagnostics.min_log_level = ultralight::LogLevel::Debug;
+        else throw std::invalid_argument("Invalid minimumLogLevel");
 
         reinterpret_cast<ultralight::Platform *>(JNIUlPlatform::HANDLE.get(env, self))->set_config(native_config);
     });

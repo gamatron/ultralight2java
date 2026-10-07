@@ -41,6 +41,7 @@ final class DemoSmokeTest {
         switch (step) {
             case 0:
                 if (!"true".equals(js("window.demoReady === true"))) return false;
+                if (window.getView().isLoading() || !window.getView().isSettled()) return false;
                 require("42".equals(js("6*7")), "JavaScript result");
                 boolean thrown = false;
                 try { js("throw new Error('expected smoke exception')"); } catch (net.gamatron.ujr.api.javascript.JavaScriptException e) { thrown = true; }
@@ -141,6 +142,17 @@ final class DemoSmokeTest {
             require((img.getRGB(2, 2) & 0xffffff) == 0xff0000, "GL texture channel order/orientation");
             int margin = img.getRGB(20, 20) & 0xffffff;
             require(margin != 0 && margin < 0x203040, "GL alpha compositing");
+            String[] glyph = js("(function(){var r=document.createRange();var n=document.querySelector('h1').firstChild;r.setStart(n,0);r.setEnd(n,1);var b=r.getBoundingClientRect();return [b.left,b.top,b.right,b.bottom].join(',');})()").split(",");
+            double sx = w / (double)window.getView().width(), sy = h / (double)window.getView().height();
+            int left = (int)Math.ceil(Double.parseDouble(glyph[0]) * sx), top = (int)Math.ceil(Double.parseDouble(glyph[1]) * sy);
+            int right = (int)Math.floor(Double.parseDouble(glyph[2]) * sx), bottom = (int)Math.floor(Double.parseDouble(glyph[3]) * sy);
+            require(left >= 0 && top >= 0 && right <= w && bottom <= h && right > left && bottom > top, "Glyph bounds");
+            int bright = 0, total = (right - left) * (bottom - top);
+            for (int y = top; y < bottom; y++) for (int x = left; x < right; x++) {
+                int rgb = img.getRGB(x, y);
+                if (((rgb >> 16) & 255) > 180 && ((rgb >> 8) & 255) > 180 && (rgb & 255) > 180) bright++;
+            }
+            require(bright > total * .05 && bright < total * .8, "Glyph must contain ink and background, not an empty or solid atlas rectangle");
         } finally {
             GL33C.glPixelStorei(GL33C.GL_PACK_ALIGNMENT, 4);
             GL33C.glReadBuffer(GL33C.GL_BACK);

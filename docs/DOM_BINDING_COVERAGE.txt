@@ -1,0 +1,17 @@
+Generated methods: 395
+Handwritten View adapters:
+ulCreateDOMDataContext
+ulCreateDOMDataTypeBuilder
+ulCreateDOMTriggers
+ulViewAttachDOMDataContext
+ulViewAttachDOMTriggers
+ulViewDetachDOMDataContext
+ulViewDetachDOMTriggers
+ulViewGetDOMDocument
+Declarations requiring additional adapters:
+ulCreateDOMDataContextThreadSafe: factory or callback adapter required
+ulDOMDataContextWithOwnerTurn: factory or callback adapter required
+ulDOMDocumentGetJSContext: unsupported return ULJSContext
+ulDOMElementFromJSValue: factory or callback adapter required
+ulDOMElementGetJSValue: unsupported return ULJSValue
+ulViewSetDOMTriggersInjectionFilter: factory or callback adapter required

@@ -34,6 +34,7 @@ namespace ujr {
         [[nodiscard]] ultralight::IntRect dirty_bounds() const final;
 
         void ClearDirtyBounds() final;
+        bool Scroll(const ultralight::IntRect& bounds, int dx, int dy) final;
 
         /**
          * Retrieves the underlying java surface instance.

@@ -15,6 +15,11 @@ public class JNIUlLoadListener {
     private UltralightLoadListener delegate() { return delegate.get(); }
 
     @NativeAccess
+    public void onPageSettled(UltralightView view, String url) {
+        UltralightLoadListener value = delegate(); if (value != null) value.onPageSettled(view, url);
+    }
+
+    @NativeAccess
     public void onBeginLoading(UltralightView view, long frameId, boolean isMainFrame, String url) {
         UltralightLoadListener value = delegate(); if (value != null) value.onBeginLoading(view, frameId, isMainFrame, url);
     }

@@ -36,7 +36,7 @@ public class UJRFullExample {
 
         // Now that the environment is loaded, we can create the actual library instance
         // and start using it.
-        UltralightJava ujr = new UltralightJava(environment);
+        try (UltralightJava ujr = new UltralightJava(environment)) {
 
         // Ultralight itself is not thread-safe, so we need to make sure that we only use it
         // from a single thread. This is why we need to activate the current thread as the
@@ -78,9 +78,11 @@ public class UJRFullExample {
         // Only one instance can exist per platform instance (and thus per thread).
         UltralightRenderer renderer = UltralightRenderer.getOrCreate();
 
+        boolean offline = java.util.Arrays.asList(args).contains("--offline");
+
         // With the renderer we can create a view. A view is a single window that can
         // display a web page. It is also responsible for handling input events.
-        UltralightView view = renderer.createView(1280, 720, new UltralightViewConfigBuilder().build());
+        UltralightView view = renderer.createView(1280, 720, new UltralightViewConfigBuilder().enableJavascript(!offline).build());
 
         // In order to know the state of the view, we can attach a listener to it.
         view.setViewListener(new ViewListener());
@@ -89,13 +91,35 @@ public class UJRFullExample {
         view.setLoadListener(new LoadListener());
 
         // Load an URL into the view and spin the event loop until the view is loaded
-        view.loadURL("https://www.google.com/");
+        try (var context = offline ? view.createDOMDataContext() : null;
+             var type = offline ? createModelType(view) : null;
+             var binding = offline ? context.bind("app", type, record -> record.setString(0, "Java model → HTML 🐎")) : null) {
+        if (offline) {
+            if (!view.attachDOMDataContext(context, 0)) throw new IllegalStateException("DOM data attachment failed");
+            view.loadHTML("<!doctype html><style>body{background:#263346;color:#fff;font:24px sans-serif;padding:40px}</style><h1 id='title'>SDK 2</h1><p>CPU rendering and native DOM</p><p id='model'>{{app.label}}</p>");
+        } else {
+            view.loadURL("https://www.google.com/");
+        }
 
         // Now we can spin the event loop.
-        while (view.isLoading()) {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        do {
             // We can also use the renderer to update all views and execute the event loop.
             // This is useful if we have multiple views and want to update them all at once.
             renderer.update();
+            if (System.nanoTime() > deadline) throw new IllegalStateException("Page loading timed out");
+        } while (view.isLoading());
+
+        if (offline) {
+            try (var document = view.domDocument(); var heading = document.querySelector("#title")) {
+                heading.setTextContent("Ultralight 2 — native DOM funguje");
+                if (!heading.getTextContent().contains("native DOM")) throw new IllegalStateException("DOM update failed");
+            }
+            context.sync();
+            renderer.update();
+            try (var document = view.domDocument(); var model = document.getElementById("model")) {
+                if (!model.getTextContent().equals("Java model → HTML 🐎")) throw new IllegalStateException("DOM data sync failed");
+            }
         }
 
         // The view has loaded, lets render it once to obtain an image
@@ -107,10 +131,20 @@ public class UJRFullExample {
         // bitmap surfaces will be used.
         UltralightBitmapSurface surface = (UltralightBitmapSurface) view.surface();
         UltralightBitmap bitmap = surface.bitmap();
-        bitmap.writePNG("test.png");
+        String output = args.length > 1 ? args[1] : "test.png";
+        if (!bitmap.writePNG(output)) throw new IllegalStateException("Failed to save " + output);
+        }
 
         // After we are done using the library, we should tell it to perform cleanup
         ujr.cleanup();
         logger.info("Cleanup finished!");
+        }
+    }
+
+    private static net.gamatron.ujr.api.dom.DomDataType createModelType(UltralightView view) {
+        try (var builder = view.createDOMDataTypeBuilder("PNGModel")) {
+            if (!builder.addField("label", net.gamatron.ujr.api.dom.DomDataValueKind.STRING, 0)) throw new IllegalStateException("Invalid model field");
+            return builder.build();
+        }
     }
 }

@@ -4,7 +4,7 @@
 
 This repository is a maintained fork of [Janrupf/ultralight-java-reborn](https://github.com/Janrupf/ultralight-java-reborn), which is itself derived from the original [LabyMod/ultralight-java](https://github.com/LabyMod/ultralight-java) project.
 
-It packages the Java wrapper together with the Ultralight 1.4.0 SDK and builds the JNI platform libraries for Windows, Linux and macOS. The repository also contains small Java examples using LWJGL.
+It packages the Java wrapper together with the Ultralight 2.0.0-beta.2 SDK and builds the JNI platform libraries for Windows, Linux and macOS. The repository also contains small Java examples using LWJGL.
 
 ## Project layout
 
@@ -21,13 +21,13 @@ The SDK libraries in `sdk` are build inputs. Project outputs are written below `
 Requirements:
 
 - JDK 21 for the Gradle build
-- JDK 17 or newer for the generated Java bytecode and runtime
+- Java 17 bytecode; Windows SDK 2 requires loaded MSVC runtime DLLs version 14.40 or newer (verified with Temurin 25)
 - CMake 3.25 or newer
 - a 64-bit C++ toolchain
 
 On Windows, install the Visual Studio 2022 x64 C++ Build Tools and Windows SDK.
 
-Place the matching Ultralight 1.4.0 SDK in `sdk/`, then run:
+Place the matching Ultralight 2.0.0-beta.2 SDK in `sdk/`, then run:
 
 ```powershell
 ./scripts/build.ps1
@@ -41,6 +41,7 @@ The GLFW demo can be run with either the CPU or GPU rendering path:
 ```
 
 More detailed demo and verification instructions are in [`docs/DEMO.md`](docs/DEMO.md).
+Native DOM usage and current API coverage are in [`docs/DOM.md`](docs/DOM.md).
 
 ## Using the published artifacts
 

@@ -33,6 +33,8 @@ public class LoggerBridge implements UltralightLogger {
     private Level transateLogLevel(UltralightLogLevel logLevel) {
         switch (logLevel) {
             // Map levels 1:1
+            case FATAL: return Level.FATAL;
+            case DEBUG: return Level.DEBUG;
             case ERROR:
                 return Level.ERROR;
             case WARNING:

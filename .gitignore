@@ -11,3 +11,4 @@ cmake-build-*/
 .DS_Store
 hs_err_pid*
 /log/
+/scripts/__pycache__/

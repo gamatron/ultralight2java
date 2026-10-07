@@ -14,7 +14,11 @@ namespace {
     ultralight::LogLevel translate_log_level(const ujr::JniEnv &env, const ujr::JniLocalRef<jobject> &j_log_level) {
         using ujr::native_access::UltralightLogLevel;
 
-        if (env->IsSameObject(j_log_level, UltralightLogLevel::ERROR.get(env))) {
+        if (env->IsSameObject(j_log_level, UltralightLogLevel::FATAL.get(env))) {
+            return ultralight::LogLevel::Fatal;
+        } else if (env->IsSameObject(j_log_level, UltralightLogLevel::DEBUG.get(env))) {
+            return ultralight::LogLevel::Debug;
+        } else if (env->IsSameObject(j_log_level, UltralightLogLevel::ERROR.get(env))) {
             return ultralight::LogLevel::Error;
         } else if (env->IsSameObject(j_log_level, UltralightLogLevel::WARNING.get(env))) {
             return ultralight::LogLevel::Warning;

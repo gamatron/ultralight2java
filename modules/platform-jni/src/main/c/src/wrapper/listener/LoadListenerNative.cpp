@@ -1,10 +1,21 @@
 #include "net_gamatron_ujr_platform_jni_impl_JNIUlView_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlLoadListenerNative.h"
+
 #include "net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlLoadListenerNative_native_access.hpp"
 
 #include <Ultralight/Listener.h>
 
 #include "ujr/util/JniEntryGuard.hpp"
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlLoadListenerNative_nativeOnPageSettled(
+    JNIEnv* raw, jobject self, jobject view, jstring url
+) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* listener = reinterpret_cast<ultralight::LoadListener*>(ujr::native_access::JNIUlLoadListenerNative::HANDLE.get(env, self));
+        auto* caller = reinterpret_cast<ultralight::View*>(ujr::native_access::JNIUlView::HANDLE.get(env, view));
+        listener->OnPageSettled(caller, env.wrap_argument(url).require_non_null_argument("url").to_utf16());
+    });
+}
 
 JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_wrapper_listener_JNIUlLoadListenerNative_nativeOnBeginLoading(
     JNIEnv *env, jobject self, jobject view, jlong frame_id, jboolean is_main_frame, jstring url

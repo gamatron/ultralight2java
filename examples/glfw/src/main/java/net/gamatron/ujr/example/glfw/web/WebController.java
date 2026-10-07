@@ -42,7 +42,7 @@ public class WebController implements AutoCloseable {
         UltralightPlatform platform = UltralightPlatform.instance();
         String version = platform.version();
         LOGGER.info("Loaded Ultralight {} ({} rendering)", version, accelerated ? "GPU" : "CPU");
-        if (!version.startsWith("1.4.0")) throw new IllegalStateException("Expected Ultralight 1.4.0, loaded " + version);
+        if (!version.startsWith("2.0.0")) throw new IllegalStateException("Expected Ultralight 2.0.0-beta.2, loaded " + version);
         windowController.activateRootContext();
         gpu = accelerated ? new net.gamatron.ujr.example.glfw.render.OpenGLGPUDriver() : null;
         platform.setGPUDriver(gpu);

@@ -217,4 +217,40 @@ public class UltralightRenderer implements AutoCloseable {
     public int hashCode() {
         return renderer.hashCode();
     }
+    // BEGIN GENERATED SDK 2 ACCESSORS
+    /** SDK 2 binding for {@code Renderer::RefreshDisplay}. */
+    public void refreshDisplay(long displayId, double targetTimestamp) { renderer.refreshDisplay(displayId, targetTimestamp); }
+    /** SDK 2 binding for {@code Renderer::SetDisplayRefreshRate}. */
+    public void setDisplayRefreshRate(long displayId, double rate) { renderer.setDisplayRefreshRate(displayId, rate); }
+    /** SDK 2 binding for {@code Renderer::display_refresh_rate}. */
+    public double displayRefreshRate(long displayId) { return renderer.displayRefreshRate(displayId); }
+    /** SDK 2 binding for {@code Renderer::SetDisplayUsesCustomClock}. */
+    public void setDisplayUsesCustomClock(long displayId, boolean enabled) { renderer.setDisplayUsesCustomClock(displayId, enabled); }
+    /** SDK 2 binding for {@code Renderer::display_uses_custom_clock}. */
+    public boolean displayUsesCustomClock(long displayId) { return renderer.displayUsesCustomClock(displayId); }
+    /** SDK 2 binding for {@code Renderer::GetMemoryUsage}. */
+    public String getMemoryUsage() { return renderer.getMemoryUsage(); }
+    /** SDK 2 binding for {@code Renderer::set_system_color_scheme}. */
+    public void setSystemColorScheme(net.gamatron.ujr.api.config.UlColorScheme scheme) { renderer.setSystemColorScheme(scheme); }
+    /** SDK 2 binding for {@code Renderer::system_color_scheme}. */
+    public net.gamatron.ujr.api.config.UlColorScheme systemColorScheme() { return renderer.systemColorScheme(); }
+    /** SDK 2 binding for {@code Renderer::Recycle}. */
+    public void recycle(net.gamatron.ujr.api.config.UlRecycleMode mode, net.gamatron.ujr.api.config.UlCodeDropMode code) { renderer.recycle(mode, code); }
+    /** SDK 2 binding for {@code Renderer::CollectNow}. */
+    public void collectNow(net.gamatron.ujr.api.config.UlCodeDropMode code, boolean sync) { renderer.collectNow(code, sync); }
+    /** SDK 2 binding for {@code Renderer::BeginRenderTrace}. */
+    public boolean beginRenderTrace(String path, boolean verbose) { return renderer.beginRenderTrace(path, verbose); }
+    /** SDK 2 binding for {@code Renderer::EndRenderTrace}. */
+    public void endRenderTrace() { renderer.endRenderTrace(); }
+    /** SDK 2 binding for {@code Renderer::is_render_trace_active}. */
+    public boolean isRenderTraceActive() { return renderer.isRenderTraceActive(); }
+    /** SDK 2 binding for {@code Renderer::SetMockScrollbarsEnabled}. */
+    public void setMockScrollbarsEnabled(boolean enabled) { renderer.setMockScrollbarsEnabled(enabled); }
+    /** SDK 2 binding for {@code Renderer::SetAllowAnySSLCertificate}. */
+    public void setAllowAnySSLCertificate(boolean allow) { renderer.setAllowAnySSLCertificate(allow); }
+    /** SDK 2 binding for {@code Renderer::GetHeapDiagnostics}. */
+    public String getHeapDiagnostics() { return renderer.getHeapDiagnostics(); }
+    /** SDK 2 binding for {@code Renderer::DumpHeapSnapshot}. */
+    public String dumpHeapSnapshot(String path) { return renderer.dumpHeapSnapshot(path); }
+    // END GENERATED SDK 2 ACCESSORS
 }

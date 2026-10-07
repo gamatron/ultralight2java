@@ -20,14 +20,14 @@ public class GLFWExample {
         }
         try (WindowController windows = new WindowController();
              WebController web = new WebController(windows, gpu)) {
-            WebWindow window = web.createWindow(1100, 800, "Ultralight 1.4.0 / LWJGL 3.4.2 / " + (gpu ? "GPU" : "CPU") + " demo");
+            WebWindow window = web.createWindow(1100, 800, "Ultralight 2.0.0-beta.2 / LWJGL 3.4.2 / " + (gpu ? "GPU" : "CPU") + " demo");
             try (InputStream html = GLFWExample.class.getResourceAsStream("/demo/index.html")) {
                 if (html == null) throw new IllegalStateException("Missing bundled demo/index.html");
                 String page = new String(html.readAllBytes(), StandardCharsets.UTF_8);
                 page = page.replace("{{DESCRIPTION}}", gpu
                         ? "GPU render: Ultralight GPUDriver + LWJGL OpenGL. No CPU view bitmap."
                         : "CPU render: Ultralight bitmap + LWJGL OpenGL presentation.");
-                page = page.replace("{{FOOTER}}", "Ultralight 1.4.0 / " + (gpu ? "GPU" : "CPU") + " / Java + LWJGL 3.4.2");
+                page = page.replace("{{FOOTER}}", "Ultralight 2.0.0-beta.2 / " + (gpu ? "GPU" : "CPU") + " / Java + LWJGL 3.4.2");
                 window.getView().loadHTML(page);
             }
             DemoSmokeTest checks = smoke ? new DemoSmokeTest(window, screenshot) : null;

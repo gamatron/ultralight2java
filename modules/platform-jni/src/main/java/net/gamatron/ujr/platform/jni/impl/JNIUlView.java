@@ -23,6 +23,59 @@ import net.gamatron.ujr.platform.jni.wrapper.surface.JNIUlSurface;
 import java.util.Objects;
 
 public class JNIUlView implements UlView, RendererChildResource {
+    @Override public net.gamatron.ujr.api.dom.DomDataTypeBuilder createDOMDataTypeBuilder(String name) {
+        validateNativeResource();
+        return net.gamatron.ujr.platform.jni.dom.JNIDomDataTypeBuilder.wrap(nativeCreateDOMDataTypeBuilder(Objects.requireNonNull(name)));
+    }
+    private native long nativeCreateDOMDataTypeBuilder(String name);
+    @Override public net.gamatron.ujr.api.dom.DomDataContext createDOMDataContext() {
+        validateNativeResource(); return net.gamatron.ujr.platform.jni.dom.JNIDomDataContext.wrap(nativeCreateDOMDataContext());
+    }
+    private native long nativeCreateDOMDataContext();
+    @Override public boolean attachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context, int flags, String[] origins) {
+        validateNativeResource();
+        var nativeContext = (net.gamatron.ujr.platform.jni.dom.JNIDomDataContext) Objects.requireNonNull(context);
+        Objects.requireNonNull(origins);
+        boolean added = nativeContext.trackViewAttachment(this);
+        try {
+            boolean attached = nativeAttachDOMDataContext(nativeContext.handleForView(), flags, origins);
+            if (!attached && added) nativeContext.trackViewDetachment(this);
+            return attached;
+        }
+        finally { java.lang.ref.Reference.reachabilityFence(context); }
+    }
+    private native boolean nativeAttachDOMDataContext(long context, int flags, String[] origins);
+    @Override public void detachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context) {
+        validateNativeResource();
+        var nativeContext = (net.gamatron.ujr.platform.jni.dom.JNIDomDataContext) Objects.requireNonNull(context);
+        try { nativeDetachDOMDataContext(nativeContext.handleForView()); nativeContext.trackViewDetachment(this); }
+        finally { java.lang.ref.Reference.reachabilityFence(context); }
+    }
+    private native void nativeDetachDOMDataContext(long context);
+    @Override public net.gamatron.ujr.api.dom.DomDocument domDocument() {
+        validateNativeResource();
+        return net.gamatron.ujr.platform.jni.dom.JNIDomDocument.wrap(nativeDOMDocument());
+    }
+    private native long nativeDOMDocument();
+    @Override public net.gamatron.ujr.api.dom.DomTriggers createDOMTriggers() {
+        validateNativeResource();
+        return net.gamatron.ujr.platform.jni.dom.JNIDomTriggers.wrap(nativeCreateDOMTriggers());
+    }
+    private native long nativeCreateDOMTriggers();
+    @Override public boolean attachDOMTriggers(net.gamatron.ujr.api.dom.DomTriggers triggers, int flags, String[] origins) {
+        validateNativeResource();
+        var nativeTriggers = (net.gamatron.ujr.platform.jni.dom.JNIDomTriggers) Objects.requireNonNull(triggers);
+        try { return nativeAttachDOMTriggers(nativeTriggers.handleForView(), flags, Objects.requireNonNull(origins)); }
+        finally { java.lang.ref.Reference.reachabilityFence(triggers); }
+    }
+    private native boolean nativeAttachDOMTriggers(long triggers, int flags, String[] origins);
+    @Override public void detachDOMTriggers(net.gamatron.ujr.api.dom.DomTriggers triggers) {
+        validateNativeResource();
+        var nativeTriggers = (net.gamatron.ujr.platform.jni.dom.JNIDomTriggers) Objects.requireNonNull(triggers);
+        try { nativeDetachDOMTriggers(nativeTriggers.handleForView()); }
+        finally { java.lang.ref.Reference.reachabilityFence(triggers); }
+    }
+    private native void nativeDetachDOMTriggers(long triggers);
     @NativeAccess
     private long handle;
     @NativeAccess private long identity;
@@ -375,4 +428,60 @@ public class JNIUlView implements UlView, RendererChildResource {
     public int hashCode() {
         return Objects.hash(identity);
     }
+    // BEGIN GENERATED SDK 2 ACCESSORS
+    @Override public boolean executeEditingCommand(net.gamatron.ujr.api.config.UlEditorCommand command) { validateNativeResource(); return nativeSdk2ExecuteEditingCommand(java.util.Objects.requireNonNull(command).ordinal()); }
+    private native boolean nativeSdk2ExecuteEditingCommand(int command);
+    @Override public boolean canExecuteEditingCommand(net.gamatron.ujr.api.config.UlEditorCommand command) { validateNativeResource(); return nativeSdk2CanExecuteEditingCommand(java.util.Objects.requireNonNull(command).ordinal()); }
+    private native boolean nativeSdk2CanExecuteEditingCommand(int command);
+    @Override public boolean insertText(String text) { validateNativeResource(); return nativeSdk2InsertText(text); }
+    private native boolean nativeSdk2InsertText(String text);
+    @Override public boolean commitComposition(String text) { validateNativeResource(); return nativeSdk2CommitComposition(text); }
+    private native boolean nativeSdk2CommitComposition(String text);
+    @Override public boolean finishComposition() { validateNativeResource(); return nativeSdk2FinishComposition(); }
+    private native boolean nativeSdk2FinishComposition();
+    @Override public boolean cancelComposition() { validateNativeResource(); return nativeSdk2CancelComposition(); }
+    private native boolean nativeSdk2CancelComposition();
+    @Override public boolean hasComposition() { validateNativeResource(); return nativeSdk2HasComposition(); }
+    private native boolean nativeSdk2HasComposition();
+    @Override public long compositionCharacterCount() { validateNativeResource(); return nativeSdk2CompositionCharacterCount(); }
+    private native long nativeSdk2CompositionCharacterCount();
+    @Override public String textInRange(long start, long end) { validateNativeResource(); return nativeSdk2TextInRange(start, end); }
+    private native String nativeSdk2TextInRange(long start, long end);
+    @Override public boolean replaceTextInRange(long start, long end, String text) { validateNativeResource(); return nativeSdk2ReplaceTextInRange(start, end, text); }
+    private native boolean nativeSdk2ReplaceTextInRange(long start, long end, String text);
+    @Override public long displayId() { validateNativeResource(); return nativeSdk2DisplayId(); }
+    private native long nativeSdk2DisplayId();
+    @Override public void setDisplayId(long id) { validateNativeResource(); nativeSdk2SetDisplayId(id); }
+    private native void nativeSdk2SetDisplayId(long id);
+    @Override public boolean isSettled() { validateNativeResource(); return nativeSdk2IsSettled(); }
+    private native boolean nativeSdk2IsSettled();
+    @Override public void resize(long width, long height, double scale) { validateNativeResource(); nativeSdk2Resize(width, height, scale); }
+    private native void nativeSdk2Resize(long width, long height, double scale);
+    @Override public void setVisible(boolean visible) { validateNativeResource(); nativeSdk2SetVisible(visible); }
+    private native void nativeSdk2SetVisible(boolean visible);
+    @Override public boolean isVisible() { validateNativeResource(); return nativeSdk2IsVisible(); }
+    private native boolean nativeSdk2IsVisible();
+    @Override public void setMaxRenderFps(long fps) { validateNativeResource(); nativeSdk2SetMaxRenderFps(fps); }
+    private native void nativeSdk2SetMaxRenderFps(long fps);
+    @Override public long maxRenderFps() { validateNativeResource(); return nativeSdk2MaxRenderFps(); }
+    private native long nativeSdk2MaxRenderFps();
+    @Override public void setPreferredColorScheme(net.gamatron.ujr.api.config.UlColorScheme scheme) { validateNativeResource(); nativeSdk2SetPreferredColorScheme(java.util.Objects.requireNonNull(scheme).ordinal()); }
+    private native void nativeSdk2SetPreferredColorScheme(int scheme);
+    @Override public net.gamatron.ujr.api.config.UlColorScheme preferredColorScheme() { validateNativeResource(); return net.gamatron.ujr.api.config.UlColorScheme.values()[nativeSdk2PreferredColorScheme()]; }
+    private native int nativeSdk2PreferredColorScheme();
+    @Override public void setCompositorDebugInfoEnabled(boolean enabled) { validateNativeResource(); nativeSdk2SetCompositorDebugInfoEnabled(enabled); }
+    private native void nativeSdk2SetCompositorDebugInfoEnabled(boolean enabled);
+    @Override public boolean compositorDebugInfoEnabled() { validateNativeResource(); return nativeSdk2CompositorDebugInfoEnabled(); }
+    private native boolean nativeSdk2CompositorDebugInfoEnabled();
+    @Override public String renderTreeAsString(int flags) { validateNativeResource(); return nativeSdk2RenderTreeAsString(flags); }
+    private native String nativeSdk2RenderTreeAsString(int flags);
+    @Override public String pageSource() { validateNativeResource(); return nativeSdk2PageSource(); }
+    private native String nativeSdk2PageSource();
+    @Override public String dumpAsText(boolean childFrames) { validateNativeResource(); return nativeSdk2DumpAsText(childFrames); }
+    private native String nativeSdk2DumpAsText(boolean childFrames);
+    @Override public void cancelDownload(long id) { validateNativeResource(); nativeSdk2CancelDownload(id); }
+    private native void nativeSdk2CancelDownload(long id);
+    @Override public long damageVerifyMismatches() { validateNativeResource(); return nativeSdk2DamageVerifyMismatches(); }
+    private native long nativeSdk2DamageVerifyMismatches();
+    // END GENERATED SDK 2 ACCESSORS
 }

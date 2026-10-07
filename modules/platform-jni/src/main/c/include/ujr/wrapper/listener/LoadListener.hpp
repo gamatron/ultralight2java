@@ -41,6 +41,7 @@ namespace ujr {
             final;
 
         void OnUpdateHistory(ultralight::View *caller) final;
+        void OnPageSettled(ultralight::View *caller, const ultralight::String& url) final;
 
         /**
          * Retrieves the underlying java listener instance.

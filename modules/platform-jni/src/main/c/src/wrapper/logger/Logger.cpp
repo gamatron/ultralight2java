@@ -11,6 +11,10 @@ namespace ujr {
     namespace {
         ujr::JniLocalRef<jobject> translate_log_level(const JniEnv &env, ultralight::LogLevel level) {
             switch (level) {
+                case ultralight::LogLevel::Fatal:
+                    return native_access::UltralightLogLevel::FATAL.get(env);
+                case ultralight::LogLevel::Debug:
+                    return native_access::UltralightLogLevel::DEBUG.get(env);
                 case ultralight::LogLevel::Error:
                     return native_access::UltralightLogLevel::ERROR.get(env);
 

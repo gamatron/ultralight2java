@@ -6,6 +6,8 @@ import net.gamatron.ujr.api.UltralightView;
  * Interface for load related events.
  */
 public interface UltralightLoadListener {
+    /** Loading and layout have stayed idle. Keep updating, refreshing and rendering; use a timeout for animated pages. */
+    default void onPageSettled(UltralightView view, String url) {}
     /**
      * Called when the page begins loading a new URL into a frame.
      *

@@ -1,6 +1,6 @@
 package net.gamatron.ujr.api;
 
-import net.gamatron.ujr.api.config.UlConfig;
+import net.gamatron.ujr.api.config.*;
 import net.gamatron.ujr.api.config.UlFaceWinding;
 import net.gamatron.ujr.api.config.UlFontHinting;
 
@@ -8,6 +8,28 @@ import net.gamatron.ujr.api.config.UlFontHinting;
  * Helper class to create a new {@link UlConfig} instance with a fluent API.
  */
 public class UltralightConfigBuilder extends UlConfig {
+    public UltralightConfigBuilder fontContrast(double value) { this.fontContrast = value; return this; }
+    public UltralightConfigBuilder fontStemDarkening(double value) { this.fontStemDarkening = value; return this; }
+    public UltralightConfigBuilder fontEmbolden(double value) { this.fontEmbolden = value; return this; }
+    public UltralightConfigBuilder enablePhoton(boolean value) { this.enablePhoton = value; return this; }
+    public UltralightConfigBuilder enablePhotonText(boolean value) { this.enablePhotonText = value; return this; }
+    public UltralightConfigBuilder photonTextMinPx(long value) { this.photonTextMinPx = value; return this; }
+    public UltralightConfigBuilder pageSettleDelay(double value) { this.pageSettleDelay = value; return this; }
+    public UltralightConfigBuilder pageSettleTick(double value) { this.pageSettleTick = value; return this; }
+    public UltralightConfigBuilder idleGcEnabled(boolean value) { this.idleGcEnabled = value; return this; }
+    public UltralightConfigBuilder idleGcIdleTime(double value) { this.idleGcIdleTime = value; return this; }
+    public UltralightConfigBuilder memoryProfile(UlMemoryProfile value) { this.memoryProfile = value; return this; }
+    public UltralightConfigBuilder effectQuality(UlEffectQuality value) { this.effectQuality = value; return this; }
+    public UltralightConfigBuilder maxHeapSize(long value) { this.maxHeapSize = value; return this; }
+    public UltralightConfigBuilder ignoreSslErrors(boolean value) { this.ignoreSslErrors = value; return this; }
+    public UltralightConfigBuilder useSystemCertificateStore(boolean value) { this.useSystemCertificateStore = value; return this; }
+    public UltralightConfigBuilder paintFullLayers(boolean value) { this.paintFullLayers = value; return this; }
+    public UltralightConfigBuilder resourceSampleInterval(long value) { this.resourceSampleInterval = value; return this; }
+    public UltralightConfigBuilder developerMode(boolean value) { this.developerMode = value; return this; }
+    public UltralightConfigBuilder javascriptDiagnostics(UlDiagnosticsLevel value) { this.javascriptDiagnostics = value; return this; }
+    public UltralightConfigBuilder domDiagnostics(UlDiagnosticsLevel value) { this.domDiagnostics = value; return this; }
+    public UltralightConfigBuilder minimumLogLevel(net.gamatron.ujr.api.logger.UltralightLogLevel value) { this.minimumLogLevel = value; return this; }
+
     /**
      * Creates a new {@link UltralightConfigBuilder} instance with the default configuration.
      */
@@ -114,6 +136,7 @@ public class UltralightConfigBuilder extends UlConfig {
      * @param animationTimerDelay the animation timer delay to use
      * @return this
      */
+    @Deprecated
     public UltralightConfigBuilder animationTimerDelay(double animationTimerDelay) {
         this.animationTimerDelay = animationTimerDelay;
         return this;
@@ -127,6 +150,7 @@ public class UltralightConfigBuilder extends UlConfig {
      * @param scrollTimerDelay the scroll timer delay to use
      * @return this
      */
+    @Deprecated
     public UltralightConfigBuilder scrollTimerDelay(double scrollTimerDelay) {
         this.scrollTimerDelay = scrollTimerDelay;
         return this;

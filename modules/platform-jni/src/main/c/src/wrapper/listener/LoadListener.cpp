@@ -108,5 +108,12 @@ namespace ujr {
         native_access::JNIUlLoadListener::ON_UPDATE_HISTORY.invoke(env, j_listener, j_view);
     }
 
+    void LoadListener::OnPageSettled(ultralight::View* caller, const ultralight::String& url) {
+        auto env = JniEnv::require_existing_from_thread();
+        auto j_view = ujr::View::wrap(env, ultralight::RefPtr(caller));
+        auto j_url = JniLocalRef<jstring>::from_utf16(env, url.utf16());
+        native_access::JNIUlLoadListener::ON_PAGE_SETTLED.invoke(env, j_listener, j_view, j_url);
+    }
+
     const JniGlobalRef<jobject> &LoadListener::get_j_listener() const { return j_listener; }
 } // namespace ujr
