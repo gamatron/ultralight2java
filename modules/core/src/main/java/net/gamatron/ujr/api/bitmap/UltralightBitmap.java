@@ -17,6 +17,20 @@ public class UltralightBitmap implements AutoCloseable {
 
     private final UlBitmap bitmap;
 
+    public static UlBitmapFormatInfo formatInfo(UlBitmapFormat format) { return BITMAP_FACTORY_PROVIDER.require().formatInfo(java.util.Objects.requireNonNull(format,"format")); }
+    public static boolean isCompressedFormat(UlBitmapFormat format) { return BITMAP_FACTORY_PROVIDER.require().isCompressedFormat(java.util.Objects.requireNonNull(format,"format")); }
+    public static long maxDimension() { return BITMAP_FACTORY_PROVIDER.require().maxDimension(); }
+    public boolean isCompressed() { return bitmap.isCompressed(); }
+    /** Encoded PNG in a new owning native buffer, or null on SDK failure. Close the buffer when done.
+     * Its bytes remain valid independently of this bitmap. */
+    public UltralightBuffer encodePNG() { return encodePNG(true,true); }
+    /** Flags control BGRA-to-RGBA and premultiplied-to-straight-alpha conversion. */
+    public UltralightBuffer encodePNG(boolean convertToRGBA,boolean convertToStraightAlpha) { return bitmap.encodePNG(convertToRGBA,convertToStraightAlpha); }
+
+
+    /** Internal provider access. */
+    public UlBitmap backend() { return bitmap; }
+
     // Internal use
     public UltralightBitmap(UlBitmap bitmap) {
         this.bitmap = bitmap;

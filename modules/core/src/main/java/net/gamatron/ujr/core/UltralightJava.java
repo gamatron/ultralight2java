@@ -110,6 +110,7 @@ public class UltralightJava implements AutoCloseable {
 
     @Override
     public void close() {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
         if (closed) return;
         if (boundThread != null) validateThread();
         try { this.platformEnvironment.cleanup(); }

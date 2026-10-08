@@ -1,6 +1,7 @@
 #pragma once
 #include <Ultralight/CAPI/CAPI_DOMTriggers.h>
 #include <Ultralight/CAPI/CAPI_DOMData.h>
+#include <Ultralight/CAPI/CAPI_String.h>
 #include "ujr/util/JniCallbackGuard.hpp"
 #include "ujr/util/JniException.hpp"
 #include "ujr/util/JniRef.hpp"
@@ -12,6 +13,15 @@ struct DomCallback {
 };
 
 inline void dom_destroy_callback(void* data) { delete static_cast<DomCallback*>(data); }
+inline bool dom_injection_filter(void* data, const ULDOMTriggersInjectionRequest* request) {
+    return ujr::jni_callback_guard([&](auto env) {
+        auto origin = ujr::JniLocalRef<jstring>::from_utf16(env, ultralight::String(request->origin ? request->origin : "").utf16());
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("net/gamatron/ujr/platform/jni/dom/JNIDomCallbacks")); ujr::JniException::throw_if_pending(env);
+        auto filter = env->GetStaticMethodID(type.get(), "filter", "(Ljava/lang/Object;JLjava/lang/String;ZZ)Z"); ujr::JniException::throw_if_pending(env);
+        auto result = env->CallStaticBooleanMethod(type.get(), filter, static_cast<DomCallback*>(data)->callback.get(), reinterpret_cast<jlong>(request->triggers), origin.get(), static_cast<jboolean>(request->is_main_frame), static_cast<jboolean>(request->rules_allow)); ujr::JniException::throw_if_pending(env);
+        return result == JNI_TRUE;
+    });
+}
 
 inline void dom_dispatch(void* data, const char* method, jlong first, jlong second) {
     ujr::jni_callback_guard([&](auto env) {

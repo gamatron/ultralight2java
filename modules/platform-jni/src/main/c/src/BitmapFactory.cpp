@@ -93,3 +93,19 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeCreate3(JNIEnv 
         return bitmap.leak();
     });
 }
+
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeFormatInfo(JNIEnv* raw,jobject,jobject format) {
+    return ujr::jni_entry_guard(raw,[&](auto env) {
+        auto info=ultralight::GetBitmapFormatInfo(java_format_to_native(env.wrap_argument(format)));
+        auto type=ujr::JniLocalRef<jclass>::wrap(env,env->FindClass("net/gamatron/ujr/api/bitmap/UlBitmapFormatInfo")); ujr::JniException::throw_if_pending(env);
+        auto ctor=env->GetMethodID(type.get(),"<init>","(III)V"); ujr::JniException::throw_if_pending(env);
+        auto result=env->NewObject(type.get(),ctor,static_cast<jint>(info.block_width),static_cast<jint>(info.block_height),static_cast<jint>(info.block_bytes)); ujr::JniException::throw_if_pending(env);
+        return result;
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeIsCompressedFormat(JNIEnv* raw,jobject,jobject format) {
+    return ujr::jni_entry_guard(raw,[&](auto env) { return static_cast<jboolean>(ultralight::IsCompressedFormat(java_format_to_native(env.wrap_argument(format)))); });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmapFactory_nativeMaxDimension(JNIEnv* raw,jobject) {
+    return ujr::jni_entry_guard(raw,[&](auto env) { return static_cast<jlong>(ultralight::Bitmap::MaxDimension); });
+}

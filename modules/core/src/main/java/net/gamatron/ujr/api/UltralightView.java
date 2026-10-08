@@ -41,15 +41,40 @@ public class UltralightView implements AutoCloseable {
      * Returns null before the first document exists. Close the handle when finished.
      */
     public net.gamatron.ujr.api.dom.DomDocument domDocument() { return view.domDocument(); }
+    /** Owning SDK 2 page context, or null when scripting is disabled. Close after use. */
+    public net.gamatron.ujr.api.dom.DomJSContext jsContext() { return view.jsContext(); }
+    /** Start/update IME text; null segments underlines the whole composition. Selection is relative to text. */
+    public boolean setComposition(String text, net.gamatron.ujr.api.editor.CompositionSegment[] segments, net.gamatron.ujr.api.editor.CompositionRange selection) { return view.setComposition(text, segments, selection); }
+    public net.gamatron.ujr.api.math.FloatRect caretBounds() { return view.caretBounds(); }
+    public net.gamatron.ujr.api.math.FloatRect compositionBounds() { return view.compositionBounds(); }
+    public net.gamatron.ujr.api.math.FloatRect compositionCharacterBounds(long index) { return view.compositionCharacterBounds(index); }
+    /** Focused editable text offsets in UTF-16 code units, or null when unavailable. */
+    public net.gamatron.ujr.api.editor.CompositionRange selectionOffsets() { return view.selectionOffsets(); }
+    /** Active marked range in the focused editable text, or null when unavailable. */
+    public net.gamatron.ujr.api.editor.CompositionRange compositionOffsets() { return view.compositionOffsets(); }
+    public void setEditorListener(net.gamatron.ujr.api.listener.UltralightEditorListener listener) { view.setEditorListener(listener); }
+    public net.gamatron.ujr.api.listener.UltralightEditorListener editorListener() { return view.editorListener(); }
+    public void setDownloadListener(net.gamatron.ujr.api.listener.UltralightDownloadListener listener) { view.setDownloadListener(listener); }
+    public net.gamatron.ujr.api.listener.UltralightDownloadListener downloadListener() { return view.downloadListener(); }
+    /** Throws UnsupportedOperationException for a non-null listener with the Free SDK. */
+    public void setNetworkListener(net.gamatron.ujr.api.listener.UltralightNetworkListener listener) { view.setNetworkListener(listener); }
+    public net.gamatron.ujr.api.listener.UltralightNetworkListener networkListener() { return view.networkListener(); }
     /** Create navigation-surviving DOM listeners. Attach them before loading a page. */
+    public net.gamatron.ujr.api.dom.DomJSAPI createJSAPI(String rootPath) { return view.createJSAPI(rootPath); }
+    public net.gamatron.ujr.api.dom.DomJSClass createJSClass(String name) { return view.createJSClass(name); }
+    public boolean attachJSAPI(net.gamatron.ujr.api.dom.DomJSAPI api, int flags, String... origins) { return view.attachJSAPI(api, flags, origins); }
+    public void detachJSAPI(net.gamatron.ujr.api.dom.DomJSAPI api) { view.detachJSAPI(api); }
+    public void setJSAPIInjectionFilter(java.util.function.Predicate<net.gamatron.ujr.api.dom.DomJSAPIInjectionRequest> filter) { view.setJSAPIInjectionFilter(filter); }
     public net.gamatron.ujr.api.dom.DomTriggers createDOMTriggers() { return view.createDOMTriggers(); }
     public net.gamatron.ujr.api.dom.DomDataTypeBuilder createDOMDataTypeBuilder(String name) { return view.createDOMDataTypeBuilder(name); }
     public net.gamatron.ujr.api.dom.DomDataContext createDOMDataContext() { return view.createDOMDataContext(); }
+    public net.gamatron.ujr.api.dom.DomDataContext createDOMDataContextThreadSafe() { return view.createDOMDataContextThreadSafe(); }
     public boolean attachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context, int flags, String... origins) { return view.attachDOMDataContext(context, flags, origins); }
     public void detachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context) { view.detachDOMDataContext(context); }
     /** Origin rules follow the SDK syntax. Empty rules use the SDK's app-content defaults. */
     public boolean attachDOMTriggers(net.gamatron.ujr.api.dom.DomTriggers triggers, int flags, String... origins) { return view.attachDOMTriggers(triggers, flags, origins); }
     public void detachDOMTriggers(net.gamatron.ujr.api.dom.DomTriggers triggers) { view.detachDOMTriggers(triggers); }
+    public void setDOMTriggersInjectionFilter(java.util.function.Predicate<net.gamatron.ujr.api.dom.DomTriggersInjectionRequest> filter) { view.setDOMTriggersInjectionFilter(filter); }
     private final UlView view;
 
     // Do not use this constructor, it's only for internal use by platforms!

@@ -25,13 +25,15 @@ try {
         } else {
             $javaCommand = Get-Command java -ErrorAction SilentlyContinue
             if ($javaCommand) {
-                $javaPath = (Resolve-Path $javaCommand.Source).Path
+                $javaFile = Get-Item -LiteralPath $javaCommand.Source
+                $javaPath = if ($javaFile.LinkTarget) { $javaFile.ResolveLinkTarget($true).FullName } else { $javaFile.FullName }
                 $buildHome = Split-Path (Split-Path $javaPath -Parent) -Parent
             }
         }
         if ($jdk) { $buildHome = $jdk.FullName }
     }
-    if (-not $buildHome -or -not (Test-Path (Join-Path $buildHome 'bin/javac.exe'))) { throw 'Set UJR_BUILD_JAVA_HOME to a JDK 17 or newer installation.' }
+    $javacRelativePath = if ($buildOnWindows) { 'bin/javac.exe' } else { 'bin/javac' }
+    if (-not $buildHome -or -not (Test-Path (Join-Path $buildHome $javacRelativePath))) { throw 'Set UJR_BUILD_JAVA_HOME to a JDK 17 or newer installation.' }
     $env:JAVA_HOME = $buildHome
     $env:GRADLE_USER_HOME = Join-Path $projectRoot '.gradle-user-home'
     $cmakeCandidates = @(

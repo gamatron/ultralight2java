@@ -37,5 +37,8 @@ public enum JSType {
     /**
      * A primitive symbol value.
      */
-    SYMBOL
+    SYMBOL,
+
+    /** Arbitrary precision JavaScript integer. */
+    BIG_INT
 }

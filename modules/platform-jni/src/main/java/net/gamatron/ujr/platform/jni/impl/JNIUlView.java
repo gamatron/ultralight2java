@@ -32,31 +32,79 @@ public class JNIUlView implements UlView, RendererChildResource {
         validateNativeResource(); return net.gamatron.ujr.platform.jni.dom.JNIDomDataContext.wrap(nativeCreateDOMDataContext());
     }
     private native long nativeCreateDOMDataContext();
+    @Override public net.gamatron.ujr.api.dom.DomDataContext createDOMDataContextThreadSafe() {
+        validateNativeResource(); return net.gamatron.ujr.platform.jni.dom.JNIDomDataContext.wrapThreadSafe(nativeCreateDOMDataContextThreadSafe());
+    }
+    private native long nativeCreateDOMDataContextThreadSafe();
     @Override public boolean attachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context, int flags, String[] origins) {
         validateNativeResource();
         var nativeContext = (net.gamatron.ujr.platform.jni.dom.JNIDomDataContext) Objects.requireNonNull(context);
         Objects.requireNonNull(origins);
-        boolean added = nativeContext.trackViewAttachment(this);
-        try {
-            boolean attached = nativeAttachDOMDataContext(nativeContext.handleForView(), flags, origins);
+        try { synchronized(nativeContext.lockForView()) {
+            boolean added = nativeContext.trackViewAttachment(this);
+            boolean attached = nativeAttachDOMDataContext(nativeContext.handleForView(), flags, origins, nativeContext.attachmentForView(this));
             if (!attached && added) nativeContext.trackViewDetachment(this);
             return attached;
-        }
+        } }
         finally { java.lang.ref.Reference.reachabilityFence(context); }
     }
-    private native boolean nativeAttachDOMDataContext(long context, int flags, String[] origins);
+    private native boolean nativeAttachDOMDataContext(long context, int flags, String[] origins, Object attachment);
     @Override public void detachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context) {
         validateNativeResource();
         var nativeContext = (net.gamatron.ujr.platform.jni.dom.JNIDomDataContext) Objects.requireNonNull(context);
-        try { nativeDetachDOMDataContext(nativeContext.handleForView()); nativeContext.trackViewDetachment(this); }
+        try { synchronized(nativeContext.lockForView()) { nativeDetachDOMDataContext(nativeContext.handleForView(), nativeContext.attachmentForView(this)); nativeContext.trackViewDetachment(this); } }
         finally { java.lang.ref.Reference.reachabilityFence(context); }
     }
-    private native void nativeDetachDOMDataContext(long context);
+    private native void nativeDetachDOMDataContext(long context, Object attachment);
     @Override public net.gamatron.ujr.api.dom.DomDocument domDocument() {
         validateNativeResource();
         return net.gamatron.ujr.platform.jni.dom.JNIDomDocument.wrap(nativeDOMDocument());
     }
     private native long nativeDOMDocument();
+    @Override public net.gamatron.ujr.api.dom.DomJSContext jsContext() {
+        validateNativeResource();
+        return net.gamatron.ujr.platform.jni.dom.JNIDomJSContext.wrap(nativeJSContext());
+    }
+    private native long nativeJSContext();
+    @Override public boolean setComposition(String text, net.gamatron.ujr.api.editor.CompositionSegment[] segments, net.gamatron.ujr.api.editor.CompositionRange selection) {
+        validateNativeResource(); Objects.requireNonNull(text); Objects.requireNonNull(selection);
+        var snapshot = segments == null ? null : segments.clone();
+        if (snapshot != null) for (var segment : snapshot) Objects.requireNonNull(segment);
+        return nativeSetComposition(text, snapshot, selection.start(), selection.end());
+    }
+    private native boolean nativeSetComposition(String text, net.gamatron.ujr.api.editor.CompositionSegment[] segments, long start, long end);
+    @Override public net.gamatron.ujr.api.math.FloatRect caretBounds() { validateNativeResource(); return nativeEditorBounds(0, 0); }
+    @Override public net.gamatron.ujr.api.math.FloatRect compositionBounds() { validateNativeResource(); return nativeEditorBounds(1, 0); }
+    @Override public net.gamatron.ujr.api.math.FloatRect compositionCharacterBounds(long index) {
+        validateNativeResource(); if (index < 0 || index > 0xFFFF_FFFFL) throw new IllegalArgumentException("Invalid composition character index");
+        return nativeEditorBounds(2, index);
+    }
+    private native net.gamatron.ujr.api.math.FloatRect nativeEditorBounds(int kind, long index);
+    @Override public net.gamatron.ujr.api.editor.CompositionRange selectionOffsets() { validateNativeResource(); return nativeEditorOffsets(false); }
+    @Override public net.gamatron.ujr.api.editor.CompositionRange compositionOffsets() { validateNativeResource(); return nativeEditorOffsets(true); }
+    private native net.gamatron.ujr.api.editor.CompositionRange nativeEditorOffsets(boolean composition);
+    private net.gamatron.ujr.api.listener.UltralightEditorListener editorListenerDelegate;
+    private net.gamatron.ujr.api.listener.UltralightDownloadListener downloadListenerDelegate;
+    private net.gamatron.ujr.api.listener.UltralightNetworkListener networkListenerDelegate;
+    @Override public void setDownloadListener(net.gamatron.ujr.api.listener.UltralightDownloadListener listener) {
+        validateNativeResource();
+        nativeSetDownloadListener(listener == null ? null : new net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlDownloadListener(this, listener)); downloadListenerDelegate = listener;
+    }
+    private native void nativeSetDownloadListener(net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlDownloadListener listener);
+    @Override public net.gamatron.ujr.api.listener.UltralightDownloadListener downloadListener() { validateNativeResource(); return downloadListenerDelegate; }
+    @Override public void setNetworkListener(net.gamatron.ujr.api.listener.UltralightNetworkListener listener) {
+        validateNativeResource();
+        nativeSetNetworkListener(listener == null ? null : new net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlNetworkListener(this, listener)); networkListenerDelegate = listener;
+    }
+    private native void nativeSetNetworkListener(net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlNetworkListener listener);
+    @Override public net.gamatron.ujr.api.listener.UltralightNetworkListener networkListener() { validateNativeResource(); return networkListenerDelegate; }
+    @Override public void setEditorListener(net.gamatron.ujr.api.listener.UltralightEditorListener listener) {
+        validateNativeResource();
+        nativeSetEditorListener(listener == null ? null : new net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlEditorListener(this, listener));
+        editorListenerDelegate = listener;
+    }
+    private native void nativeSetEditorListener(net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlEditorListener listener);
+    @Override public net.gamatron.ujr.api.listener.UltralightEditorListener editorListener() { validateNativeResource(); return editorListenerDelegate; }
     @Override public net.gamatron.ujr.api.dom.DomTriggers createDOMTriggers() {
         validateNativeResource();
         return net.gamatron.ujr.platform.jni.dom.JNIDomTriggers.wrap(nativeCreateDOMTriggers());
@@ -76,6 +124,10 @@ public class JNIUlView implements UlView, RendererChildResource {
         finally { java.lang.ref.Reference.reachabilityFence(triggers); }
     }
     private native void nativeDetachDOMTriggers(long triggers);
+    @Override public void setDOMTriggersInjectionFilter(java.util.function.Predicate<net.gamatron.ujr.api.dom.DomTriggersInjectionRequest> filter) {
+        validateNativeResource(); nativeSetDOMTriggersInjectionFilter(filter);
+    }
+    private native void nativeSetDOMTriggersInjectionFilter(java.util.function.Predicate<net.gamatron.ujr.api.dom.DomTriggersInjectionRequest> filter);
     @NativeAccess
     private long handle;
     @NativeAccess private long identity;
@@ -84,6 +136,34 @@ public class JNIUlView implements UlView, RendererChildResource {
     private long nativeCollector;
     private UltralightViewListener viewListenerDelegate;
     private UltralightLoadListener loadListenerDelegate;
+    @Override public net.gamatron.ujr.api.dom.DomJSAPI createJSAPI(String rootPath) {
+        validateNativeResource(); return net.gamatron.ujr.platform.jni.dom.JNIDomJSAPI.wrap(nativeCreateJSAPI(rootPath));
+    }
+    private native long nativeCreateJSAPI(String rootPath);
+    @Override public net.gamatron.ujr.api.dom.DomJSClass createJSClass(String name) {
+        validateNativeResource();
+        return net.gamatron.ujr.platform.jni.dom.JNIDomJSClass.wrap(nativeCreateJSClass(name));
+    }
+    private native long nativeCreateJSClass(String name);
+    @Override public boolean attachJSAPI(net.gamatron.ujr.api.dom.DomJSAPI api, int flags, String[] origins) {
+        validateNativeResource(); var nativeApi = (net.gamatron.ujr.platform.jni.dom.JNIDomJSAPI) Objects.requireNonNull(api);
+        try { return nativeAttachJSAPI(nativeApi.handleForView(), flags, Objects.requireNonNull(origins)); }
+        finally { java.lang.ref.Reference.reachabilityFence(api); }
+    }
+    private native boolean nativeAttachJSAPI(long api, int flags, String[] origins);
+    @Override public void detachJSAPI(net.gamatron.ujr.api.dom.DomJSAPI api) {
+        validateNativeResource(); var nativeApi = (net.gamatron.ujr.platform.jni.dom.JNIDomJSAPI) Objects.requireNonNull(api);
+        try { nativeDetachJSAPI(nativeApi.handleForView()); }
+        finally { java.lang.ref.Reference.reachabilityFence(api); }
+    }
+    private native void nativeDetachJSAPI(long api);
+    private java.util.function.Predicate<net.gamatron.ujr.api.dom.DomJSAPIInjectionRequest> jsapiInjectionFilter;
+    @Override public void setJSAPIInjectionFilter(java.util.function.Predicate<net.gamatron.ujr.api.dom.DomJSAPIInjectionRequest> filter) {
+        validateNativeResource();
+        nativeSetJSAPIInjectionFilter(filter == null ? null : new net.gamatron.ujr.platform.jni.dom.JNIDomJSInjectionFilter(this, filter));
+        jsapiInjectionFilter = filter;
+    }
+    private native void nativeSetJSAPIInjectionFilter(net.gamatron.ujr.platform.jni.dom.JNIDomJSInjectionFilter filter);
 
     private JNIUlView() {
         throw new RuntimeException("Allocate in native code without calling constructor");
@@ -102,6 +182,10 @@ public class JNIUlView implements UlView, RendererChildResource {
         nativeCollector = 0;
         viewListenerDelegate = null;
         loadListenerDelegate = null;
+        editorListenerDelegate = null;
+        downloadListenerDelegate = null;
+        networkListenerDelegate = null;
+        jsapiInjectionFilter = null;
     }
 
     @Override

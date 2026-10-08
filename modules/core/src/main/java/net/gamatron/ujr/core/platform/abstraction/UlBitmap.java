@@ -7,6 +7,9 @@ import net.gamatron.ujr.api.util.UltralightBuffer;
 import java.nio.ByteBuffer;
 
 public interface UlBitmap extends AutoCloseable {
+    default boolean isCompressed() { throw new UnsupportedOperationException("Bitmap compression query unavailable"); }
+    default UltralightBuffer encodePNG(boolean convertToRGBA,boolean convertToStraightAlpha) { throw new UnsupportedOperationException("PNG encoding unavailable"); }
+
     long width();
 
     @Override

@@ -23,6 +23,7 @@ include(cmake/Ultralight.cmake)
 include(CheckCXXCompilerFlag)
 
 find_package(JNI REQUIRED)
+find_package(Threads REQUIRED)
 if(NOT JNI_FOUND)
     message(SEND_ERROR "JNI could not be found")
 endif()
@@ -74,6 +75,10 @@ endif()
 # Add CMake targets #
 #####################
 set(UJR_SOURCES
+        src/ImageSource.cpp
+        src/NativeThread.cpp
+        src/ThreadFactory.cpp
+        src/URL.cpp
         src/DOM.cpp
         src/SDK2.cpp
         src/GPUDriver.cpp
@@ -143,7 +148,7 @@ if(MSVC)
     target_link_libraries(ultralight-java PRIVATE Version)
 endif()
 target_include_directories(ultralight-java PRIVATE ${UJR_JNI_HEADER_DIR} ${CMAKE_CURRENT_LIST_DIR}/include)
-target_link_libraries(ultralight-java PRIVATE ultralight JNI::JNI)
+target_link_libraries(ultralight-java PRIVATE ultralight JNI::JNI Threads::Threads)
 
 ############################
 # Add install instructions #

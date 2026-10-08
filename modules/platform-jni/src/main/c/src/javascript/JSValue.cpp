@@ -45,6 +45,9 @@ Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_nativeGetType(J
             case kJSTypeObject:
                 j_type = JSType::OBJECT.get(env);
                 break;
+            case kJSTypeBigInt:
+                j_type = JSType::BIG_INT.get(env);
+                break;
             case kJSTypeSymbol:
                 j_type = JSType::SYMBOL.get(env);
                 break;

@@ -17,11 +17,18 @@
 #include <Ultralight/platform/Platform.h>
 #include <Ultralight/Renderer.h>
 #include <Ultralight/Ultralight.h>
+#include <Ultralight/CAPI/CAPI_Color.h>
+#include <Ultralight/CAPI/CAPI_String.h>
+#include "ujr/DOMValues.hpp"
 
 #include <memory>
 #include <stdexcept>
 
 #include "ujr/Platform.hpp"
+#include <Ultralight/ImageSource.h>
+#include "ujr/wrapper/thread/ThreadFactory.hpp"
+#include "ujr/wrapper/audio/AudioOutput.hpp"
+#include "ujr/wrapper/profiler/Profiler.hpp"
 #include "ujr/GPUDriver.hpp"
 #include "ujr/Renderer.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
@@ -47,6 +54,19 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetGPUDriver(JNIEnv 
 JNIEXPORT jstring JNICALL
 Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeVersion(JNIEnv *env, jobject) {
     return env->NewStringUTF(UltralightVersionString());
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeParseColor(JNIEnv* raw, jobject, jstring css) {
+    return ujr::jni_entry_guard(raw, [&](auto env) {
+        auto text = css ? ultralight::String(env.wrap_argument(css).to_utf16()).utf8() : ultralight::String8();
+        return dom_color_to_java(env, ulColorParse(css ? text.data() : nullptr));
+    });
+}
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeColorToHexString(JNIEnv* raw, jobject, jobject color) {
+    return ujr::jni_entry_guard(raw, [&](auto env) {
+        struct OwnedString { ULString value; ~OwnedString() { ulDestroyString(value); } } text{ulColorToHexString(dom_color_from_java(env, color))};
+        ultralight::String copied(text.value ? ulStringGetData(text.value) : "", text.value ? ulStringGetLength(text.value) : 0);
+        return ujr::JniLocalRef<jstring>::from_utf16(env, copied.utf16()).leak();
+    });
 }
 
 JNIEXPORT void JNICALL
@@ -402,6 +422,15 @@ namespace ujr {
 
     void PlatformCollector::collect() {
         auto &platform = ultralight::Platform::instance();
+        for (const auto& id : image_source_ids) ultralight::ImageSourceProvider::instance().RemoveImageSource(ultralight::String(id.data(),id.size()));
+        image_source_ids.clear();
+        platform.set_thread_factory(nullptr); thread_factory.reset();
+#if UL_HAS(MEDIA)
+        platform.set_audio_output(nullptr); audio_output.reset();
+#endif
+#if UL_HAS(PROFILER)
+        platform.set_profiler(nullptr); profiler.reset();
+#endif
         platform.set_gpu_driver(nullptr);
         platform.set_logger(nullptr);
         platform.set_file_system(nullptr);
@@ -432,3 +461,87 @@ namespace ujr {
         return j_platform;
     }
 } // namespace ujr
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetProfiler(JNIEnv* raw, jobject self, jobject profiler) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+#if UL_HAS(PROFILER)
+        auto* collector = reinterpret_cast<ujr::PlatformCollector*>(ujr::native_access::JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (collector->renderer_created) throw std::runtime_error("Profiler must be installed before creating the renderer");
+        std::shared_ptr<ultralight::Profiler> next = profiler ? std::make_shared<ujr::Profiler>(env, env.wrap_argument(profiler).clone_as_global()) : nullptr;
+        ultralight::Platform::instance().set_profiler(next.get()); collector->profiler = std::move(next);
+#else
+        if (profiler) {
+            auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/UnsupportedOperationException")); ujr::JniException::throw_if_pending(env);
+            env->ThrowNew(type.get(), "Profiler requires a Pro SDK with PROFILER enabled"); ujr::JniException::throw_if_pending(env);
+        }
+#endif
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeValidateServiceClose(JNIEnv* raw, jobject self) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* thread_collector = reinterpret_cast<ujr::PlatformCollector*>(ujr::native_access::JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (thread_collector->renderer_created && thread_collector->thread_factory) {
+            auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/IllegalStateException")); ujr::JniException::throw_if_pending(env);
+            env->ThrowNew(type.get(), "Close the environment to destroy the renderer before its thread factory"); ujr::JniException::throw_if_pending(env);
+        }
+
+#if UL_HAS(MEDIA)
+        auto* media_collector = reinterpret_cast<ujr::PlatformCollector*>(ujr::native_access::JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (media_collector->renderer_created && media_collector->audio_output) {
+            auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/IllegalStateException")); ujr::JniException::throw_if_pending(env);
+            env->ThrowNew(type.get(), "Close the environment to destroy the renderer before its audio output"); ujr::JniException::throw_if_pending(env);
+        }
+#endif
+
+#if UL_HAS(PROFILER)
+        auto* collector = reinterpret_cast<ujr::PlatformCollector*>(ujr::native_access::JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (collector->renderer_created && collector->profiler) {
+            auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/IllegalStateException")); ujr::JniException::throw_if_pending(env);
+            env->ThrowNew(type.get(), "Close the environment to destroy the renderer before its platform profiler"); ujr::JniException::throw_if_pending(env);
+        }
+#endif
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetPerfettoProfiler(JNIEnv* raw, jobject self, jstring path) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+#if UL_HAS(PROFILER)
+        auto* collector = reinterpret_cast<ujr::PlatformCollector*>(ujr::native_access::JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (collector->renderer_created) throw std::runtime_error("Profiler must be installed before creating the renderer");
+        auto text = ultralight::String(env.wrap_argument(path).require_non_null_argument("path").to_utf16()).utf8();
+        std::shared_ptr<ultralight::Profiler> next(ultralight::CreateProfilerPerfetto(text.data()), ultralight::DestroyProfilerPerfetto);
+        if (!next) {
+            auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/UnsupportedOperationException")); ujr::JniException::throw_if_pending(env);
+            env->ThrowNew(type.get(), "SDK Perfetto profiler is unavailable"); ujr::JniException::throw_if_pending(env);
+        }
+        ultralight::Platform::instance().set_profiler(next.get()); collector->profiler = std::move(next);
+#else
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/UnsupportedOperationException")); ujr::JniException::throw_if_pending(env);
+        env->ThrowNew(type.get(), "Perfetto profiler requires a Pro SDK with PROFILER enabled"); ujr::JniException::throw_if_pending(env);
+#endif
+    });
+}
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetAudioOutput(JNIEnv* raw, jobject self, jobject output) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+#if UL_HAS(MEDIA)
+        auto* collector = reinterpret_cast<ujr::PlatformCollector*>(ujr::native_access::JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (collector->renderer_created) throw std::runtime_error("AudioOutput must be installed before creating the renderer");
+        std::shared_ptr<ultralight::AudioOutput> next = output ? std::make_shared<ujr::AudioOutput>(env, env.wrap_argument(output).clone_as_global()) : nullptr;
+        ultralight::Platform::instance().set_audio_output(next.get()); collector->audio_output = std::move(next);
+#else
+        if (output) {
+            auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/UnsupportedOperationException")); ujr::JniException::throw_if_pending(env);
+            env->ThrowNew(type.get(), "AudioOutput requires a Pro SDK with MEDIA enabled"); ujr::JniException::throw_if_pending(env);
+        }
+#endif
+    });
+}
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeSetThreadFactory(JNIEnv* raw, jobject self, jobject factory) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* collector = reinterpret_cast<ujr::PlatformCollector*>(ujr::native_access::JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (collector->renderer_created) throw std::runtime_error("ThreadFactory must be installed before creating the renderer");
+        std::shared_ptr<ultralight::ThreadFactory> next = factory ? std::make_shared<ujr::ThreadFactory>(env, env.wrap_argument(factory).clone_as_global()) : nullptr;
+        ultralight::Platform::instance().set_thread_factory(next.get()); collector->thread_factory = std::move(next);
+    });
+}

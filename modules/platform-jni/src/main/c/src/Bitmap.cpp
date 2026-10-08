@@ -1,3 +1,4 @@
+#include "ujr/wrapper/buffer/BufferNative.hpp"
 #include "ujr/Bitmap.hpp"
 #include "net_gamatron_ujr_api_bitmap_UlBitmapFormat_native_access.hpp"
 #include "net_gamatron_ujr_api_math_IntRect_native_access.hpp"
@@ -144,6 +145,20 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeLockPixels(JNIEnv *env
     });
 }
 
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeUnlockPixels(JNIEnv* raw,jobject self,jbyteArray storage) {
+    ujr::jni_entry_guard(raw,[&](auto env) {
+        using ujr::native_access::JNIUlBitmap;
+        auto* bitmap = reinterpret_cast<ultralight::Bitmap*>(JNIUlBitmap::HANDLE.get(env,self));
+        if (storage) {
+            auto length = env->GetArrayLength(storage);
+            auto* pixels = reinterpret_cast<jbyte*>(JNIUlBitmap::LOCKED_PIXELS.get(env,self));
+            if (!pixels || static_cast<size_t>(length) != bitmap->size()) throw std::invalid_argument("Invalid bitmap pixel writeback");
+            env->GetByteArrayRegion(storage,0,length,pixels); ujr::JniException::throw_if_pending(env);
+        }
+        bitmap->UnlockPixels(); JNIUlBitmap::LOCKED_PIXELS.set(env,self,static_cast<jlong>(0));
+    },false);
+}
+
 JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeIsEmpty(JNIEnv *env, jobject self) {
     return ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlBitmap;
@@ -265,6 +280,7 @@ namespace ujr {
     JniLocalRef<jobject> Bitmap::wrap(const JniEnv &env, ultralight::RefPtr<ultralight::Bitmap> bitmap) {
         using ujr::native_access::JNIUlBitmap;
 
+        if (!bitmap) throw std::runtime_error("SDK bitmap allocation failed");
         auto j_bitmap = JNIUlBitmap::CLAZZ.alloc_object(env);
         auto *bitmap_ref = bitmap.LeakRef();
         try {
@@ -286,3 +302,17 @@ namespace ujr {
 
     void BitmapCollector::collect() { bitmap->Release(); } // namespace ujr
 } // namespace ujr
+
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeIsCompressed(JNIEnv* raw,jobject self) {
+    return ujr::jni_entry_guard(raw,[&](auto env) {
+        auto* bitmap=reinterpret_cast<ultralight::Bitmap*>(ujr::native_access::JNIUlBitmap::HANDLE.get(env,self));
+        return static_cast<jboolean>(bitmap->is_compressed());
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlBitmap_nativeEncodePNG(JNIEnv* raw,jobject self,jboolean rgba,jboolean straight) {
+    return ujr::jni_entry_guard(raw,[&](auto env) -> jobject {
+        auto* bitmap=reinterpret_cast<ultralight::Bitmap*>(ujr::native_access::JNIUlBitmap::HANDLE.get(env,self));
+        auto buffer=bitmap->EncodePNG(rgba,straight);
+        return buffer ? ujr::BufferNative::as_java_buffer(env,buffer).leak() : nullptr;
+    });
+}

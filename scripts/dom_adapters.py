@@ -1,6 +1,15 @@
 """Typed adapters for output structs that are not direct JNI scalar mappings."""
 
 def generate(emit):
+    emit('ulDOMDataContextWithOwnerTurn', 'ULDOMDataContext', 'withOwnerTurn', 'void', [('Runnable','task')], '''
+DomCallback callback(env.wrap_argument(task).require_non_null_argument("task").clone_as_global());
+ulDOMDataContextWithOwnerTurn(reinterpret_cast<ULDOMDataContext>(handle), [](void* data) {
+    ujr::jni_callback_guard([&](auto current) {
+        auto type = ujr::JniLocalRef<jclass>::wrap(current, current->FindClass("java/lang/Runnable")); ujr::JniException::throw_if_pending(current);
+        auto run = current->GetMethodID(type.get(), "run", "()V"); ujr::JniException::throw_if_pending(current);
+        current->CallVoidMethod(static_cast<DomCallback*>(data)->callback.get(), run); ujr::JniException::throw_if_pending(current);
+    });
+}, &callback);''')
     emit('ulDOMDataBindingGetActionCallback', 'ULDOMDataBinding', 'getActionCallback', 'java.util.function.Consumer<DomDataAction>', [], '''
 ULDOMDataActionCallback callback = nullptr; void* data = nullptr;
 ulDOMDataBindingGetActionCallback(reinterpret_cast<ULDOMDataBinding>(handle), &callback, &data);

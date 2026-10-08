@@ -50,6 +50,10 @@ class JSContextLockTest {
             while (view.isLoading()) renderer.update();
 
             var context = view.lockJSContext();
+            try (var bigint = context.evaluateScript("123456789012345678901234567890n",null,null,1)) {
+                assertEquals(net.gamatron.ujr.api.javascript.JSType.BIG_INT,bigint.getType());
+                assertEquals("123456789012345678901234567890",bigint.toString());
+            }
             try (var global = context.getGlobalObject();
                  var documentValue = global.getProperty("document");
                  var document = documentValue.toObject();

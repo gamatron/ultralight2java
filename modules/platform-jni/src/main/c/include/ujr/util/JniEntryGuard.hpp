@@ -17,13 +17,13 @@ namespace ujr {
      * @param cb the callback to invoke
      */
     template<typename Cb>
-    void jni_entry_guard(JNIEnv *env, Cb &&cb)
+    void jni_entry_guard(JNIEnv *env, Cb &&cb, bool observe_callback_failures = true)
         requires(std::is_invocable_v<Cb, const JniEnv &> && std::is_same_v<std::invoke_result_t<Cb, JniEnv>, void>)
     {
         auto c_env = JniEnv::from_existing(env);
         try {
             cb(c_env);
-            CallbackFailure::rethrow();
+            if (observe_callback_failures) CallbackFailure::rethrow();
         } catch (...) {
             auto exception = JniException::from_cpp(std::current_exception());
 
@@ -43,13 +43,13 @@ namespace ujr {
      * @return the result of the callback
      */
     template<typename Cb>
-    std::invoke_result_t<Cb, JniEnv> jni_entry_guard(JNIEnv *env, Cb &&cb)
+    std::invoke_result_t<Cb, JniEnv> jni_entry_guard(JNIEnv *env, Cb &&cb, bool observe_callback_failures = true)
         requires(std::is_invocable_v<Cb, const JniEnv &> && !std::is_same_v<std::invoke_result_t<Cb, JniEnv>, void>)
     {
         auto c_env = JniEnv::from_existing(env);
         try {
             auto result = cb(c_env);
-            CallbackFailure::rethrow();
+            if (observe_callback_failures) CallbackFailure::rethrow();
             return result;
         } catch (...) {
             auto exception = JniException::from_cpp(std::current_exception());

@@ -6,6 +6,12 @@ import net.gamatron.ujr.api.config.UlViewConfig;
 import java.net.InetAddress;
 
 public interface UlRenderer extends AutoCloseable {
+    default void setGCListener(net.gamatron.ujr.api.listener.UltralightGCListener listener) { throw new UnsupportedOperationException("GC listener unsupported"); }
+    default net.gamatron.ujr.api.listener.UltralightGCListener gcListener() { throw new UnsupportedOperationException("GC listener unsupported"); }
+    default net.gamatron.ujr.api.listener.UltralightGCInfo gcStatus() { throw new UnsupportedOperationException("GC status unsupported"); }
+
+    default void postTask(Runnable task) { throw new UnsupportedOperationException("Renderer task posting unsupported"); }
+    default void postDelayedTask(double delayMillis, Runnable task) { throw new UnsupportedOperationException("Renderer delayed tasks unsupported"); }
     UlSession createSession(boolean isPersistent, String name);
 
     UlSession defaultSession();
@@ -27,6 +33,9 @@ public interface UlRenderer extends AutoCloseable {
     boolean startRemoteInspectorServer(InetAddress address, int port);
 
     void setGamepadDetails(long index, String id, long axisCount, long buttonCount);
+    default void fireGamepadEvent(net.gamatron.ujr.api.event.UlGamepadEvent event) { throw new UnsupportedOperationException("Gamepad events unsupported"); }
+    default void fireGamepadAxisEvent(net.gamatron.ujr.api.event.UlGamepadAxisEvent event) { throw new UnsupportedOperationException("Gamepad events unsupported"); }
+    default void fireGamepadButtonEvent(net.gamatron.ujr.api.event.UlGamepadButtonEvent event) { throw new UnsupportedOperationException("Gamepad events unsupported"); }
 
     @Override
     void close();

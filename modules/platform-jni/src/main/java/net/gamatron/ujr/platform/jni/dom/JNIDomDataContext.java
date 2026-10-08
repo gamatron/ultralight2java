@@ -6,132 +6,142 @@ import net.gamatron.ujr.api.dom.*;
 public final class JNIDomDataContext extends DomDataContext {
     private final DomDataLifetime lifetime;
     private JNIDomDataContext(long handle, DomDataLifetime lifetime, boolean owning) {
-        super(handle, value -> { try { destroy(value); } finally { if (owning) lifetime.owners.decrementAndGet(); } });
+        super(handle, value -> { synchronized(lifetime) { try { destroy(value); } finally { if (owning) lifetime.owners.decrementAndGet(); } } });
         this.lifetime = lifetime; if (owning) lifetime.owners.incrementAndGet();
     }
     public static JNIDomDataContext wrap(long handle) { return wrap(handle, new DomDataLifetime(), true); }
+    public static JNIDomDataContext wrapThreadSafe(long handle) { return wrap(handle, new DomDataLifetime(true), true); }
     static JNIDomDataContext wrap(long handle, DomDataLifetime lifetime, boolean owning) { return handle == 0 ? null : new JNIDomDataContext(handle, lifetime, owning); }
-    public boolean trackViewAttachment(net.gamatron.ujr.platform.jni.impl.JNIUlView view) { checkedHandle(this); return lifetime.attach(view); }
-    public void trackViewDetachment(net.gamatron.ujr.platform.jni.impl.JNIUlView view) { lifetime.detach(view); }
+    public Object lockForView() { return lifetime; }
+    public Object attachmentForView(net.gamatron.ujr.platform.jni.impl.JNIUlView view) { return lifetime.attachment(view); }
+    public boolean trackViewAttachment(net.gamatron.ujr.platform.jni.impl.JNIUlView view) { synchronized(lifetime) { checkedHandle(this); return lifetime.attach(view); } }
+    public void trackViewDetachment(net.gamatron.ujr.platform.jni.impl.JNIUlView view) { synchronized(lifetime) { lifetime.detach(view); } }
+    @Override protected Object operationLock() { return lifetime; }
+    @Override protected boolean requiresOwnerThread() { return !lifetime.threadSafe; }
     public long handleForView() { return checkedHandle(this); }
     private static native void destroy(long handle);
+    @Override public void withOwnerTurn(Runnable task) {
+        try { synchronized(lifetime) { nativeWithOwnerTurn(checkedHandle(this), task); } }
+        finally { java.lang.ref.Reference.reachabilityFence(this); }
+    }
+    private static native void nativeWithOwnerTurn(long handle, Runnable task);
     @Override public boolean postActionWithPayload(DomDataBinding binding, int slot, DomDataPayload[] payload) {
-        try { return nativePostActionWithPayload(checkedHandle(this), checkedHandle(binding), slot, payload); }
+        try { return DomDataLocks.call(lifetime, binding, () -> { return nativePostActionWithPayload(checkedHandle(this), checkedHandle(binding), slot, payload); }); }
         finally { java.lang.ref.Reference.reachabilityFence(this); java.lang.ref.Reference.reachabilityFence(binding); }
     }
     private static native boolean nativePostActionWithPayload(long handle, long binding, int slot, DomDataPayload[] payload);
     @Override public boolean postActionByName(String bindingName, String actionName, DomDataPayload[] payload) {
-        try { return nativePostActionByName(checkedHandle(this), bindingName, actionName, payload); }
+        try { synchronized(lifetime) { return nativePostActionByName(checkedHandle(this), bindingName, actionName, payload); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native boolean nativePostActionByName(long handle, String bindingName, String actionName, DomDataPayload[] payload);
     @Override public DomDataContext retain() {
-        try { return JNIDomDataContext.wrap(nativeRetain(checkedHandle(this)), lifetime, true); }
+        try { synchronized(lifetime) { return JNIDomDataContext.wrap(nativeRetain(checkedHandle(this)), lifetime, true); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeRetain(long handle);
     @Override public DomDataContext borrow() {
-        try { return JNIDomDataContext.wrap(nativeBorrow(checkedHandle(this)), lifetime, false); }
+        try { synchronized(lifetime) { return JNIDomDataContext.wrap(nativeBorrow(checkedHandle(this)), lifetime, false); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeBorrow(long handle);
     @Override public DomDataBinding bind(String name, DomDataType type_descriptor, java.util.function.Consumer<DomDataRecord> walk) {
-        try { return JNIDomDataBinding.wrap(nativeBind(checkedHandle(this), name, checkedHandle(type_descriptor), java.util.Objects.requireNonNull(walk)), lifetime); }
+        try { synchronized(lifetime) { return JNIDomDataBinding.wrap(nativeBind(checkedHandle(this), name, checkedHandle(type_descriptor), java.util.Objects.requireNonNull(walk)), lifetime); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); java.lang.ref.Reference.reachabilityFence(type_descriptor); }
     }
     private static native long nativeBind(long handle, String name, long type_descriptor, java.util.function.Consumer<DomDataRecord> walk);
     @Override public void sync() {
-        try { checkedHandle(this); boolean outer = lifetime.enterSync(); try { nativeSync(checkedHandle(this)); } finally { if (outer) lifetime.leaveSync(); } }
+        try { synchronized(lifetime) { checkedHandle(this); boolean outer = lifetime.enterSync(); try { nativeSync(checkedHandle(this)); } finally { if (outer) lifetime.leaveSync(); } } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native void nativeSync(long handle);
     @Override public long getGeneration() {
-        try { return nativeGetGeneration(checkedHandle(this)); }
+        try { synchronized(lifetime) { return nativeGetGeneration(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeGetGeneration(long handle);
     @Override public void setActionQueueCapacity(int capacity) {
-        try { nativeSetActionQueueCapacity(checkedHandle(this), capacity); }
+        try { synchronized(lifetime) { nativeSetActionQueueCapacity(checkedHandle(this), capacity); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native void nativeSetActionQueueCapacity(long handle, int capacity);
     @Override public int getActionQueueCapacity() {
-        try { return nativeGetActionQueueCapacity(checkedHandle(this)); }
+        try { synchronized(lifetime) { return nativeGetActionQueueCapacity(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native int nativeGetActionQueueCapacity(long handle);
     @Override public boolean stageChangeBool(DomDataBinding binding, int slot, boolean value) {
-        try { return nativeStageChangeBool(checkedHandle(this), checkedHandle(binding), slot, value); }
+        try { return DomDataLocks.call(lifetime, binding, () -> { return nativeStageChangeBool(checkedHandle(this), checkedHandle(binding), slot, value); }); }
         finally { java.lang.ref.Reference.reachabilityFence(this); java.lang.ref.Reference.reachabilityFence(binding); }
     }
     private static native boolean nativeStageChangeBool(long handle, long binding, int slot, boolean value);
     @Override public boolean stageChangeInt64(DomDataBinding binding, int slot, long value) {
-        try { return nativeStageChangeInt64(checkedHandle(this), checkedHandle(binding), slot, value); }
+        try { return DomDataLocks.call(lifetime, binding, () -> { return nativeStageChangeInt64(checkedHandle(this), checkedHandle(binding), slot, value); }); }
         finally { java.lang.ref.Reference.reachabilityFence(this); java.lang.ref.Reference.reachabilityFence(binding); }
     }
     private static native boolean nativeStageChangeInt64(long handle, long binding, int slot, long value);
     @Override public boolean stageChangeDouble(DomDataBinding binding, int slot, double value) {
-        try { return nativeStageChangeDouble(checkedHandle(this), checkedHandle(binding), slot, value); }
+        try { return DomDataLocks.call(lifetime, binding, () -> { return nativeStageChangeDouble(checkedHandle(this), checkedHandle(binding), slot, value); }); }
         finally { java.lang.ref.Reference.reachabilityFence(this); java.lang.ref.Reference.reachabilityFence(binding); }
     }
     private static native boolean nativeStageChangeDouble(long handle, long binding, int slot, double value);
     @Override public boolean stageChangeString(DomDataBinding binding, int slot, String value) {
-        try { return nativeStageChangeString(checkedHandle(this), checkedHandle(binding), slot, value); }
+        try { return DomDataLocks.call(lifetime, binding, () -> { return nativeStageChangeString(checkedHandle(this), checkedHandle(binding), slot, value); }); }
         finally { java.lang.ref.Reference.reachabilityFence(this); java.lang.ref.Reference.reachabilityFence(binding); }
     }
     private static native boolean nativeStageChangeString(long handle, long binding, int slot, String value);
     @Override public boolean stageChangeColor(DomDataBinding binding, int slot, DomColor value) {
-        try { return nativeStageChangeColor(checkedHandle(this), checkedHandle(binding), slot, value); }
+        try { return DomDataLocks.call(lifetime, binding, () -> { return nativeStageChangeColor(checkedHandle(this), checkedHandle(binding), slot, value); }); }
         finally { java.lang.ref.Reference.reachabilityFence(this); java.lang.ref.Reference.reachabilityFence(binding); }
     }
     private static native boolean nativeStageChangeColor(long handle, long binding, int slot, DomColor value);
     @Override public boolean postAction(DomDataBinding binding, int slot) {
-        try { return nativePostAction(checkedHandle(this), checkedHandle(binding), slot); }
+        try { return DomDataLocks.call(lifetime, binding, () -> { return nativePostAction(checkedHandle(this), checkedHandle(binding), slot); }); }
         finally { java.lang.ref.Reference.reachabilityFence(this); java.lang.ref.Reference.reachabilityFence(binding); }
     }
     private static native boolean nativePostAction(long handle, long binding, int slot);
     @Override public void postTask(java.util.function.Consumer<DomDocument> task) {
-        try { nativePostTask(checkedHandle(this), java.util.Objects.requireNonNull(task)); }
+        try { synchronized(lifetime) { nativePostTask(checkedHandle(this), java.util.Objects.requireNonNull(task)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native void nativePostTask(long handle, java.util.function.Consumer<DomDocument> task);
     @Override public void postTaskOnce(java.util.function.Consumer<DomDocument> task) {
-        try { nativePostTaskOnce(checkedHandle(this), java.util.Objects.requireNonNull(task)); }
+        try { synchronized(lifetime) { nativePostTaskOnce(checkedHandle(this), java.util.Objects.requireNonNull(task)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native void nativePostTaskOnce(long handle, java.util.function.Consumer<DomDocument> task);
     @Override public void defineFormat(String name, java.util.function.Function<DomDataValue, String> callback) {
-        try { nativeDefineFormat(checkedHandle(this), name, callback); }
+        try { synchronized(lifetime) { nativeDefineFormat(checkedHandle(this), name, callback); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native void nativeDefineFormat(long handle, String name, java.util.function.Function<DomDataValue, String> callback);
     @Override public long acquirePublished() {
-        try { checkedHandle(this); lifetime.requireUnattached(); lifetime.publishedEpoch++; return nativeAcquirePublished(checkedHandle(this)); }
+        try { synchronized(lifetime) { checkedHandle(this); lifetime.requireUnattached(); lifetime.publishedEpoch++; return nativeAcquirePublished(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeAcquirePublished(long handle);
     @Override public long getPublishedGeneration() {
-        try { return nativeGetPublishedGeneration(checkedHandle(this)); }
+        try { synchronized(lifetime) { return nativeGetPublishedGeneration(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeGetPublishedGeneration(long handle);
     @Override public DomDataTable getPublishedTable(String name) {
-        try { lifetime.requireUnattached(); long epoch = lifetime.publishedEpoch; return JNIDomDataTable.wrap(nativeGetPublishedTable(checkedHandle(this), name), () -> !isClosed() && lifetime.publishedEpoch == epoch, lifetime, false); }
+        try { synchronized(lifetime) { lifetime.requireUnattached(); long epoch = lifetime.publishedEpoch; return JNIDomDataTable.wrap(nativeGetPublishedTable(checkedHandle(this), name), () -> !isClosed() && lifetime.publishedEpoch == epoch, lifetime, false); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeGetPublishedTable(long handle, String name);
     @Override public void reportDrop(String name, String reason) {
-        try { nativeReportDrop(checkedHandle(this), name, reason); }
+        try { synchronized(lifetime) { nativeReportDrop(checkedHandle(this), name, reason); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native void nativeReportDrop(long handle, String name, String reason);
     @Override public String getSchema() {
-        try { return nativeGetSchema(checkedHandle(this)); }
+        try { synchronized(lifetime) { return nativeGetSchema(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native String nativeGetSchema(long handle);
     @Override public boolean dumpSchema(String path, int when) {
-        try { return nativeDumpSchema(checkedHandle(this), path, when); }
+        try { synchronized(lifetime) { return nativeDumpSchema(checkedHandle(this), path, when); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native boolean nativeDumpSchema(long handle, String path, int when);

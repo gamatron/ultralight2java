@@ -4,6 +4,8 @@ package net.gamatron.ujr.api.dom;
 /** Owning SDK 2.0 DOM handle. Close it when finished; navigation does not keep its page alive. */
 public abstract class DomDataContext extends DomObject {
     protected DomDataContext(long handle, java.util.function.LongConsumer destroy) { super(handle, destroy); }
+    /** Typed binding for {@code ulDOMDataContextWithOwnerTurn}. */
+    public abstract void withOwnerTurn(Runnable task);
     /** Typed binding for {@code ulDOMDataContextPostActionWithPayload}. */
     public abstract boolean postActionWithPayload(DomDataBinding binding, int slot, DomDataPayload[] payload);
     /** Typed binding for {@code ulDOMDataContextPostActionByName}. */

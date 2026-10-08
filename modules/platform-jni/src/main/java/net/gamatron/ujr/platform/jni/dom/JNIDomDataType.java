@@ -7,6 +7,7 @@ public final class JNIDomDataType extends DomDataType {
     private JNIDomDataType(long handle, boolean owning) { super(handle, owning ? JNIDomDataType::destroy : ignored -> {}); }
     public static JNIDomDataType wrap(long handle) { return handle == 0 ? null : new JNIDomDataType(handle, true); }
     static JNIDomDataType borrow(long handle) { return handle == 0 ? null : new JNIDomDataType(handle, false); }
+    @Override protected boolean requiresOwnerThread() { return false; }
     public long handleForView() { return checkedHandle(this); }
     private static native void destroy(long handle);
     @Override public DomMetadata getEntryMetadata(int index, int metadataIndex) {

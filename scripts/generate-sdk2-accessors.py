@@ -20,6 +20,10 @@ editor_body = re.search(r'enum class EditorCommand : uint8_t\s*\{(.*?)\};', edit
 editor_body = re.sub(r'//[^\n]*', '', editor_body)
 editor_commands = [entry.strip().split('=')[0].strip() for entry in editor_body.split(',') if entry.strip()]
 enums['UlEditorCommand'] = ('EditorCommand', editor_commands)
+for enum_name in ('EditableType', 'InputMode', 'EnterKeyHint'):
+    body = re.search(r'enum class '+enum_name+r' : uint8_t\s*\{(.*?)\};', editor_header, re.S)[1]
+    body = re.sub(r'//[^\n]*', '', body)
+    enums['Ul'+enum_name] = (enum_name, [entry.strip().split('=')[0].strip() for entry in body.split(',') if entry.strip()])
 def constant(name):
     return re.sub(r'(?<!^)(?=[A-Z])', '_', name).upper()
 for name, (_, values) in enums.items():

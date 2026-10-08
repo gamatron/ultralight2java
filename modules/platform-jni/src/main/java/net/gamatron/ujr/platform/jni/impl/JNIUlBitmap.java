@@ -16,6 +16,11 @@ import java.lang.ref.WeakReference;
 import java.util.Objects;
 
 public class JNIUlBitmap implements UlBitmap, NativePixelBufferHolder, NativeResource {
+    @Override public boolean isCompressed() { validateNativeResource(); return nativeIsCompressed(); }
+    private native boolean nativeIsCompressed();
+    @Override public UltralightBuffer encodePNG(boolean convertToRGBA,boolean convertToStraightAlpha) { validateNativeResource(); return nativeEncodePNG(convertToRGBA,convertToStraightAlpha); }
+    private native UltralightBuffer nativeEncodePNG(boolean convertToRGBA,boolean convertToStraightAlpha);
+
     @NativeAccess
     private long handle;
     @NativeAccess private long identity;

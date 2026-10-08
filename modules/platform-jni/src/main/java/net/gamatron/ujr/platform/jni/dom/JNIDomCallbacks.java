@@ -10,6 +10,12 @@ import java.util.function.BiConsumer;
 public final class JNIDomCallbacks {
     private JNIDomCallbacks() {}
     @SuppressWarnings("unchecked")
+    public static boolean filter(Object callback, long triggers, String origin, boolean mainFrame, boolean rulesAllow) {
+        try (var borrowed = JNIDomTriggers.borrow(triggers)) {
+            return ((java.util.function.Predicate<DomTriggersInjectionRequest>)callback).test(new DomTriggersInjectionRequest(borrowed, origin, mainFrame, rulesAllow));
+        }
+    }
+    @SuppressWarnings("unchecked")
     public static void record(Object callback, long record, long unused) {
         var active = new java.util.concurrent.atomic.AtomicBoolean(true);
         try (var value = JNIDomDataRecord.wrap(record, active::get)) {

@@ -9,7 +9,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class UJRFullExample {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
         Logger logger = LogManager.getLogger(UJRFullExample.class);
         logger.info("Starting Ultralight Java full example...");
 
@@ -132,7 +132,12 @@ public class UJRFullExample {
         UltralightBitmapSurface surface = (UltralightBitmapSurface) view.surface();
         UltralightBitmap bitmap = surface.bitmap();
         String output = args.length > 1 ? args[1] : "test.png";
-        if (!bitmap.writePNG(output)) throw new IllegalStateException("Failed to save " + output);
+        try (var encoded = bitmap.encodePNG()) {
+            if (encoded == null) throw new IllegalStateException("Failed to encode " + output);
+            var bytes = encoded.asByteBuffer().duplicate();
+            var copy = new byte[bytes.remaining()]; bytes.get(copy);
+            java.nio.file.Files.write(java.nio.file.Path.of(output),copy);
+        }
         }
 
         // After we are done using the library, we should tell it to perform cleanup

@@ -26,3 +26,12 @@ dependencies {
     implementation("org.apache.logging.log4j:log4j-api")
     runtimeOnly("org.apache.logging.log4j:log4j-core")
 }
+
+tasks.register<JavaExec>("pageScriptExample") {
+    group = "verification"
+    description = "Run SDK 2 page JavaScript handles and DOM interoperability"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set(application.mainClass)
+    jvmArgs(application.applicationDefaultJvmArgs)
+    args("--page")
+}

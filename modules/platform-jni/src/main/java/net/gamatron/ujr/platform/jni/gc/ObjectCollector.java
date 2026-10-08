@@ -123,13 +123,16 @@ public class ObjectCollector {
 
         LIVE.get().remove(found);
         OWNERS.remove(collector);
+        Object retained = object instanceof NativeResource ? ((NativeResource)object).retainForNativeCleanup() : null;
         found.invalidateIfReachable();
         found.clear();
-        nativeCollect(new long[] { collector, 0 });
+        try { nativeCollect(new long[] { collector, 0 }); }
+        finally { java.lang.ref.Reference.reachabilityFence(retained); }
     }
 
     /** Releases all live View and Session wrappers before releasing their renderer. */
     public static void disposeRenderer(Object renderer, long rendererCollector) {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
         validateOwner(rendererCollector);
         ArrayList<NativeCollectedObjectReference> selected = new ArrayList<>();
         NativeCollectedObjectReference rendererReference = null;
@@ -149,26 +152,34 @@ public class ObjectCollector {
         Collections.reverse(selected);
         selected.add(rendererReference);
         long[] collectors = new long[selected.size() + 1];
+        ArrayList<Object> retained = new ArrayList<>();
         for (int i = 0; i < selected.size(); i++) {
             NativeCollectedObjectReference reference = selected.get(i);
+            Object object = reference.getLiveObject();
+            if (object instanceof NativeResource) retained.add(((NativeResource)object).retainForNativeCleanup());
             collectors[i] = reference.getCollector();
             OWNERS.remove(reference.getCollector());
             LIVE.get().remove(reference);
             reference.invalidateIfReachable();
             reference.clear();
         }
-        nativeCollect(collectors);
+        try { nativeCollect(collectors); }
+        finally { java.lang.ref.Reference.reachabilityFence(retained); }
     }
 
     /** Release all handles at environment shutdown, even those still reachable from Java.
      * All objects from this environment are invalid after this call. */
     public static void collectAll() {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
         processJavaCleanup();
         ArrayList<NativeCollectedObjectReference> refs = new ArrayList<>(LIVE.get());
         Collections.reverse(refs);
         LIVE.get().clear();
         long[] handles = new long[refs.size() + 1];
+        ArrayList<Object> retained = new ArrayList<>();
         for (int i = 0; i < refs.size(); i++) {
+            Object object = refs.get(i).getLiveObject();
+            if (object instanceof NativeResource) retained.add(((NativeResource)object).retainForNativeCleanup());
             handles[i] = refs.get(i).getCollector();
             OWNERS.remove(refs.get(i).getCollector());
             refs.get(i).invalidateIfReachable();
@@ -177,6 +188,7 @@ public class ObjectCollector {
         try {
             nativeCollect(handles);
         } finally {
+            java.lang.ref.Reference.reachabilityFence(retained);
             while (QUEUE.get().poll() != null) { /* discard already disposed references */ }
             LIVE.remove();
             QUEUE.remove();

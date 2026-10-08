@@ -14,6 +14,27 @@ import java.net.InetAddress;
 import java.util.Objects;
 
 public class JNIUlRenderer implements UlRenderer, NativeResource {
+    private net.gamatron.ujr.api.listener.UltralightGCListener gcListenerDelegate;
+    @Override public void setGCListener(net.gamatron.ujr.api.listener.UltralightGCListener listener) {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy(); validateNativeResource();
+        nativeSetGCListener(listener == null ? null : new net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlGCListener(this, listener));
+        gcListenerDelegate = listener;
+    }
+    private native void nativeSetGCListener(net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlGCListener listener);
+    @Override public net.gamatron.ujr.api.listener.UltralightGCListener gcListener() { validateNativeResource(); return gcListenerDelegate; }
+    @Override public net.gamatron.ujr.api.listener.UltralightGCInfo gcStatus() { validateNativeResource(); return nativeGCStatus(); }
+    private native net.gamatron.ujr.api.listener.UltralightGCInfo nativeGCStatus();
+
+    @Override public synchronized void postTask(Runnable task) {
+        if (collector == 0) throw new IllegalStateException("Renderer is closed");
+        nativePostTask(java.util.Objects.requireNonNull(task), 0, false);
+    }
+    @Override public synchronized void postDelayedTask(double delayMillis, Runnable task) {
+        if (collector == 0) throw new IllegalStateException("Renderer is closed");
+        if (!Double.isFinite(delayMillis) || delayMillis < 0) throw new IllegalArgumentException("Invalid task delay");
+        nativePostTask(java.util.Objects.requireNonNull(task), delayMillis, true);
+    }
+    private native void nativePostTask(Runnable task, double delayMillis, boolean delayed);
     @NativeAccess
     private long handle;
     @NativeAccess private long identity;
@@ -109,20 +130,42 @@ public class JNIUlRenderer implements UlRenderer, NativeResource {
     @Override
     public void setGamepadDetails(long index, String id, long axisCount, long buttonCount) {
         validateNativeResource();
-        nativeSetGamepadDetails(index, id, axisCount, buttonCount);
+        requireGamepadUInt32(index); requireGamepadUInt32(axisCount); requireGamepadUInt32(buttonCount);
+        nativeSetGamepadDetails(index, Objects.requireNonNull(id, "id"), axisCount, buttonCount);
     }
 
     private native void nativeSetGamepadDetails(long index, String id, long axisCount, long buttonCount);
 
+    private static void requireGamepadUInt32(long value) {
+        if (value < 0 || value > 0xffff_ffffL) throw new IllegalArgumentException("Gamepad index/count must be uint32");
+    }
+    @Override public void fireGamepadEvent(net.gamatron.ujr.api.event.UlGamepadEvent event) {
+        validateNativeResource(); Objects.requireNonNull(event, "event");
+        nativeFireGamepadEvent(event.type().ordinal(), event.index());
+    }
+    private native void nativeFireGamepadEvent(int type, long index);
+    @Override public void fireGamepadAxisEvent(net.gamatron.ujr.api.event.UlGamepadAxisEvent event) {
+        validateNativeResource(); Objects.requireNonNull(event, "event");
+        nativeFireGamepadAxisEvent(event.index(), event.axisIndex(), event.value());
+    }
+    private native void nativeFireGamepadAxisEvent(long index, long axisIndex, double value);
+    @Override public void fireGamepadButtonEvent(net.gamatron.ujr.api.event.UlGamepadButtonEvent event) {
+        validateNativeResource(); Objects.requireNonNull(event, "event");
+        nativeFireGamepadButtonEvent(event.index(), event.buttonIndex(), event.value());
+    }
+    private native void nativeFireGamepadButtonEvent(long index, long buttonIndex, double value);
+
     @Override
     public void close() {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
         if (collector == 0) return;
         UltralightJava.getActiveInstance().validateThread();
         ObjectCollector.disposeRenderer(this, collector);
     }
 
     @Override
-    public void invalidateNativeResource() {
+    public synchronized void invalidateNativeResource() {
+        gcListenerDelegate = null;
         handle = 0;
         collector = 0;
     }

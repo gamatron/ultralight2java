@@ -20,6 +20,9 @@ public interface NativeResource extends AutoCloseable {
     /** Opaque collector identity used to enforce owner-thread affinity. */
     long nativeCollectorHandle();
 
+    /** Java callback delegates needed until native teardown has completed. */
+    default Object retainForNativeCleanup() { return null; }
+
     @Override
     void close();
 }

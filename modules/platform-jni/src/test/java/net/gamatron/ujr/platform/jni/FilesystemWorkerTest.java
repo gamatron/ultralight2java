@@ -25,17 +25,24 @@ class FilesystemWorkerTest {
     void externalStylesheetRunsOnWorkerAndFailuresReachJava() throws Exception {
         Thread owner = Thread.currentThread();
         AtomicReference<Thread> worker = new AtomicReference<>();
+        AtomicReference<Thread> failingWorker = new AtomicReference<>();
         java.util.concurrent.atomic.AtomicBoolean releaseLoaded = new java.util.concurrent.atomic.AtomicBoolean();
         IllegalStateException releaseFailure = new IllegalStateException("buffer release failure");
         IllegalStateException expected = new IllegalStateException("filesystem worker failure");
         UltralightFilesystem filesystem = new UltralightFilesystem() {
             @Override public boolean fileExists(String path) {
-                if (path.endsWith("broken.css")) throw expected;
+                if (path.endsWith("broken.css")) return true;
                 return (path.endsWith("fixture.css") || path.endsWith("release.css")) || path.startsWith("resources/");
             }
             @Override public String getFileMimeType(String path) { return "text/css"; }
             @Override public String getFileCharset(String path) { return "utf-8"; }
             @Override public UltralightBuffer openFile(String path) throws IOException {
+                // SDK platforms may open a resource without first checking FileExists.
+                // Exercise the actual worker operation rather than assuming callback ordering.
+                if (path.endsWith("broken.css")) {
+                    failingWorker.set(Thread.currentThread());
+                    throw expected;
+                }
                 byte[] bytes;
                 if ((path.endsWith("fixture.css") || path.endsWith("release.css"))) {
                     worker.set(Thread.currentThread());
@@ -76,12 +83,16 @@ class FilesystemWorkerTest {
             assertTrue(worker.get().isDaemon());
             assertNotSame(owner, worker.get(), "Exercise an SDK worker, not the Java owner thread");
 
-            view.loadHTML("<link rel='stylesheet' href='file:///broken.css'><body>Failure</body>", "file:///index.html");
+            long loadedDeadline=System.nanoTime()+Duration.ofSeconds(10).toNanos();
+            while(view.isLoading() && System.nanoTime()<loadedDeadline) { renderer.update(); Thread.sleep(10); }
+            assertFalse(view.isLoading(),"First CSS page must finish before navigating");
+            view.loadHTML("<link rel='stylesheet' href='file:///broken.css'><body>Failure</body>", "file:///failure.html");
             var actual = assertThrows(IllegalStateException.class, () -> {
                 long end = System.nanoTime() + Duration.ofSeconds(10).toNanos();
                 while (System.nanoTime() < end) { renderer.update(); Thread.sleep(10); }
             });
             assertSame(expected, actual, "Preserve the original Java exception across the worker boundary");
+            assertNotNull(failingWorker.get()); assertNotSame(owner,failingWorker.get()); assertTrue(failingWorker.get().isDaemon());
             view.loadHTML("<link rel='stylesheet' href='file:///release.css'><body>Release</body>", "file:///index.html");
             var released = assertThrows(IllegalStateException.class, () -> {
                 long end = System.nanoTime() + Duration.ofSeconds(10).toNanos();

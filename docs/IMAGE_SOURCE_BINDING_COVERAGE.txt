@@ -1,0 +1,16 @@
+Coverage scope: SDK 2.0.0-beta.2 CAPI_ImageSource.h (12 exports)
+Implemented using typed C++ ImageSource/Bitmap RefPtr APIs:
+ulCreateImageSourceFromTexture -> UltralightImageSource.fromTexture
+ulCreateImageSourceFromBitmap -> UltralightImageSource.fromBitmap
+ulDestroyImageSource -> close
+ulImageSourceInvalidate -> invalidate
+ulImageSourceGetWidth -> width
+ulImageSourceGetHeight -> height
+ulImageSourceGetTextureId -> textureId
+ulImageSourceGetTextureUV -> textureUV
+ulImageSourceGetBitmap -> bitmap (owning reference)
+ulImageSourceProviderAddImageSource -> UltralightPlatform.addImageSource
+ulImageSourceProviderRemoveImageSource -> UltralightPlatform.removeImageSource
+ulImageSourceProviderGetImageSource -> UltralightPlatform.getImageSource (owning reference)
+Outstanding exports in this header: none
+C++-only listener interfaces are outside this C API scope.

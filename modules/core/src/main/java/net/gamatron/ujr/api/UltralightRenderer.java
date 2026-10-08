@@ -12,6 +12,14 @@ import java.net.InetAddress;
  * painting, network requests, and event dispatch.
  */
 public class UltralightRenderer implements AutoCloseable {
+    public void setGCListener(net.gamatron.ujr.api.listener.UltralightGCListener listener) { renderer.setGCListener(listener); }
+    public net.gamatron.ujr.api.listener.UltralightGCListener gcListener() { return renderer.gcListener(); }
+    public net.gamatron.ujr.api.listener.UltralightGCInfo gcStatus() { return renderer.gcStatus(); }
+
+    /** Post from any thread. Runs once on the renderer thread during a future update(). */
+    public void postTask(Runnable task) { renderer.postTask(task); }
+    /** Minimum delay in milliseconds; delivery waits for update(), not a background timer. */
+    public void postDelayedTask(double delayMillis, Runnable task) { renderer.postDelayedTask(delayMillis, task); }
     // Cache the instance per thread, as only one can exist
     private static final ThreadLocal<UltralightRenderer> THREAD_INSTANCE = new ThreadLocal<>();
 
@@ -197,11 +205,12 @@ public class UltralightRenderer implements AutoCloseable {
         THREAD_INSTANCE.remove();
     }
 
-    // TODO: FireGamepadEvent
-
-    // TODO: FireGamepadAxisEvent
-
-    // TODO: FireGamepadButtonEvent
+    /** Deliver a connection change on the renderer thread after describing the slot. */
+    public void fireGamepadEvent(net.gamatron.ujr.api.event.UlGamepadEvent event) { renderer.fireGamepadEvent(event); }
+    /** Deliver an axis change for a connected slot on the renderer thread. */
+    public void fireGamepadAxisEvent(net.gamatron.ujr.api.event.UlGamepadAxisEvent event) { renderer.fireGamepadAxisEvent(event); }
+    /** Deliver a button change for a connected slot on the renderer thread. */
+    public void fireGamepadButtonEvent(net.gamatron.ujr.api.event.UlGamepadButtonEvent event) { renderer.fireGamepadButtonEvent(event); }
 
 
     @Override

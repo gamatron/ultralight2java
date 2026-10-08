@@ -550,6 +550,9 @@ namespace ujr {
                     case kJSTypeObject:
                         j_type = JSType::OBJECT.get(env);
                         break;
+                    case kJSTypeBigInt:
+                        j_type = JSType::BIG_INT.get(env);
+                        break;
                     case kJSTypeSymbol:
                         j_type = JSType::SYMBOL.get(env);
                         break;

@@ -19,6 +19,69 @@ import net.gamatron.ujr.platform.jni.wrapper.clipboard.JNIUlClipboard;
 import java.util.Objects;
 
 public class JNIUlPlatform implements UlPlatform, NativeResource {
+    @Override public net.gamatron.ujr.api.image.UltralightImageSource createImageSource(net.gamatron.ujr.api.bitmap.UltralightBitmap bitmap) {
+        validateNativeResource(); return net.gamatron.ujr.platform.jni.image.JNIUlImageSource.create(bitmap);
+    }
+    @Override public net.gamatron.ujr.api.image.UltralightImageSource createImageSource(long width,long height,long textureId,net.gamatron.ujr.api.math.FloatRect uv,net.gamatron.ujr.api.bitmap.UltralightBitmap bitmap) {
+        validateNativeResource(); return net.gamatron.ujr.platform.jni.image.JNIUlImageSource.create(width,height,textureId,uv,bitmap);
+    }
+    private static void checkImageId(String id) {
+        Objects.requireNonNull(id,"id");
+        if (id.isEmpty() || id.indexOf(0) >= 0 || id.indexOf('\n') >= 0 || id.indexOf('\r') >= 0) throw new IllegalArgumentException("Invalid IMGSRC identifier");
+    }
+    @Override public void addImageSource(String id,net.gamatron.ujr.api.image.UltralightImageSource source) {
+        validateNativeResource(); checkImageId(id); Objects.requireNonNull(source,"source");
+        if (!(source instanceof net.gamatron.ujr.platform.jni.image.JNIUlImageSource)) throw new IllegalArgumentException("Image belongs to another provider");
+        var value = (net.gamatron.ujr.platform.jni.image.JNIUlImageSource)source; value.validateNativeResource();
+        try { nativeAddImageSource(id,value); } finally { java.lang.ref.Reference.reachabilityFence(source); }
+    }
+    private native void nativeAddImageSource(String id,net.gamatron.ujr.platform.jni.image.JNIUlImageSource source);
+    @Override public void removeImageSource(String id) { validateNativeResource(); checkImageId(id); nativeRemoveImageSource(id); }
+    private native void nativeRemoveImageSource(String id);
+    @Override public net.gamatron.ujr.api.image.UltralightImageSource getImageSource(String id) { validateNativeResource(); checkImageId(id); return nativeGetImageSource(id); }
+    private native net.gamatron.ujr.platform.jni.image.JNIUlImageSource nativeGetImageSource(String id);
+
+    private net.gamatron.ujr.api.thread.UltralightThreadFactory threadFactoryDelegate;
+    @Override public void setThreadFactory(net.gamatron.ujr.api.thread.UltralightThreadFactory factory) {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy(); validateNativeResource();
+        nativeSetThreadFactory(factory == null ? null : new net.gamatron.ujr.platform.jni.wrapper.thread.JNIUlThreadFactory(factory)); threadFactoryDelegate = factory;
+    }
+    private native void nativeSetThreadFactory(net.gamatron.ujr.platform.jni.wrapper.thread.JNIUlThreadFactory factory);
+    @Override public net.gamatron.ujr.api.thread.UltralightThreadFactory threadFactory() { validateNativeResource(); return threadFactoryDelegate; }
+
+    private net.gamatron.ujr.api.audio.UltralightAudioOutput audioOutputDelegate;
+    @Override public void setAudioOutput(net.gamatron.ujr.api.audio.UltralightAudioOutput output) {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy(); validateNativeResource();
+        nativeSetAudioOutput(output == null ? null : new net.gamatron.ujr.platform.jni.wrapper.audio.JNIUlAudioOutput(output));
+        audioOutputDelegate = output;
+    }
+    private native void nativeSetAudioOutput(net.gamatron.ujr.platform.jni.wrapper.audio.JNIUlAudioOutput output);
+    @Override public net.gamatron.ujr.api.audio.UltralightAudioOutput audioOutput() { validateNativeResource(); return audioOutputDelegate; }
+
+    private net.gamatron.ujr.api.profiler.UltralightProfiler profilerDelegate;
+    private String profilerTracePath;
+    @Override public void setProfiler(net.gamatron.ujr.api.profiler.UltralightProfiler profiler) {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy(); validateNativeResource();
+        nativeSetProfiler(profiler == null ? null : new net.gamatron.ujr.platform.jni.wrapper.profiler.JNIUlProfiler(profiler));
+        profilerDelegate = profiler; profilerTracePath = null;
+    }
+    private native void nativeSetProfiler(net.gamatron.ujr.platform.jni.wrapper.profiler.JNIUlProfiler profiler);
+    @Override public net.gamatron.ujr.api.profiler.UltralightProfiler profiler() { validateNativeResource(); return profilerDelegate; }
+    @Override public void setPerfettoProfiler(String path) {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy(); validateNativeResource(); Objects.requireNonNull(path, "path");
+        if (path.isEmpty() || path.indexOf(0) >= 0) throw new IllegalArgumentException("Invalid Perfetto output path");
+        nativeSetPerfettoProfiler(path); profilerDelegate = null; profilerTracePath = path;
+    }
+    private native void nativeSetPerfettoProfiler(String path);
+    @Override public String perfettoProfilerPath() { validateNativeResource(); return profilerTracePath; }
+
+    // BEGIN SDK URL API
+    @Override public net.gamatron.ujr.api.url.UltralightURL parse(String url_string) { validateNativeResource(); return net.gamatron.ujr.platform.jni.url.JNIUltralightURL.parse(url_string); }
+    @Override public net.gamatron.ujr.api.url.UltralightURL fromFilePath(String file_path) { validateNativeResource(); return net.gamatron.ujr.platform.jni.url.JNIUltralightURL.fromFilePath(file_path); }
+    @Override public String encodeComponent(String component) { validateNativeResource(); return net.gamatron.ujr.platform.jni.url.JNIUltralightURL.encodeComponent(component); }
+    @Override public String decodeComponent(String encoded) { validateNativeResource(); return net.gamatron.ujr.platform.jni.url.JNIUltralightURL.decodeComponent(encoded); }
+    // END SDK URL API
+
     @NativeAccess
     private long handle;
     @NativeAccess private long identity;
@@ -41,6 +104,13 @@ public class JNIUlPlatform implements UlPlatform, NativeResource {
     @Override
     public String version() { validateNativeResource(); return nativeVersion(); }
     private native String nativeVersion();
+    @Override public net.gamatron.ujr.api.dom.DomColor parseColor(String css) {
+        validateNativeResource(); if (css != null && css.indexOf('\0') >= 0) throw new IllegalArgumentException("Embedded NUL in CSS color");
+        return nativeParseColor(css);
+    }
+    private native net.gamatron.ujr.api.dom.DomColor nativeParseColor(String css);
+    @Override public String colorToHexString(net.gamatron.ujr.api.dom.DomColor color) { validateNativeResource(); return nativeColorToHexString(Objects.requireNonNull(color)); }
+    private native String nativeColorToHexString(net.gamatron.ujr.api.dom.DomColor color);
 
     @Override
     public void setConfig(UlConfig config) {
@@ -136,13 +206,17 @@ public class JNIUlPlatform implements UlPlatform, NativeResource {
 
     @Override
     public void close() {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
         if (nativeCollector == 0) return;
         UltralightJava.getActiveInstance().validateThread();
+        nativeValidateServiceClose();
         ObjectCollector.dispose(this, nativeCollector);
     }
+    private native void nativeValidateServiceClose();
 
     @Override
     public void invalidateNativeResource() {
+        profilerDelegate = null; profilerTracePath = null; audioOutputDelegate = null; threadFactoryDelegate = null;
         handle = 0;
         nativeCollector = 0;
         loggerDelegate = null;
@@ -157,6 +231,7 @@ public class JNIUlPlatform implements UlPlatform, NativeResource {
     }
 
     @Override public long nativeCollectorHandle() { return nativeCollector; }
+    @Override public Object retainForNativeCleanup() { return new Object[]{profilerDelegate, audioOutputDelegate, threadFactoryDelegate}; }
 
     @Override
     public boolean equals(Object o) {

@@ -11,13 +11,33 @@ import net.gamatron.ujr.api.surface.UltralightSurface;
 
 public interface UlView extends AutoCloseable {
     default net.gamatron.ujr.api.dom.DomDocument domDocument() { throw new UnsupportedOperationException("DOM is unsupported by this platform"); }
+    default net.gamatron.ujr.api.dom.DomJSContext jsContext() { throw new UnsupportedOperationException("SDK page scripting is unsupported by this platform"); }
+    default boolean setComposition(String text, net.gamatron.ujr.api.editor.CompositionSegment[] segments, net.gamatron.ujr.api.editor.CompositionRange selection) { throw new UnsupportedOperationException("Editor composition unsupported"); }
+    default net.gamatron.ujr.api.math.FloatRect caretBounds() { throw new UnsupportedOperationException("Editor geometry unsupported"); }
+    default net.gamatron.ujr.api.math.FloatRect compositionBounds() { throw new UnsupportedOperationException("Editor geometry unsupported"); }
+    default net.gamatron.ujr.api.math.FloatRect compositionCharacterBounds(long index) { throw new UnsupportedOperationException("Editor geometry unsupported"); }
+    default net.gamatron.ujr.api.editor.CompositionRange selectionOffsets() { throw new UnsupportedOperationException("Editor offsets unsupported"); }
+    default net.gamatron.ujr.api.editor.CompositionRange compositionOffsets() { throw new UnsupportedOperationException("Editor offsets unsupported"); }
+    default void setEditorListener(net.gamatron.ujr.api.listener.UltralightEditorListener listener) { throw new UnsupportedOperationException("Editor listener unsupported"); }
+    default net.gamatron.ujr.api.listener.UltralightEditorListener editorListener() { throw new UnsupportedOperationException("Editor listener unsupported"); }
+    default void setDownloadListener(net.gamatron.ujr.api.listener.UltralightDownloadListener listener) { throw new UnsupportedOperationException("Download listener unsupported"); }
+    default net.gamatron.ujr.api.listener.UltralightDownloadListener downloadListener() { throw new UnsupportedOperationException("Download listener unsupported"); }
+    default void setNetworkListener(net.gamatron.ujr.api.listener.UltralightNetworkListener listener) { throw new UnsupportedOperationException("Network listener unsupported"); }
+    default net.gamatron.ujr.api.listener.UltralightNetworkListener networkListener() { throw new UnsupportedOperationException("Network listener unsupported"); }
+    default net.gamatron.ujr.api.dom.DomJSAPI createJSAPI(String rootPath) { throw new UnsupportedOperationException("JSAPI unsupported"); }
+    default net.gamatron.ujr.api.dom.DomJSClass createJSClass(String name) { throw new UnsupportedOperationException("JSClass unsupported"); }
+    default boolean attachJSAPI(net.gamatron.ujr.api.dom.DomJSAPI api, int flags, String[] origins) { throw new UnsupportedOperationException("JSAPI unsupported"); }
+    default void detachJSAPI(net.gamatron.ujr.api.dom.DomJSAPI api) { throw new UnsupportedOperationException("JSAPI unsupported"); }
+    default void setJSAPIInjectionFilter(java.util.function.Predicate<net.gamatron.ujr.api.dom.DomJSAPIInjectionRequest> filter) { throw new UnsupportedOperationException("JSAPI unsupported"); }
     default net.gamatron.ujr.api.dom.DomTriggers createDOMTriggers() { throw new UnsupportedOperationException("DOM is unsupported by this platform"); }
     default net.gamatron.ujr.api.dom.DomDataTypeBuilder createDOMDataTypeBuilder(String name) { throw new UnsupportedOperationException("DOM data is unsupported by this platform"); }
     default net.gamatron.ujr.api.dom.DomDataContext createDOMDataContext() { throw new UnsupportedOperationException("DOM data is unsupported by this platform"); }
+    default net.gamatron.ujr.api.dom.DomDataContext createDOMDataContextThreadSafe() { throw new UnsupportedOperationException("DOM data is unsupported by this platform"); }
     default boolean attachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context, int flags, String[] origins) { throw new UnsupportedOperationException("DOM data is unsupported by this platform"); }
     default void detachDOMDataContext(net.gamatron.ujr.api.dom.DomDataContext context) { throw new UnsupportedOperationException("DOM data is unsupported by this platform"); }
     default boolean attachDOMTriggers(net.gamatron.ujr.api.dom.DomTriggers triggers, int flags, String[] origins) { throw new UnsupportedOperationException("DOM is unsupported by this platform"); }
     default void detachDOMTriggers(net.gamatron.ujr.api.dom.DomTriggers triggers) { throw new UnsupportedOperationException("DOM is unsupported by this platform"); }
+    default void setDOMTriggersInjectionFilter(java.util.function.Predicate<net.gamatron.ujr.api.dom.DomTriggersInjectionRequest> filter) { throw new UnsupportedOperationException("DOM is unsupported by this platform"); }
     String url();
 
     @Override

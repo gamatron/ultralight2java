@@ -4,7 +4,8 @@ import java.lang.ref.Cleaner;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongConsumer;
 
-/** An owning DOM handle. Operations and explicit close use the acquiring renderer thread.
+/** An SDK handle. Page DOM operations use the acquiring renderer thread; thread-safe
+ * data contexts/bindings and immutable schemas have broader threading rules.
  * The SDK permits deferred destruction on the cleaner thread. Handles do not retain a page.
  */
 public abstract class DomObject implements AutoCloseable {
@@ -36,11 +37,23 @@ public abstract class DomObject implements AutoCloseable {
     }
 
     private void checkThread() {
-        if (Thread.currentThread() != owner) throw new IllegalStateException("DOM operation requires its renderer thread");
+        if (requiresOwnerThread() && Thread.currentThread() != owner) throw new IllegalStateException("DOM operation requires its renderer thread");
     }
 
+    protected boolean requiresOwnerThread() { return true; }
+    protected boolean permitsCloseFromAnyThread() { return false; }
+    /** For SDK entry points explicitly permitting any thread. Hold operationLock()
+     * until the native operation finishes, so close cannot invalidate the handle.
+     */
+    protected final long checkedHandleForAnyThreadOperation() {
+        checkScope();
+        long handle = state.handle.get();
+        if (handle == 0) throw new IllegalStateException("DOM handle is closed");
+        return handle;
+    }
+    protected Object operationLock() { return this; }
     protected void checkScope() {}
 
     public final boolean isClosed() { return state.handle.get() == 0; }
-    @Override public final void close() { checkThread(); cleanable.clean(); }
+    @Override public final void close() { synchronized (operationLock()) { if (!permitsCloseFromAnyThread()) checkThread(); cleanable.clean(); } }
 }

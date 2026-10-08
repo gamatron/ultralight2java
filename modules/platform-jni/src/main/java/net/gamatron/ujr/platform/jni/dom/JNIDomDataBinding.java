@@ -7,60 +7,63 @@ public final class JNIDomDataBinding extends DomDataBinding {
     private final DomDataLifetime lifetime;
     private final DomBindingLifetime bindingLifetime;
     private JNIDomDataBinding(long handle, DomBindingLifetime bindingLifetime) {
-        super(handle, JNIDomDataBinding::destroy); this.bindingLifetime = bindingLifetime;
+        super(handle, value -> { synchronized(bindingLifetime.context) { destroy(value); } }); this.bindingLifetime = bindingLifetime;
         this.lifetime = bindingLifetime.context; bindingLifetime.add(this);
     }
     static JNIDomDataBinding wrap(long handle, DomDataLifetime lifetime) { return wrap(handle, new DomBindingLifetime(lifetime)); }
     static JNIDomDataBinding wrap(long handle, DomBindingLifetime lifetime) { return handle == 0 ? null : new JNIDomDataBinding(handle, lifetime); }
+    DomDataLifetime contextLifetime() { return lifetime; }
+    @Override protected Object operationLock() { return lifetime; }
+    @Override protected boolean requiresOwnerThread() { return !lifetime.threadSafe; }
     public long handleForView() { return checkedHandle(this); }
     private static native void destroy(long handle);
     @Override public java.util.function.Consumer<DomDataAction> getActionCallback() {
-        try { return nativeGetActionCallback(checkedHandle(this)); }
+        try { synchronized(lifetime) { return nativeGetActionCallback(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native java.util.function.Consumer<DomDataAction> nativeGetActionCallback(long handle);
     @Override public java.util.function.BiConsumer<Integer, DomDataValue> getChangeCallback() {
-        try { return nativeGetChangeCallback(checkedHandle(this)); }
+        try { synchronized(lifetime) { return nativeGetChangeCallback(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native java.util.function.BiConsumer<Integer, DomDataValue> nativeGetChangeCallback(long handle);
     @Override public DomDataBinding retain() {
-        try { return JNIDomDataBinding.wrap(nativeRetain(checkedHandle(this)), bindingLifetime); }
+        try { synchronized(lifetime) { return JNIDomDataBinding.wrap(nativeRetain(checkedHandle(this)), bindingLifetime); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeRetain(long handle);
     @Override public DomDataTable getStagingTable() {
-        try { return JNIDomDataTable.wrap(nativeGetStagingTable(checkedHandle(this)), () -> !isClosed() && isAlive(), lifetime, true); }
+        try { synchronized(lifetime) { return JNIDomDataTable.wrap(nativeGetStagingTable(checkedHandle(this)), () -> !isClosed() && isAlive(), lifetime, true); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeGetStagingTable(long handle);
     @Override public DomDataContext getContext() {
-        try { return JNIDomDataContext.wrap(nativeGetContext(checkedHandle(this)), lifetime, false); }
+        try { synchronized(lifetime) { return JNIDomDataContext.wrap(nativeGetContext(checkedHandle(this)), lifetime, false); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeGetContext(long handle);
     @Override public String getName() {
-        try { return nativeGetName(checkedHandle(this)); }
+        try { synchronized(lifetime) { return nativeGetName(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native String nativeGetName(long handle);
     @Override public boolean isAlive() {
-        try { return nativeIsAlive(checkedHandle(this)); }
+        try { synchronized(lifetime) { return nativeIsAlive(checkedHandle(this)); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native boolean nativeIsAlive(long handle);
     @Override public void setChangeCallback(java.util.function.BiConsumer<Integer, DomDataValue> callback) {
-        try { nativeSetChangeCallback(checkedHandle(this), callback); }
+        try { synchronized(lifetime) { nativeSetChangeCallback(checkedHandle(this), callback); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native void nativeSetChangeCallback(long handle, java.util.function.BiConsumer<Integer, DomDataValue> callback);
     @Override public void setActionCallback(java.util.function.Consumer<DomDataAction> callback) {
-        try { nativeSetActionCallback(checkedHandle(this), (callback == null ? null : new DomActionCallback(callback, bindingLifetime))); }
+        try { synchronized(lifetime) { nativeSetActionCallback(checkedHandle(this), (callback == null ? null : new DomActionCallback(callback, bindingLifetime))); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native void nativeSetActionCallback(long handle, java.util.function.Consumer<DomDataAction> callback);
     @Override public DomDataType getType() {
-        try { return JNIDomDataType.wrap(nativeGetType(checkedHandle(this))); }
+        try { synchronized(lifetime) { return JNIDomDataType.wrap(nativeGetType(checkedHandle(this))); } }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeGetType(long handle);

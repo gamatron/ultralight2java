@@ -154,6 +154,11 @@ public final class JNIDomDocument extends DomDocument {
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native long nativeElementsFromPoint(long handle, double x, double y);
+    @Override public DomJSContext getJSContext() {
+        try { return JNIDomJSContext.wrap(nativeGetJSContext(checkedHandle(this))); }
+        finally { java.lang.ref.Reference.reachabilityFence(this); }
+    }
+    private static native long nativeGetJSContext(long handle);
     @Override public DomEventListener addEventListener(String type, int flags, java.util.function.Consumer<DomEvent> callback) {
         try { return JNIDomEventListener.wrap(nativeAddEventListener(checkedHandle(this), type, flags, java.util.Objects.requireNonNull(callback))); }
         finally { java.lang.ref.Reference.reachabilityFence(this); }

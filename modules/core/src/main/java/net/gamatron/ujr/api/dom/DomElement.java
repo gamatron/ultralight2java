@@ -262,6 +262,8 @@ public abstract class DomElement extends DomObject {
     public abstract void scrollBy(double x, double y);
     /** Binding for {@code ulDOMElementGetContentDocument}. */
     public abstract DomDocument getContentDocument();
+    /** Binding for {@code ulDOMElementGetJSValue}. */
+    public abstract DomJSValue getJSValue(DomJSContext context);
     /** Binding for {@code ulDOMElementAddEventListener}. */
     public abstract DomEventListener addEventListener(String type, int flags, java.util.function.Consumer<DomEvent> callback);
     /** Binding for {@code ulDOMElementAddDelegatedEventListener}. */

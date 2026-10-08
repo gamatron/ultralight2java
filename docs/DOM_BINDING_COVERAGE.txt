@@ -1,17 +1,23 @@
-Generated methods: 395
+Coverage scope: CAPI_DOM*.h, CAPI_JSValue.h, CAPI_JSBuffer.h, CAPI_JSRuntime.h, CAPI_JSAPI.h and CAPI_JSClass.h
+Generated methods: 504
 Handwritten View adapters:
 ulCreateDOMDataContext
+ulCreateDOMDataContextThreadSafe
 ulCreateDOMDataTypeBuilder
 ulCreateDOMTriggers
+ulCreateJSAPI
+ulCreateJSClass
 ulViewAttachDOMDataContext
 ulViewAttachDOMTriggers
+ulViewAttachJSAPI
 ulViewDetachDOMDataContext
 ulViewDetachDOMTriggers
+ulViewDetachJSAPI
 ulViewGetDOMDocument
+ulViewGetJSContext
+ulViewSetDOMTriggersInjectionFilter
+ulViewSetJSAPIInjectionFilter
+Managed output cleanup helpers:
+ulJSErrorDetailsRelease
 Declarations requiring additional adapters:
-ulCreateDOMDataContextThreadSafe: factory or callback adapter required
-ulDOMDataContextWithOwnerTurn: factory or callback adapter required
-ulDOMDocumentGetJSContext: unsupported return ULJSContext
-ulDOMElementFromJSValue: factory or callback adapter required
-ulDOMElementGetJSValue: unsupported return ULJSValue
-ulViewSetDOMTriggersInjectionFilter: factory or callback adapter required
+(none)

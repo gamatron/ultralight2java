@@ -11,6 +11,37 @@ import net.gamatron.ujr.core.platform.abstraction.UlRenderer;
 import net.gamatron.ujr.core.util.ApiProvider;
 
 public class UltralightPlatform {
+    // SDK ImageSource provider: identifiers correspond to IMGSRC-V1 files.
+    public net.gamatron.ujr.api.image.UltralightImageSource createImageSource(net.gamatron.ujr.api.bitmap.UltralightBitmap bitmap) { return platform.createImageSource(bitmap); }
+    public net.gamatron.ujr.api.image.UltralightImageSource createImageSource(long width,long height,long textureId,net.gamatron.ujr.api.math.FloatRect uv,net.gamatron.ujr.api.bitmap.UltralightBitmap bitmap) { return platform.createImageSource(width,height,textureId,uv,bitmap); }
+    public void addImageSource(String id,net.gamatron.ujr.api.image.UltralightImageSource source) { platform.addImageSource(id,source); }
+    public void removeImageSource(String id) { platform.removeImageSource(id); }
+    public net.gamatron.ujr.api.image.UltralightImageSource getImageSource(String id) { return platform.getImageSource(id); }
+
+    /** Install before renderer creation. SDK owns the resulting native thread handles. */
+    public void setThreadFactory(net.gamatron.ujr.api.thread.UltralightThreadFactory factory) { platform.setThreadFactory(factory); }
+    public net.gamatron.ujr.api.thread.UltralightThreadFactory threadFactory() { return platform.threadFactory(); }
+
+    /** Install before creating the renderer. Callbacks can run on several native threads. */
+    public void setAudioOutput(net.gamatron.ujr.api.audio.UltralightAudioOutput output) { platform.setAudioOutput(output); }
+    public net.gamatron.ujr.api.audio.UltralightAudioOutput audioOutput() { return platform.audioOutput(); }
+
+    /** Install before creating the renderer. The platform retains the profiler until shutdown. */
+    public void setProfiler(net.gamatron.ujr.api.profiler.UltralightProfiler profiler) { platform.setProfiler(profiler); }
+    /** Java callback delegate, or null when none/SDK Perfetto is installed. */
+    public net.gamatron.ujr.api.profiler.UltralightProfiler profiler() { return platform.profiler(); }
+    /** Install the SDK-owned Perfetto writer before creating the renderer. */
+    public void setPerfettoProfiler(String path) { platform.setPerfettoProfiler(path); }
+    /** Installed SDK Perfetto path, or null for none/a Java delegate. */
+    public String perfettoProfilerPath() { return platform.perfettoProfilerPath(); }
+
+    // BEGIN SDK URL API
+    public net.gamatron.ujr.api.url.UltralightURL parse(String url_string) { return platform.parse(url_string); }
+    public net.gamatron.ujr.api.url.UltralightURL fromFilePath(String file_path) { return platform.fromFilePath(file_path); }
+    public String encodeComponent(String component) { return platform.encodeComponent(component); }
+    public String decodeComponent(String encoded) { return platform.decodeComponent(encoded); }
+    // END SDK URL API
+
     // We need the provider API to get the native platform instance
     private static final ApiProvider<UlPlatformProvider> PROVIDER_API = new ApiProvider<>(UlPlatformProvider.class);
 
@@ -67,6 +98,9 @@ public class UltralightPlatform {
 
     /** @return the version reported by the loaded native Ultralight library */
     public String version() { return platform.version(); }
+    /** SDK CSS color parsing. Null or invalid CSS returns an invalid color. */
+    public net.gamatron.ujr.api.dom.DomColor parseColor(String css) { return platform.parseColor(css); }
+    public String colorToHexString(net.gamatron.ujr.api.dom.DomColor color) { return platform.colorToHexString(color); }
 
     /** Install an OpenGL-oriented GPU driver before creating the renderer. Null disables it. */
     public void setGPUDriver(net.gamatron.ujr.api.gpu.UltralightGPUDriver driver) { platform.setGPUDriver(driver); }

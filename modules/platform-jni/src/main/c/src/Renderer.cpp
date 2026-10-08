@@ -11,13 +11,39 @@
 #include "ujr/GPUDriver.hpp"
 #include <vector>
 #include <memory>
+#include <cmath>
 #include <Ultralight/View.h>
 
 #include "ujr/Renderer.hpp"
+#include "ujr/wrapper/listener/GCListener.hpp"
 #include "ujr/Session.hpp"
 #include "ujr/support/GC.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/View.hpp"
+
+namespace {
+struct RendererTask {
+    ujr::JniGlobalRef<jobject> task;
+    explicit RendererTask(ujr::JniGlobalRef<jobject> task) : task(std::move(task)) {}
+};
+void run_renderer_task(void* data) {
+    ujr::jni_callback_guard([&](auto env) {
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/Runnable")); ujr::JniException::throw_if_pending(env);
+        auto run = env->GetMethodID(type.get(), "run", "()V"); ujr::JniException::throw_if_pending(env);
+        env->CallVoidMethod(static_cast<RendererTask*>(data)->task.get(), run); ujr::JniException::throw_if_pending(env);
+    });
+}
+void destroy_renderer_task(void* data) { delete static_cast<RendererTask*>(data); }
+}
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativePostTask(JNIEnv* raw, jobject self, jobject task, jdouble delay, jboolean delayed) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        auto* renderer = reinterpret_cast<ultralight::Renderer*>(ujr::native_access::JNIUlRenderer::HANDLE.get(env, self));
+        auto data = std::make_unique<RendererTask>(env.wrap_argument(task).require_non_null_argument("task").clone_as_global());
+        if (delayed) renderer->PostDelayedTask(delay, run_renderer_task, data.release(), destroy_renderer_task);
+        else renderer->PostTask(run_renderer_task, data.release(), destroy_renderer_task);
+    }, false); // Posting cannot invoke a task. Leave queued failures for the renderer's update boundary.
+}
 
 JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeRefreshDisplay(JNIEnv *env, jobject self, jlong display_id) {
     ujr::jni_entry_guard(env, [&](auto env) {
@@ -242,16 +268,51 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nat
     ujr::jni_entry_guard(env, [&](auto env) {
         using ujr::native_access::JNIUlRenderer;
 
-        auto j_id = env.wrap_argument(id);
-        auto id_str = j_id.to_utf8();
+        auto id_str = env.wrap_argument(id).require_non_null_argument("id").to_utf16();
+        if (index < 0 || index > UINT32_MAX || axis_count < 0 || axis_count > UINT32_MAX || button_count < 0 || button_count > UINT32_MAX)
+            throw std::invalid_argument("Gamepad index/count must be uint32");
 
         auto *renderer = reinterpret_cast<ultralight::Renderer *>(JNIUlRenderer::HANDLE.get(env, self));
         renderer->SetGamepadDetails(
             static_cast<uint32_t>(index),
-            id_str.data(),
+            ultralight::String(id_str),
             static_cast<uint32_t>(axis_count),
             static_cast<uint32_t>(button_count)
         );
+    });
+}
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeFireGamepadEvent(JNIEnv* raw, jobject self, jint type, jlong index) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        if (index < 0 || index > UINT32_MAX) throw std::invalid_argument("Gamepad index must be uint32");
+        ultralight::GamepadEvent event;
+        switch (type) {
+            case 0: event.type = ultralight::GamepadEvent::kType_GamepadConnected; break;
+            case 1: event.type = ultralight::GamepadEvent::kType_GamepadDisconnected; break;
+            default: throw std::invalid_argument("Invalid gamepad event type");
+        }
+        event.index = static_cast<uint32_t>(index);
+        reinterpret_cast<ultralight::Renderer*>(ujr::native_access::JNIUlRenderer::HANDLE.get(env, self))->FireGamepadEvent(event);
+    });
+}
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeFireGamepadAxisEvent(JNIEnv* raw, jobject self, jlong index, jlong axis, jdouble value) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        if (index < 0 || index > UINT32_MAX || axis < 0 || axis > UINT32_MAX) throw std::invalid_argument("Gamepad index must be uint32");
+        if (!std::isfinite(value) || value < -1 || value > 1) throw std::invalid_argument("Invalid gamepad axis value");
+        ultralight::GamepadAxisEvent event;
+        event.index = static_cast<uint32_t>(index); event.axis_index = static_cast<uint32_t>(axis); event.value = value;
+        reinterpret_cast<ultralight::Renderer*>(ujr::native_access::JNIUlRenderer::HANDLE.get(env, self))->FireGamepadAxisEvent(event);
+    });
+}
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeFireGamepadButtonEvent(JNIEnv* raw, jobject self, jlong index, jlong button, jdouble value) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+        if (index < 0 || index > UINT32_MAX || button < 0 || button > UINT32_MAX) throw std::invalid_argument("Gamepad index must be uint32");
+        if (!std::isfinite(value) || value < 0 || value > 1) throw std::invalid_argument("Invalid gamepad button value");
+        ultralight::GamepadButtonEvent event;
+        event.index = static_cast<uint32_t>(index); event.button_index = static_cast<uint32_t>(button); event.value = value;
+        reinterpret_cast<ultralight::Renderer*>(ujr::native_access::JNIUlRenderer::HANDLE.get(env, self))->FireGamepadButtonEvent(event);
     });
 }
 
@@ -278,5 +339,40 @@ namespace ujr {
     RendererCollector::RendererCollector(ultralight::Renderer *renderer)
         : renderer(renderer) {}
 
-    void RendererCollector::collect() { renderer->Release(); }
+    void RendererCollector::collect() {
+#if UL_HAS(GC_LISTENER)
+        renderer->set_gc_listener(nullptr);
+        gc_listener.reset();
+#endif
+        renderer->Release();
+    }
 } // namespace ujr
+
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeSetGCListener(JNIEnv* raw, jobject self, jobject listener) {
+    ujr::jni_entry_guard(raw, [&](auto env) {
+#if UL_HAS(GC_LISTENER)
+        auto* renderer = reinterpret_cast<ultralight::Renderer*>(ujr::native_access::JNIUlRenderer::HANDLE.get(env, self));
+        auto* collector = reinterpret_cast<ujr::RendererCollector*>(ujr::native_access::JNIUlRenderer::COLLECTOR.get(env, self));
+        auto next = listener ? std::make_shared<ujr::GCListener>(env.wrap_argument(listener).clone_as_global()) : nullptr;
+        renderer->set_gc_listener(next.get()); collector->gc_listener = std::move(next);
+#else
+        if (listener) {
+            auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/UnsupportedOperationException")); ujr::JniException::throw_if_pending(env);
+            env->ThrowNew(type.get(), "GCListener requires a Pro SDK with GC_LISTENER enabled"); ujr::JniException::throw_if_pending(env);
+        }
+#endif
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlRenderer_nativeGCStatus(JNIEnv* raw, jobject self) {
+    return ujr::jni_entry_guard(raw, [&](auto env) -> jobject {
+#if UL_HAS(GC_LISTENER)
+        auto info = reinterpret_cast<ultralight::Renderer*>(ujr::native_access::JNIUlRenderer::HANDLE.get(env, self))->gc_status();
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("net/gamatron/ujr/api/listener/UltralightGCInfo")); ujr::JniException::throw_if_pending(env);
+        auto constructor = env->GetMethodID(type.get(), "<init>", "(DDJ)V"); ujr::JniException::throw_if_pending(env);
+        auto result = env->NewObject(type.get(), constructor, info.pressure, info.time_since_last_collect_ms, static_cast<jlong>(info.heap_bytes)); ujr::JniException::throw_if_pending(env); return result;
+#else
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/UnsupportedOperationException")); ujr::JniException::throw_if_pending(env);
+        env->ThrowNew(type.get(), "GC status requires a Pro SDK with GC_LISTENER enabled"); ujr::JniException::throw_if_pending(env); return nullptr;
+#endif
+    });
+}

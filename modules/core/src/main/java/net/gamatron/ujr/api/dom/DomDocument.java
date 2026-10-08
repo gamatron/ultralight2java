@@ -62,6 +62,8 @@ public abstract class DomDocument extends DomObject {
     public abstract DomElement elementFromPoint(double x, double y);
     /** Binding for {@code ulDOMDocumentElementsFromPoint}. */
     public abstract DomElementList elementsFromPoint(double x, double y);
+    /** Binding for {@code ulDOMDocumentGetJSContext}. */
+    public abstract DomJSContext getJSContext();
     /** Binding for {@code ulDOMDocumentAddEventListener}. */
     public abstract DomEventListener addEventListener(String type, int flags, java.util.function.Consumer<DomEvent> callback);
     /** Binding for {@code ulDOMDocumentAddDelegatedEventListener}. */

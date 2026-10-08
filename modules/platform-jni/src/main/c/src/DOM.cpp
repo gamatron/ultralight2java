@@ -9,6 +9,11 @@
 #include <Ultralight/CAPI/CAPI_DOMSelection.h>
 #include <Ultralight/CAPI/CAPI_DOMTriggers.h>
 #include <Ultralight/CAPI/CAPI_DOMWindow.h>
+#include <Ultralight/CAPI/CAPI_JSValue.h>
+#include <Ultralight/CAPI/CAPI_JSBuffer.h>
+#include <Ultralight/CAPI/CAPI_JSRuntime.h>
+#include <Ultralight/CAPI/CAPI_JSAPI.h>
+#include <Ultralight/CAPI/CAPI_JSClass.h>
 #include <Ultralight/String.h>
 #include <memory>
 #include <stdexcept>
@@ -19,6 +24,11 @@
 #include "ujr/DOMCallbacks.hpp"
 #include "ujr/DOMItems.hpp"
 #include "ujr/DOMValues.hpp"
+#include "ujr/DOMJavaScript.hpp"
+#include "ujr/DOMJavaScriptBuffer.hpp"
+#include "ujr/DOMJavaScriptRuntime.hpp"
+#include "ujr/DOMJavaScriptAPI.hpp"
+#include "ujr/DOMJavaScriptClass.hpp"
 namespace {
 struct DomString { ULString value; ~DomString() { if (value) ulDestroyString(value); } };
 struct DomError { ULDOMError value{}; ~DomError() { if (value.message) ulDestroyString(value.message); } };
@@ -44,6 +54,18 @@ void dom_error(const ujr::JniEnv& env, const ULDOMError& error) {
 }
 }
 extern "C" {
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomDataContext_nativeWithOwnerTurn(JNIEnv* raw, jclass, jlong handle, jobject task) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        DomCallback callback(env.wrap_argument(task).require_non_null_argument("task").clone_as_global());
+        ulDOMDataContextWithOwnerTurn(reinterpret_cast<ULDOMDataContext>(handle), [](void* data) {
+            ujr::jni_callback_guard([&](auto current) {
+                auto type = ujr::JniLocalRef<jclass>::wrap(current, current->FindClass("java/lang/Runnable")); ujr::JniException::throw_if_pending(current);
+                auto run = current->GetMethodID(type.get(), "run", "()V"); ujr::JniException::throw_if_pending(current);
+                current->CallVoidMethod(static_cast<DomCallback*>(data)->callback.get(), run); ujr::JniException::throw_if_pending(current);
+            });
+        }, &callback);
+    });
+}
 JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomDataBinding_nativeGetActionCallback(JNIEnv* raw, jclass, jlong handle) {
     return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
         ULDOMDataActionCallback callback = nullptr; void* data = nullptr;
@@ -231,6 +253,440 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomDataType_
         auto java_key = ujr::JniLocalRef<jstring>::from_utf16(env, ultralight::String(key ? key : "").utf16());
         auto java_value = ujr::JniLocalRef<jstring>::from_utf16(env, ultralight::String(value ? value : "").utf16());
         return dom_value(env, "net/gamatron/ujr/api/dom/DomMetadata", "(Ljava/lang/String;Ljava/lang/String;)V", java_key.get(), java_value.get());
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeWithJSContextRef(JNIEnv* raw, jclass, jlong handle, jobject consumer) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto callback = env.wrap_argument(consumer).require_non_null_argument("consumer");
+        auto context = ulJSContextGetJSContextRef(reinterpret_cast<ULJSContext>(handle));
+        if (!context) return false;
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/util/function/LongConsumer")); ujr::JniException::throw_if_pending(env);
+        auto accept = env->GetMethodID(type.get(), "accept", "(J)V"); ujr::JniException::throw_if_pending(env);
+        env->CallVoidMethod(callback.get(), accept, reinterpret_cast<jlong>(context)); ujr::JniException::throw_if_pending(env);
+        return true;
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateFunction(JNIEnv* raw, jclass, jlong handle, jstring name, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto name_utf8 = ultralight::String(env.wrap_argument(name).require_non_null_argument("name").to_utf16()).utf8();
+        if (name_utf8.length() && std::memchr(name_utf8.data(), 0, name_utf8.length())) throw std::invalid_argument("Embedded NUL in function name");
+        auto function = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        return reinterpret_cast<jlong>(ulCreateJSFunction(reinterpret_cast<ULJSContext>(handle), name_utf8.data(), dom_js_function, function.release(), dom_destroy_callback));
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetOwnEntries(JNIEnv* raw, jclass, jlong handle, jint capacity) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        if (capacity < 0) throw std::invalid_argument("Negative entry capacity");
+        struct Names { std::vector<ULString> values; ~Names() { for (auto value : values) if (value) ulDestroyString(value); } } names;
+        names.values.resize(capacity, nullptr);
+        DomJSValues values(capacity);
+        size_t total = 0;
+        DomJSException exception;
+        bool success = ulJSObjectGetOwnEntries(reinterpret_cast<ULJSValue>(handle), names.values.data(), values.values.data(), capacity, &total, &exception.value);
+        ujr::CallbackFailure::rethrow();
+        if (exception.value) dom_js_error(env, exception.value);
+        if (!success) return nullptr;
+        auto count = static_cast<jsize>(std::min(total, static_cast<size_t>(capacity)));
+        auto string_class = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/String")); ujr::JniException::throw_if_pending(env);
+        auto copied_names = ujr::JniLocalRef<jobjectArray>::wrap(env, env->NewObjectArray(count, string_class.get(), nullptr)); ujr::JniException::throw_if_pending(env);
+        for (jsize i = 0; i < count; i++) {
+            auto name = names.values[i]; names.values[i] = nullptr;
+            auto copied = ujr::JniLocalRef<jstring>::wrap(env, dom_string(env, name));
+            env->SetObjectArrayElement(copied_names.get(), i, copied.get()); ujr::JniException::throw_if_pending(env);
+        }
+        values.values.resize(count);
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("net/gamatron/ujr/platform/jni/dom/JNIDomJSValue")); ujr::JniException::throw_if_pending(env);
+        auto method = env->GetStaticMethodID(type.get(), "wrapEntries", "([Ljava/lang/String;[JJ)Lnet/gamatron/ujr/api/dom/DomJSOwnEntries;"); ujr::JniException::throw_if_pending(env);
+        auto handles = ujr::JniLocalRef<jlongArray>::wrap(env, values.transfer(env));
+        auto result = env->CallStaticObjectMethod(type.get(), method, copied_names.get(), handles.get(), static_cast<jlong>(total)); ujr::JniException::throw_if_pending(env);
+        return result;
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetUTF8(JNIEnv* raw, jclass, jlong handle, jint capacity) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        if (capacity < 0) throw std::invalid_argument("Negative UTF-8 capacity");
+        std::vector<char> buffer(static_cast<size_t>(capacity));
+        size_t length = 0;
+        DomJSException exception;
+        bool success = ulJSValueGetUTF8(reinterpret_cast<ULJSValue>(handle), buffer.data(), buffer.size(), &length, &exception.value);
+        ujr::CallbackFailure::rethrow();
+        if (exception.value) dom_js_error(env, exception.value);
+        auto count = success ? static_cast<jsize>(length) : 0;
+        auto bytes = ujr::JniLocalRef<jbyteArray>::wrap(env, env->NewByteArray(count)); ujr::JniException::throw_if_pending(env);
+        if (count) { env->SetByteArrayRegion(bytes.get(), 0, count, reinterpret_cast<const jbyte*>(buffer.data())); } ujr::JniException::throw_if_pending(env);
+        return dom_value(env, "net/gamatron/ujr/api/dom/DomJSUTF8Result", "(Z[BJ)V", static_cast<jboolean>(success), bytes.get(), static_cast<jlong>(length));
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetErrorDetails(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        return dom_js_details(env, reinterpret_cast<ULJSValue>(handle), "net/gamatron/ujr/api/dom/DomJSErrorDetails", true);
+    });
+}
+JNIEXPORT jlongArray JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetProperties(JNIEnv* raw, jclass, jlong handle, jobjectArray names) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlongArray {
+        DomStringArray keys(env, names);
+        DomJSValues values(keys.values.size());
+        DomJSException exception;
+        bool success = ulJSObjectGetProperties(reinterpret_cast<ULJSValue>(handle), keys.values.data(), keys.values.size(), values.values.data(), &exception.value);
+        ujr::CallbackFailure::rethrow();
+        if (exception.value) dom_js_error(env, exception.value);
+        return success ? values.transfer(env) : nullptr;
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateArray(JNIEnv* raw, jclass, jlong handle, jlongArray elements) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto values = dom_js_arguments(env, elements);
+        return reinterpret_cast<jlong>(ulCreateJSArray(reinterpret_cast<ULJSContext>(handle), values.data(), values.size()));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeCall(JNIEnv* raw, jclass, jlong handle, jlong thisValue, jlongArray arguments) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto values = dom_js_arguments(env, arguments);
+        DomJSException exception;
+        auto result = ulJSFunctionCall(reinterpret_cast<ULJSValue>(handle), reinterpret_cast<ULJSValue>(thisValue), values.data(), values.size(), &exception.value);
+        dom_js_callback_failure(result);
+        if (exception.value) { ulDestroyJSValue(result); dom_js_error(env, exception.value); }
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateObjectWithProperties(JNIEnv* raw, jclass, jlong handle, jobjectArray names, jlongArray values) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        DomStringArray keys(env, names);
+        auto arguments = dom_js_arguments(env, values);
+        if (keys.values.size() != arguments.size()) throw std::invalid_argument("Property name/value count differs");
+        DomJSException exception;
+        auto result = ulCreateJSObjectWithProperties(reinterpret_cast<ULJSContext>(handle), keys.values.data(), arguments.data(), arguments.size(), &exception.value);
+        dom_js_callback_failure(result);
+        if (exception.value) { ulDestroyJSValue(result); dom_js_error(env, exception.value); }
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeAsElement(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        return reinterpret_cast<jlong>(ulDOMElementFromJSValue(reinterpret_cast<ULJSValue>(handle)));
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeToNumber(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        double value = 0;
+        DomJSException exception;
+        bool success = ulJSValueToNumber(reinterpret_cast<ULJSValue>(handle), &value, &exception.value);
+        ujr::CallbackFailure::rethrow();
+        if (exception.value) dom_js_error(env, exception.value);
+        if (!success) return nullptr;
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/Double")); ujr::JniException::throw_if_pending(env);
+        auto method = env->GetStaticMethodID(type.get(), "valueOf", "(D)Ljava/lang/Double;"); ujr::JniException::throw_if_pending(env);
+        auto result = env->CallStaticObjectMethod(type.get(), method, static_cast<jdouble>(value)); ujr::JniException::throw_if_pending(env);
+        return result;
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeIsArrayBuffer(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        return ulJSValueIsArrayBuffer(reinterpret_cast<ULJSValue>(handle));
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeDetachArrayBuffer(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        return ulJSArrayBufferDetach(reinterpret_cast<ULJSValue>(handle));
+    });
+}
+JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetTypedArrayType(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jint {
+        return static_cast<jint>(ulJSValueGetTypedArrayType(reinterpret_cast<ULJSValue>(handle)));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetTypedArrayBuffer(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        return reinterpret_cast<jlong>(ulJSTypedArrayGetBuffer(reinterpret_cast<ULJSValue>(handle)));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateTypedArray(JNIEnv* raw, jclass, jlong handle, jint type, jlong length) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        dom_js_require_array_type(type);
+        if (length < 0 || static_cast<uint64_t>(length) > std::numeric_limits<size_t>::max()) throw std::invalid_argument("Invalid typed array length");
+        return reinterpret_cast<jlong>(ulCreateJSTypedArray(reinterpret_cast<ULJSContext>(handle), static_cast<ULJSTypedArrayType>(type), static_cast<size_t>(length)));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateTypedArrayFromArrayBuffer(JNIEnv* raw, jclass, jlong handle, jint type, jlong arrayBuffer, jlong byteOffset, jlong length) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        dom_js_require_array_type(type);
+        if (byteOffset < 0 || length < 0 || static_cast<uint64_t>(length) > std::numeric_limits<size_t>::max() || static_cast<uint64_t>(byteOffset) > std::numeric_limits<size_t>::max()) throw std::invalid_argument("Invalid typed array range");
+        return reinterpret_cast<jlong>(ulCreateJSTypedArrayFromArrayBuffer(reinterpret_cast<ULJSContext>(handle), static_cast<ULJSTypedArrayType>(type), reinterpret_cast<ULJSValue>(arrayBuffer), static_cast<size_t>(byteOffset), static_cast<size_t>(length)));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateArrayBuffer(JNIEnv* raw, jclass, jlong handle, jbyteArray bytes) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        DomJSByteInput input(env, bytes);
+        return reinterpret_cast<jlong>(ulCreateJSArrayBuffer(reinterpret_cast<ULJSContext>(handle), input.bytes.data(), input.bytes.size()));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateArrayBufferFromBuffer(JNIEnv* raw, jclass, jlong handle, jobject buffer) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        DomJSBuffer shared(dom_js_shared_buffer(env, buffer));
+        return reinterpret_cast<jlong>(ulCreateJSArrayBufferFromBuffer(reinterpret_cast<ULJSContext>(handle), shared.value));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateTypedArrayFromBuffer(JNIEnv* raw, jclass, jlong handle, jint type, jobject buffer) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        dom_js_require_array_type(type);
+        DomJSBuffer shared(dom_js_shared_buffer(env, buffer));
+        return reinterpret_cast<jlong>(ulCreateJSTypedArrayFromBuffer(reinterpret_cast<ULJSContext>(handle), static_cast<ULJSTypedArrayType>(type), shared.value));
+    });
+}
+JNIEXPORT jbyteArray JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeCopyArrayBufferBytes(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jbyteArray {
+        size_t length = 0;
+        auto bytes = ulJSArrayBufferGetBytes(reinterpret_cast<ULJSValue>(handle), &length);
+        return dom_js_copy_bytes(env, bytes, length);
+    });
+}
+JNIEXPORT jbyteArray JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeCopyArrayBufferViaBuffer(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jbyteArray {
+        DomJSBuffer buffer(ulJSArrayBufferGetBuffer(reinterpret_cast<ULJSValue>(handle)));
+        if (!buffer.value) return nullptr;
+        auto size = ulBufferGetSize(buffer.value);
+        if (!size) { static const char empty = 0; return dom_js_copy_bytes(env, &empty, 0); }
+        return dom_js_copy_bytes(env, ulBufferGetData(buffer.value), size);
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetTypedArrayInfo(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        ULJSTypedArrayInfo info{};
+        if (!ulJSTypedArrayGetInfo(reinterpret_cast<ULJSValue>(handle), &info)) return nullptr;
+        auto bytes = ujr::JniLocalRef<jbyteArray>::wrap(env, dom_js_copy_bytes(env, info.data, info.byte_length));
+        return dom_value(env, "net/gamatron/ujr/api/dom/DomJSTypedArrayInfo", "(I[BJJJ)V", static_cast<jint>(info.type), bytes.get(), static_cast<jlong>(info.length), static_cast<jlong>(info.byte_length), static_cast<jlong>(info.byte_offset));
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCollectGarbage(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto context = ulJSContextGetJSContextRef(reinterpret_cast<ULJSContext>(handle));
+        if (!context) return false;
+        JSGarbageCollect(context);
+        return true;
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeCreateWeakRef(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        return reinterpret_cast<jlong>(ulCreateJSWeakRef(reinterpret_cast<ULJSValue>(handle)));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSWeakRef_nativeLock(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        return reinterpret_cast<jlong>(ulJSWeakRefLock(reinterpret_cast<ULJSWeakRef>(handle)));
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSWeakRef_nativeSetCollectedCallback(JNIEnv* raw, jclass, jlong handle, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        auto value = env.wrap_argument(callback);
+        auto data = value.is_valid() ? std::make_unique<DomCallback>(value.clone_as_global()) : nullptr;
+        auto native_callback = data ? dom_js_context_task : nullptr;
+        ulJSWeakRefSetCollectedCallback(reinterpret_cast<ULJSWeakRef>(handle), native_callback, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeAddDestroyedCallback(JNIEnv* raw, jclass, jlong handle, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        ulJSContextAddDestroyedCallback(reinterpret_cast<ULJSContext>(handle), dom_js_context_task, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativePostTask(JNIEnv* raw, jclass, jlong handle, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        ulJSContextPostTask(reinterpret_cast<ULJSContext>(handle), dom_js_context_task, data.release(), dom_destroy_callback);
+    }, false);
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeRunOnWorker(JNIEnv* raw, jclass, jlong handle, jobject work, jobject complete) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        auto data = std::make_unique<DomJSWorker>(env, work, complete);
+        ulJSRunOnWorker(dom_js_worker_run, dom_js_worker_finish, data.release(), dom_js_worker_destroy);
+    }, false);
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeGetHandleStats(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        ULJSHandleStats stats{};
+        if (!ulJSContextGetHandleStats(reinterpret_cast<ULJSContext>(handle), &stats)) return nullptr;
+        auto counts = ujr::JniLocalRef<jlongArray>::wrap(env, env->NewLongArray(kULJSType_Count)); ujr::JniException::throw_if_pending(env);
+        jlong values[kULJSType_Count];
+        for (size_t i = 0; i < kULJSType_Count; ++i) values[i] = static_cast<jlong>(stats.values_by_type[i]);
+        env->SetLongArrayRegion(counts.get(), 0, kULJSType_Count, values); ujr::JniException::throw_if_pending(env);
+        return dom_value(env, "net/gamatron/ujr/api/dom/DomJSHandleStats", "(J[JJ)V", static_cast<jlong>(stats.total_values), counts.get(), static_cast<jlong>(stats.weak_refs));
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeEmitEvent(JNIEnv* raw, jclass, jlong handle, jstring path, jobject arguments) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        auto name = dom_js_api_string(env, path, "path");
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(arguments).require_non_null_argument("arguments").clone_as_global());
+        ulJSAPIEmitEvent(reinterpret_cast<ULJSAPI>(handle), name.data(), dom_js_event_args, data.release(), dom_destroy_callback);
+    }, false);
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeEmitEventJSON(JNIEnv* raw, jclass, jlong handle, jstring path, jstring argumentsJSON) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        auto name = dom_js_api_string(env, path, "path");
+        auto json = argumentsJSON ? dom_js_api_string(env, argumentsJSON, "argumentsJSON") : ultralight::String8();
+        ulJSAPIEmitEventJSON(reinterpret_cast<ULJSAPI>(handle), name.data(), argumentsJSON ? json.data() : nullptr);
+    }, false);
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeBindProperty(JNIEnv* raw, jclass, jlong handle, jstring path, jobject getter, jobject setter) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto name = dom_js_api_string(env, path, "path");
+        auto handlers = ujr::JniLocalRef<jobject>::wrap(env, dom_value(env, "net/gamatron/ujr/platform/jni/dom/JNIDomJSProperty", "(Ljava/util/function/Function;Ljava/util/function/BiPredicate;)V", getter, setter));
+        auto data = std::make_unique<DomCallback>(handlers.clone_as_global());
+        return ulJSAPIBindProperty(reinterpret_cast<ULJSAPI>(handle), name.data(), dom_js_property_get, setter ? dom_js_property_set : nullptr, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeBindAsyncFunction(JNIEnv* raw, jclass, jlong handle, jstring path, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto name = dom_js_api_string(env, path, "path");
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        return ulJSAPIBindAsyncFunction(reinterpret_cast<ULJSAPI>(handle), name.data(), dom_js_async, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeGetCallDiagnostics(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jint {
+        return static_cast<jint>(ulJSAPIGetCallDiagnostics());
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeEmitDiagnostic(JNIEnv* raw, jclass, jlong handle, jstring message) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        auto text = dom_js_api_string(env, message, "message");
+        ulJSAPIEmitDiagnostic(reinterpret_cast<ULJSContext>(handle), text.data());
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeGetDiagnosticsAPI(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        return reinterpret_cast<jlong>(ulJSAPIGetDiagnosticsAPI());
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeBindFunction(JNIEnv* raw, jclass, jlong handle, jstring path, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto name = dom_js_api_string(env, path, "path");
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        return ulJSAPIBindFunction(reinterpret_cast<ULJSAPI>(handle), name.data(), dom_js_function, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreatePromise(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        ULJSPromiseResolver resolver = nullptr;
+        auto value = ulCreateJSPromise(reinterpret_cast<ULJSContext>(handle), &resolver);
+        if (!value) return nullptr;
+        auto type = ujr::JniLocalRef<jclass>::wrap(env, env->FindClass("net/gamatron/ujr/platform/jni/dom/JNIDomJSCallbacks"));
+        try { ujr::JniException::throw_if_pending(env); }
+        catch (...) { ulDestroyJSValue(value); ulDestroyJSPromiseResolver(resolver); throw; }
+        auto method = env->GetStaticMethodID(type.get(), "wrapPromise", "(JJ)Lnet/gamatron/ujr/api/dom/DomJSPromise;");
+        try { ujr::JniException::throw_if_pending(env); }
+        catch (...) { ulDestroyJSValue(value); ulDestroyJSPromiseResolver(resolver); throw; }
+        auto result = env->CallStaticObjectMethod(type.get(), method, reinterpret_cast<jlong>(value), reinterpret_cast<jlong>(resolver)); ujr::JniException::throw_if_pending(env);
+        return result;
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativePromiseThen(JNIEnv* raw, jclass, jlong handle, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        return ulJSPromiseThen(reinterpret_cast<ULJSValue>(handle), dom_js_settled, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSPromiseResolver_nativeComplete(JNIEnv* raw, jclass, jlong handle, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> void {
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        ulJSPromiseResolverComplete(reinterpret_cast<ULJSPromiseResolver>(handle), dom_js_complete, data.release(), dom_destroy_callback);
+    }, false);
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSPromiseResolver_nativeIsDetached(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        return ulJSPromiseResolverIsDetached(reinterpret_cast<ULJSPromiseResolver>(handle));
+    }, false);
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeRegisterClass(JNIEnv* raw, jclass, jlong handle, jstring path, jlong definition) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto name = dom_js_api_string(env, path, "path");
+        return ulJSAPIRegisterClass(reinterpret_cast<ULJSAPI>(handle), name.data(), reinterpret_cast<ULJSClass>(definition));
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSClass_nativeSetConstructor(JNIEnv* raw, jclass, jlong handle, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto data = callback ? std::make_unique<DomCallback>(env.wrap_argument(callback).clone_as_global()) : nullptr;
+        return ulJSClassSetConstructor(reinterpret_cast<ULJSClass>(handle), callback ? dom_js_class_construct : nullptr, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSClass_nativeSetDestructor(JNIEnv* raw, jclass, jlong handle, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto data = callback ? std::make_unique<DomCallback>(env.wrap_argument(callback).clone_as_global()) : nullptr;
+        return ulJSClassSetDestructor(reinterpret_cast<ULJSClass>(handle), callback ? dom_js_class_destruct : nullptr, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSClass_nativeAddMethod(JNIEnv* raw, jclass, jlong handle, jstring name, jobject callback, jint attributes) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto text = dom_js_api_string(env, name, "name");
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        return ulJSClassAddMethod(reinterpret_cast<ULJSClass>(handle), text.data(), dom_js_class_method, data.release(), dom_destroy_callback, static_cast<unsigned>(attributes));
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSClass_nativeAddProperty(JNIEnv* raw, jclass, jlong handle, jstring name, jobject getter, jobject setter) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto text = dom_js_api_string(env, name, "name");
+        auto handlers = ujr::JniLocalRef<jobject>::wrap(env, dom_value(env, "net/gamatron/ujr/platform/jni/dom/JNIDomJSClassProperty", "(Ljava/util/function/Function;Ljava/util/function/BiPredicate;)V", getter, setter));
+        auto data = std::make_unique<DomCallback>(handlers.clone_as_global());
+        return ulJSClassAddProperty(reinterpret_cast<ULJSClass>(handle), text.data(), dom_js_class_get, setter ? dom_js_class_set : nullptr, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSClass_nativeAddStaticMethod(JNIEnv* raw, jclass, jlong handle, jstring name, jobject callback) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto text = dom_js_api_string(env, name, "name");
+        auto data = std::make_unique<DomCallback>(env.wrap_argument(callback).require_non_null_argument("callback").clone_as_global());
+        return ulJSClassAddStaticMethod(reinterpret_cast<ULJSClass>(handle), text.data(), dom_js_function, data.release(), dom_destroy_callback);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateObjectWithClass(JNIEnv* raw, jclass, jlong handle, jlong definition, jlong instance, jboolean adopt) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        if (!instance) throw std::invalid_argument("Null native instance");
+        return reinterpret_cast<jlong>(ulCreateJSObjectWithClass(reinterpret_cast<ULJSContext>(handle), reinterpret_cast<ULJSClass>(definition), reinterpret_cast<void*>(instance), adopt));
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateObjectWithClassHolder(JNIEnv* raw, jclass, jlong handle, jlong definition, jlong instance, jobject holder) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        if (!instance) throw std::invalid_argument("Null native instance");
+        auto data = std::make_unique<DomJSHolder>(env.wrap_argument(holder).require_non_null_argument("holder").clone_as_global());
+        bool taken = false;
+        auto value = ulCreateJSObjectWithClassHolder(reinterpret_cast<ULJSContext>(handle), reinterpret_cast<ULJSClass>(definition), reinterpret_cast<void*>(instance), data.get(), dom_js_holder_destroy, &taken);
+        if (taken) data.release();
+        return dom_js_class_object(env, value, taken);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetInstance(JNIEnv* raw, jclass, jlong handle, jlong definition) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        return reinterpret_cast<jlong>(ulJSObjectGetInstance(reinterpret_cast<ULJSValue>(handle), reinterpret_cast<ULJSClass>(definition)));
+    });
+}
+JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetInstanceState(JNIEnv* raw, jclass, jlong handle, jlong definition) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jint {
+        return static_cast<jint>(ulJSObjectGetInstanceState(reinterpret_cast<ULJSValue>(handle), reinterpret_cast<ULJSClass>(definition)));
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetInstanceHolder(JNIEnv* raw, jclass, jlong handle, jlong definition) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        auto data = DomJSHolder::checked(ulJSObjectGetInstanceHolder(reinterpret_cast<ULJSValue>(handle), reinterpret_cast<ULJSClass>(definition)));
+        if (!data) return nullptr;
+        auto result = env->NewLocalRef(data->callback.get()); ujr::JniException::throw_if_pending(env); return result;
+    });
+}
+JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeDetachInstance(JNIEnv* raw, jclass, jlong handle, jlong definition, jboolean takeHolder) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jobject {
+        void* raw_holder = nullptr;
+        auto instance = ulJSObjectDetachInstance(reinterpret_cast<ULJSValue>(handle), reinterpret_cast<ULJSClass>(definition), takeHolder ? &raw_holder : nullptr);
+        std::unique_ptr<DomJSHolder> holder(DomJSHolder::checked(raw_holder));
+        auto result = dom_value(env, "net/gamatron/ujr/api/dom/DomJSDetachedInstance", "(JLjava/lang/AutoCloseable;)V", reinterpret_cast<jlong>(instance), holder ? holder->callback.get() : nullptr);
+        return result;
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeProtectInstance(JNIEnv* raw, jclass, jlong handle, jlong definition) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        return reinterpret_cast<jlong>(ulJSObjectProtectInstance(reinterpret_cast<ULJSValue>(handle), reinterpret_cast<ULJSClass>(definition)));
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeSetExternalMemoryHint(JNIEnv* raw, jclass, jlong handle, jlong bytes) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        if (bytes < 0) throw std::invalid_argument("Negative external memory hint");
+        return ulJSObjectSetExternalMemoryHint(reinterpret_cast<ULJSValue>(handle), static_cast<size_t>(bytes));
     });
 }
 JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomDataContext_nativeRetain(JNIEnv* raw, jclass, jlong handle) {
@@ -939,6 +1395,12 @@ JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomDocument_na
         return reinterpret_cast<jlong>(result);
     });
 }
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomDocument_nativeGetJSContext(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulDOMDocumentGetJSContext(reinterpret_cast<ULDOMDocument>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
 JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomFragment_nativeAppendElement(JNIEnv* raw, jclass, jlong handle, jlong element) {
     return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
         DomError error;
@@ -1056,11 +1518,11 @@ JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nati
         auto name_utf8 = ultralight::String(env.wrap_argument(name).require_non_null_argument("name").to_utf16()).utf8();
         if (name_utf8.length() && std::memchr(name_utf8.data(), 0, name_utf8.length())) throw std::invalid_argument("Embedded NUL in name");
         bool force_value = force == 1;
-        bool out_present = false;
+        bool boolean_value = false;
         DomError error;
-        auto result = ulDOMElementToggleAttribute(reinterpret_cast<ULDOMElement>(handle), name_utf8.data(), force < 0 ? nullptr : &force_value, &out_present, &error.value);
+        auto result = ulDOMElementToggleAttribute(reinterpret_cast<ULDOMElement>(handle), name_utf8.data(), force < 0 ? nullptr : &force_value, &boolean_value, &error.value);
         dom_error(env, error.value);
-        return (result ? 1 : 0) | (out_present ? 2 : 0);
+        return (result ? 1 : 0) | (boolean_value ? 2 : 0);
     });
 }
 JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nativeGetTextContent(JNIEnv* raw, jclass, jlong handle) {
@@ -1326,9 +1788,9 @@ JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nati
         if (name_utf8.length() && std::memchr(name_utf8.data(), 0, name_utf8.length())) throw std::invalid_argument("Embedded NUL in name");
         auto value_utf8 = ultralight::String(env.wrap_argument(value).require_non_null_argument("value").to_utf16()).utf8();
         if (value_utf8.length() && std::memchr(value_utf8.data(), 0, value_utf8.length())) throw std::invalid_argument("Embedded NUL in value");
-        bool out_parse_failed = false;
-        auto result = ulDOMElementSetStyleProperty(reinterpret_cast<ULDOMElement>(handle), name_utf8.data(), value_utf8.data(), static_cast<bool>(important), &out_parse_failed);
-        return (result ? 1 : 0) | (out_parse_failed ? 2 : 0);
+        bool boolean_value = false;
+        auto result = ulDOMElementSetStyleProperty(reinterpret_cast<ULDOMElement>(handle), name_utf8.data(), value_utf8.data(), static_cast<bool>(important), &boolean_value);
+        return (result ? 1 : 0) | (boolean_value ? 2 : 0);
     });
 }
 JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nativeSetStylePropertyNumeric(JNIEnv* raw, jclass, jlong handle, jstring name, jdouble value, jint unit, jboolean important) {
@@ -1352,9 +1814,9 @@ JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nati
     return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jint {
         auto value_utf8 = ultralight::String(env.wrap_argument(value).require_non_null_argument("value").to_utf16()).utf8();
         if (value_utf8.length() && std::memchr(value_utf8.data(), 0, value_utf8.length())) throw std::invalid_argument("Embedded NUL in value");
-        bool out_parse_failed = false;
-        auto result = ulDOMElementSetStylePropertyByID(reinterpret_cast<ULDOMElement>(handle), static_cast<int>(property_id), value_utf8.data(), static_cast<bool>(important), &out_parse_failed);
-        return (result ? 1 : 0) | (out_parse_failed ? 2 : 0);
+        bool boolean_value = false;
+        auto result = ulDOMElementSetStylePropertyByID(reinterpret_cast<ULDOMElement>(handle), static_cast<int>(property_id), value_utf8.data(), static_cast<bool>(important), &boolean_value);
+        return (result ? 1 : 0) | (boolean_value ? 2 : 0);
     });
 }
 JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nativeSetStylePropertyNumericByID(JNIEnv* raw, jclass, jlong handle, jint property_id, jdouble value, jint unit, jboolean important) {
@@ -1440,11 +1902,11 @@ JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nati
         auto token_utf8 = ultralight::String(env.wrap_argument(token).require_non_null_argument("token").to_utf16()).utf8();
         if (token_utf8.length() && std::memchr(token_utf8.data(), 0, token_utf8.length())) throw std::invalid_argument("Embedded NUL in token");
         bool force_value = force == 1;
-        bool out_present = false;
+        bool boolean_value = false;
         DomError error;
-        auto result = ulDOMElementClassListToggle(reinterpret_cast<ULDOMElement>(handle), token_utf8.data(), force < 0 ? nullptr : &force_value, &out_present, &error.value);
+        auto result = ulDOMElementClassListToggle(reinterpret_cast<ULDOMElement>(handle), token_utf8.data(), force < 0 ? nullptr : &force_value, &boolean_value, &error.value);
         dom_error(env, error.value);
-        return (result ? 1 : 0) | (out_present ? 2 : 0);
+        return (result ? 1 : 0) | (boolean_value ? 2 : 0);
     });
 }
 JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nativeClassListReplace(JNIEnv* raw, jclass, jlong handle, jstring token, jstring new_token) {
@@ -1453,11 +1915,11 @@ JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nati
         if (token_utf8.length() && std::memchr(token_utf8.data(), 0, token_utf8.length())) throw std::invalid_argument("Embedded NUL in token");
         auto new_token_utf8 = ultralight::String(env.wrap_argument(new_token).require_non_null_argument("new_token").to_utf16()).utf8();
         if (new_token_utf8.length() && std::memchr(new_token_utf8.data(), 0, new_token_utf8.length())) throw std::invalid_argument("Embedded NUL in new_token");
-        bool out_replaced = false;
+        bool boolean_value = false;
         DomError error;
-        auto result = ulDOMElementClassListReplace(reinterpret_cast<ULDOMElement>(handle), token_utf8.data(), new_token_utf8.data(), &out_replaced, &error.value);
+        auto result = ulDOMElementClassListReplace(reinterpret_cast<ULDOMElement>(handle), token_utf8.data(), new_token_utf8.data(), &boolean_value, &error.value);
         dom_error(env, error.value);
-        return (result ? 1 : 0) | (out_replaced ? 2 : 0);
+        return (result ? 1 : 0) | (boolean_value ? 2 : 0);
     });
 }
 JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nativeClassListGetLength(JNIEnv* raw, jclass, jlong handle) {
@@ -1854,6 +2316,12 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nati
 JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nativeGetContentDocument(JNIEnv* raw, jclass, jlong handle) {
     return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
         auto result = ulDOMElementGetContentDocument(reinterpret_cast<ULDOMElement>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomElement_nativeGetJSValue(JNIEnv* raw, jclass, jlong handle, jlong context) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulDOMElementGetJSValue(reinterpret_cast<ULDOMElement>(handle), reinterpret_cast<ULJSContext>(context));
         return reinterpret_cast<jlong>(result);
     });
 }
@@ -2862,6 +3330,375 @@ JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomWindow_n
         return static_cast<jboolean>(result);
     });
 }
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeRetain(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSContextRef(reinterpret_cast<ULJSContext>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeIsAlive(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto result = ulJSContextIsAlive(reinterpret_cast<ULJSContext>(handle));
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeGetGlobalObject(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulJSContextGetGlobalObject(reinterpret_cast<ULJSContext>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeEvaluate(JNIEnv* raw, jclass, jlong handle, jstring script, jstring source_url) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto script_utf8 = ultralight::String(env.wrap_argument(script).require_non_null_argument("script").to_utf16()).utf8();
+        DomString script_string{ulCreateStringUTF8(script_utf8.data(), script_utf8.length())};
+        auto source_url_utf8 = ultralight::String(env.wrap_argument(source_url).require_non_null_argument("source_url").to_utf16()).utf8();
+        if (source_url_utf8.length() && std::memchr(source_url_utf8.data(), 0, source_url_utf8.length())) throw std::invalid_argument("Embedded NUL in source_url");
+        DomJSException exception;
+        auto result = ulJSContextEvaluate(reinterpret_cast<ULJSContext>(handle), script_string.value, source_url_utf8.data(), &exception.value);
+        dom_js_callback_failure(result);
+        if (exception.value) { ulDestroyJSValue(result); dom_js_error(env, exception.value); }
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateValueUndefined(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSValueUndefined(reinterpret_cast<ULJSContext>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateValueNull(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSValueNull(reinterpret_cast<ULJSContext>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateValueBoolean(JNIEnv* raw, jclass, jlong handle, jboolean value) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSValueBoolean(reinterpret_cast<ULJSContext>(handle), static_cast<bool>(value));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateValueNumber(JNIEnv* raw, jclass, jlong handle, jdouble value) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSValueNumber(reinterpret_cast<ULJSContext>(handle), static_cast<double>(value));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateValueString(JNIEnv* raw, jclass, jlong handle, jstring value) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto value_utf8 = ultralight::String(env.wrap_argument(value).require_non_null_argument("value").to_utf16()).utf8();
+        DomString value_string{ulCreateStringUTF8(value_utf8.data(), value_utf8.length())};
+        auto result = ulCreateJSValueString(reinterpret_cast<ULJSContext>(handle), value_string.value);
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateValueStringFromCString(JNIEnv* raw, jclass, jlong handle, jstring value) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto value_utf8 = ultralight::String(env.wrap_argument(value).require_non_null_argument("value").to_utf16()).utf8();
+        if (value_utf8.length() && std::memchr(value_utf8.data(), 0, value_utf8.length())) throw std::invalid_argument("Embedded NUL in value");
+        auto result = ulCreateJSValueStringFromCString(reinterpret_cast<ULJSContext>(handle), value_utf8.data());
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateValueStringUTF8(JNIEnv* raw, jclass, jlong handle, jstring bytes) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto bytes_utf8 = ultralight::String(env.wrap_argument(bytes).require_non_null_argument("bytes").to_utf16()).utf8();
+        auto result = ulCreateJSValueStringUTF8(reinterpret_cast<ULJSContext>(handle), bytes_utf8.data(), bytes_utf8.length());
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateValueFromJSON(JNIEnv* raw, jclass, jlong handle, jstring json) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto json_utf8 = ultralight::String(env.wrap_argument(json).require_non_null_argument("json").to_utf16()).utf8();
+        DomString json_string{ulCreateStringUTF8(json_utf8.data(), json_utf8.length())};
+        DomJSException exception;
+        auto result = ulCreateJSValueFromJSON(reinterpret_cast<ULJSContext>(handle), json_string.value, &exception.value);
+        dom_js_callback_failure(result);
+        if (exception.value) { ulDestroyJSValue(result); dom_js_error(env, exception.value); }
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateError(JNIEnv* raw, jclass, jlong handle, jint type, jstring message) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto message_utf8 = ultralight::String(env.wrap_argument(message).require_non_null_argument("message").to_utf16()).utf8();
+        if (message_utf8.length() && std::memchr(message_utf8.data(), 0, message_utf8.length())) throw std::invalid_argument("Embedded NUL in message");
+        auto result = ulCreateJSError(reinterpret_cast<ULJSContext>(handle), static_cast<ULJSErrorType>(type), message_utf8.data());
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateMarshalError(JNIEnv* raw, jclass, jlong handle, jstring binding_path, jlong arg_number, jstring value_path, jstring expected, jlong got) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto binding_path_utf8 = ultralight::String(env.wrap_argument(binding_path).require_non_null_argument("binding_path").to_utf16()).utf8();
+        if (binding_path_utf8.length() && std::memchr(binding_path_utf8.data(), 0, binding_path_utf8.length())) throw std::invalid_argument("Embedded NUL in binding_path");
+        if (arg_number < 0) throw std::invalid_argument("Invalid arg_number");
+        auto value_path_utf8 = ultralight::String(env.wrap_argument(value_path).require_non_null_argument("value_path").to_utf16()).utf8();
+        if (value_path_utf8.length() && std::memchr(value_path_utf8.data(), 0, value_path_utf8.length())) throw std::invalid_argument("Embedded NUL in value_path");
+        auto expected_utf8 = ultralight::String(env.wrap_argument(expected).require_non_null_argument("expected").to_utf16()).utf8();
+        if (expected_utf8.length() && std::memchr(expected_utf8.data(), 0, expected_utf8.length())) throw std::invalid_argument("Embedded NUL in expected");
+        auto result = ulCreateJSMarshalError(reinterpret_cast<ULJSContext>(handle), binding_path_utf8.data(), static_cast<size_t>(arg_number), value_path_utf8.data(), expected_utf8.data(), reinterpret_cast<ULJSValue>(got));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeRetain(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSValueRef(reinterpret_cast<ULJSValue>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetType(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jint {
+        auto result = ulJSValueGetType(reinterpret_cast<ULJSValue>(handle));
+        return static_cast<jint>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeIsArray(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto result = ulJSValueIsArray(reinterpret_cast<ULJSValue>(handle));
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeIsCallable(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto result = ulJSValueIsCallable(reinterpret_cast<ULJSValue>(handle));
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeIsFunction(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto result = ulJSValueIsFunction(reinterpret_cast<ULJSValue>(handle));
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeIsPromise(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto result = ulJSValueIsPromise(reinterpret_cast<ULJSValue>(handle));
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeIsAlive(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto result = ulJSValueIsAlive(reinterpret_cast<ULJSValue>(handle));
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeReportUnobservedException(JNIEnv* raw, jclass, jlong handle) {
+    ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) {
+        ulJSValueReportUnobservedException(reinterpret_cast<ULJSValue>(handle));
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetContext(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulJSValueGetContext(reinterpret_cast<ULJSValue>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeToBoolean(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jint {
+        bool boolean_value = false;
+        auto result = ulJSValueToBoolean(reinterpret_cast<ULJSValue>(handle), &boolean_value);
+        return (result ? 1 : 0) | (boolean_value ? 2 : 0);
+    });
+}
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeToScriptString(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jstring {
+        DomJSException exception;
+        auto result = ulJSValueToString(reinterpret_cast<ULJSValue>(handle), &exception.value);
+        dom_js_callback_failure(result);
+        if (exception.value) { ulDestroyString(result); dom_js_error(env, exception.value); }
+        if (!result) return nullptr;
+        return dom_string(env, result);
+    });
+}
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeToJSON(JNIEnv* raw, jclass, jlong handle, jint indent) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jstring {
+        if (indent < 0) throw std::invalid_argument("Invalid indent");
+        DomJSException exception;
+        auto result = ulJSValueToJSON(reinterpret_cast<ULJSValue>(handle), static_cast<unsigned>(indent), &exception.value);
+        dom_js_callback_failure(result);
+        if (exception.value) { ulDestroyString(result); dom_js_error(env, exception.value); }
+        if (!result) return nullptr;
+        return dom_string(env, result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_nativeCreateObject(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSObject(reinterpret_cast<ULJSContext>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetProperty(JNIEnv* raw, jclass, jlong handle, jstring name) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto name_utf8 = ultralight::String(env.wrap_argument(name).require_non_null_argument("name").to_utf16()).utf8();
+        if (name_utf8.length() && std::memchr(name_utf8.data(), 0, name_utf8.length())) throw std::invalid_argument("Embedded NUL in name");
+        DomJSException exception;
+        auto result = ulJSObjectGetProperty(reinterpret_cast<ULJSValue>(handle), name_utf8.data(), &exception.value);
+        dom_js_callback_failure(result);
+        if (exception.value) { ulDestroyJSValue(result); dom_js_error(env, exception.value); }
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeHasProperty(JNIEnv* raw, jclass, jlong handle, jstring name) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto name_utf8 = ultralight::String(env.wrap_argument(name).require_non_null_argument("name").to_utf16()).utf8();
+        if (name_utf8.length() && std::memchr(name_utf8.data(), 0, name_utf8.length())) throw std::invalid_argument("Embedded NUL in name");
+        DomJSException exception;
+        auto result = ulJSObjectHasProperty(reinterpret_cast<ULJSValue>(handle), name_utf8.data(), &exception.value);
+        ujr::CallbackFailure::rethrow();
+        if (exception.value) {  dom_js_error(env, exception.value); }
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeSetProperty(JNIEnv* raw, jclass, jlong handle, jstring name, jlong value, jint attributes) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto name_utf8 = ultralight::String(env.wrap_argument(name).require_non_null_argument("name").to_utf16()).utf8();
+        if (name_utf8.length() && std::memchr(name_utf8.data(), 0, name_utf8.length())) throw std::invalid_argument("Embedded NUL in name");
+        if (attributes < 0) throw std::invalid_argument("Invalid attributes");
+        DomJSException exception;
+        auto result = ulJSObjectSetProperty(reinterpret_cast<ULJSValue>(handle), name_utf8.data(), reinterpret_cast<ULJSValue>(value), static_cast<unsigned>(attributes), &exception.value);
+        ujr::CallbackFailure::rethrow();
+        if (exception.value) {  dom_js_error(env, exception.value); }
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetPropertyAtIndex(JNIEnv* raw, jclass, jlong handle, jlong index) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        if (index < 0) throw std::invalid_argument("Invalid index");
+        DomJSException exception;
+        auto result = ulJSObjectGetPropertyAtIndex(reinterpret_cast<ULJSValue>(handle), static_cast<size_t>(index), &exception.value);
+        dom_js_callback_failure(result);
+        if (exception.value) { ulDestroyJSValue(result); dom_js_error(env, exception.value); }
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeSetPropertyAtIndex(JNIEnv* raw, jclass, jlong handle, jlong index, jlong value) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        if (index < 0) throw std::invalid_argument("Invalid index");
+        DomJSException exception;
+        auto result = ulJSObjectSetPropertyAtIndex(reinterpret_cast<ULJSValue>(handle), static_cast<size_t>(index), reinterpret_cast<ULJSValue>(value), &exception.value);
+        ujr::CallbackFailure::rethrow();
+        if (exception.value) {  dom_js_error(env, exception.value); }
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetTypedArrayLength(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulJSTypedArrayGetLength(reinterpret_cast<ULJSValue>(handle));
+        return static_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_nativeGetArrayBufferByteLength(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulJSArrayBufferGetByteLength(reinterpret_cast<ULJSValue>(handle));
+        return static_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeRetain(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSAPIRef(reinterpret_cast<ULJSAPI>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jlong JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeBorrow(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jlong {
+        auto result = ulCreateJSAPIBorrowedRef(reinterpret_cast<ULJSAPI>(handle));
+        return reinterpret_cast<jlong>(result);
+    });
+}
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeGetRootPath(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jstring {
+        auto result = ulJSAPIGetRootPath(reinterpret_cast<ULJSAPI>(handle));
+        return dom_string(env, result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeSetConstantNumber(JNIEnv* raw, jclass, jlong handle, jstring path, jdouble value) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto path_utf8 = ultralight::String(env.wrap_argument(path).require_non_null_argument("path").to_utf16()).utf8();
+        if (path_utf8.length() && std::memchr(path_utf8.data(), 0, path_utf8.length())) throw std::invalid_argument("Embedded NUL in path");
+        auto result = ulJSAPISetConstantNumber(reinterpret_cast<ULJSAPI>(handle), path_utf8.data(), static_cast<double>(value));
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeSetConstantBoolean(JNIEnv* raw, jclass, jlong handle, jstring path, jboolean value) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto path_utf8 = ultralight::String(env.wrap_argument(path).require_non_null_argument("path").to_utf16()).utf8();
+        if (path_utf8.length() && std::memchr(path_utf8.data(), 0, path_utf8.length())) throw std::invalid_argument("Embedded NUL in path");
+        auto result = ulJSAPISetConstantBoolean(reinterpret_cast<ULJSAPI>(handle), path_utf8.data(), static_cast<bool>(value));
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeSetConstantString(JNIEnv* raw, jclass, jlong handle, jstring path, jstring value) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto path_utf8 = ultralight::String(env.wrap_argument(path).require_non_null_argument("path").to_utf16()).utf8();
+        if (path_utf8.length() && std::memchr(path_utf8.data(), 0, path_utf8.length())) throw std::invalid_argument("Embedded NUL in path");
+        auto value_utf8 = ultralight::String(env.wrap_argument(value).require_non_null_argument("value").to_utf16()).utf8();
+        if (value_utf8.length() && std::memchr(value_utf8.data(), 0, value_utf8.length())) throw std::invalid_argument("Embedded NUL in value");
+        auto result = ulJSAPISetConstantString(reinterpret_cast<ULJSAPI>(handle), path_utf8.data(), value_utf8.data());
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeSetConstantJSON(JNIEnv* raw, jclass, jlong handle, jstring path, jstring json) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto path_utf8 = ultralight::String(env.wrap_argument(path).require_non_null_argument("path").to_utf16()).utf8();
+        if (path_utf8.length() && std::memchr(path_utf8.data(), 0, path_utf8.length())) throw std::invalid_argument("Embedded NUL in path");
+        auto json_utf8 = ultralight::String(env.wrap_argument(json).require_non_null_argument("json").to_utf16()).utf8();
+        if (json_utf8.length() && std::memchr(json_utf8.data(), 0, json_utf8.length())) throw std::invalid_argument("Embedded NUL in json");
+        auto result = ulJSAPISetConstantJSON(reinterpret_cast<ULJSAPI>(handle), path_utf8.data(), json_utf8.data());
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeUnbind(JNIEnv* raw, jclass, jlong handle, jstring path) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto path_utf8 = ultralight::String(env.wrap_argument(path).require_non_null_argument("path").to_utf16()).utf8();
+        if (path_utf8.length() && std::memchr(path_utf8.data(), 0, path_utf8.length())) throw std::invalid_argument("Embedded NUL in path");
+        auto result = ulJSAPIUnbind(reinterpret_cast<ULJSAPI>(handle), path_utf8.data());
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeSetMetadata(JNIEnv* raw, jclass, jlong handle, jstring path, jstring metadata_json) {
+    ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) {
+        auto path_utf8 = ultralight::String(env.wrap_argument(path).require_non_null_argument("path").to_utf16()).utf8();
+        if (path_utf8.length() && std::memchr(path_utf8.data(), 0, path_utf8.length())) throw std::invalid_argument("Embedded NUL in path");
+        auto metadata_json_utf8 = ultralight::String(env.wrap_argument(metadata_json).require_non_null_argument("metadata_json").to_utf16()).utf8();
+        if (metadata_json_utf8.length() && std::memchr(metadata_json_utf8.data(), 0, metadata_json_utf8.length())) throw std::invalid_argument("Embedded NUL in metadata_json");
+        ulJSAPISetMetadata(reinterpret_cast<ULJSAPI>(handle), path_utf8.data(), metadata_json_utf8.data());
+    });
+}
+JNIEXPORT jstring JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeGetSchema(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jstring {
+        auto result = ulJSAPIGetSchema(reinterpret_cast<ULJSAPI>(handle));
+        return dom_string(env, result);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeDumpSchema(JNIEnv* raw, jclass, jlong handle, jstring path) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jboolean {
+        auto path_utf8 = ultralight::String(env.wrap_argument(path).require_non_null_argument("path").to_utf16()).utf8();
+        if (path_utf8.length() && std::memchr(path_utf8.data(), 0, path_utf8.length())) throw std::invalid_argument("Embedded NUL in path");
+        auto result = ulJSAPIDumpSchema(reinterpret_cast<ULJSAPI>(handle), path_utf8.data());
+        return static_cast<jboolean>(result);
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeSetDiagnostics(JNIEnv* raw, jclass, jlong handle, jint level) {
+    ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) {
+        ulJSAPISetDiagnostics(reinterpret_cast<ULJSAPI>(handle), static_cast<ULJSDiagnosticsLevel>(level));
+    });
+}
+JNIEXPORT jint JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_nativeGetDiagnostics(JNIEnv* raw, jclass, jlong handle) {
+    return ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) -> jint {
+        auto result = ulJSAPIGetDiagnostics(reinterpret_cast<ULJSAPI>(handle));
+        return static_cast<jint>(result);
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSPromiseResolver_nativeResolve(JNIEnv* raw, jclass, jlong handle, jlong value) {
+    ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) {
+        ulJSPromiseResolverResolve(reinterpret_cast<ULJSPromiseResolver>(handle), reinterpret_cast<ULJSValue>(value));
+    });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSPromiseResolver_nativeReject(JNIEnv* raw, jclass, jlong handle, jlong reason) {
+    ujr::jni_entry_guard(raw, [&](ujr::JniEnv env) {
+        ulJSPromiseResolverReject(reinterpret_cast<ULJSPromiseResolver>(handle), reinterpret_cast<ULJSValue>(reason));
+    });
+}
 JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomDataBinding_destroy(JNIEnv* raw, jclass, jlong handle) {
     ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulDestroyDOMDataBinding(reinterpret_cast<ULDOMDataBinding>(handle)); });
 }
@@ -2910,5 +3747,26 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomTriggers_des
 }
 JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomWindow_destroy(JNIEnv* raw, jclass, jlong handle) {
     ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulDestroyDOMWindow(reinterpret_cast<ULDOMWindow>(handle)); });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSAPI_destroy(JNIEnv* raw, jclass, jlong handle) {
+    ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulDestroyJSAPI(reinterpret_cast<ULJSAPI>(handle)); });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSClass_destroy(JNIEnv* raw, jclass, jlong handle) {
+    ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulDestroyJSClass(reinterpret_cast<ULJSClass>(handle)); });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSContext_destroy(JNIEnv* raw, jclass, jlong handle) {
+    ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulDestroyJSContext(reinterpret_cast<ULJSContext>(handle)); });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSPromiseResolver_destroy(JNIEnv* raw, jclass, jlong handle) {
+    ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulDestroyJSPromiseResolver(reinterpret_cast<ULJSPromiseResolver>(handle)); }, false);
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSProtectedInstance_destroy(JNIEnv* raw, jclass, jlong handle) {
+    ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulJSObjectUnprotectInstance(reinterpret_cast<ULJSProtectedInstance>(handle)); }, false);
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSValue_destroy(JNIEnv* raw, jclass, jlong handle) {
+    ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulDestroyJSValue(reinterpret_cast<ULJSValue>(handle)); });
+}
+JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNIDomJSWeakRef_destroy(JNIEnv* raw, jclass, jlong handle) {
+    ujr::jni_entry_guard(raw, [&](const ujr::JniEnv&) { ulDestroyJSWeakRef(reinterpret_cast<ULJSWeakRef>(handle)); });
 }
 }
