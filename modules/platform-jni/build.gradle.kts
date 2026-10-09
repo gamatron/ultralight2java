@@ -76,6 +76,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     dependsOn(rootProject.tasks.named("prepareUltralightSdk"))
     systemProperty("ujr.ultralightDir", rootProject.extensions.getByType(UltralightSdk::class.java).directory.absolutePath)
     jvmArgs("-Xcheck:jni")
