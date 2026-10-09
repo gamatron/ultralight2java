@@ -429,3 +429,36 @@ namespace ujr {
         }
     }
 } // namespace ujr
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_nativeIsFunctionObject(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto value = reinterpret_cast<JSValueRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        return JSValueIsFunctionObject(context, value);
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_nativeGetErrorDetails(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
+        using ujr::native_access::JNIJSCJSValue;
+        auto value = reinterpret_cast<JSValueRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSTypedErrorType type = kJSTypedError_Error;
+        JSStringRef message = nullptr, source = nullptr, stack = nullptr;
+        unsigned line = 0, column = 0;
+        bool success = JSValueGetErrorDetails(context, value, &type, &message, &source, &line, &column, &stack);
+        ujr::JSStringHolder message_holder(message), source_holder(source), stack_holder(stack);
+        if (!success) return nullptr;
+        auto copy = [&](JSStringRef string) {
+            return string ? ujr::JSString::to_java(env, string) : ujr::JniLocalRef<jstring>::null(env);
+        };
+        auto j_message = copy(message), j_source = copy(source), j_stack = copy(stack);
+        static ujr::JniClass<"net/gamatron/ujr/api/javascript/JSErrorDetails"> clazz;
+        static ujr::JniConstructor<decltype(clazz), jint, jstring, jstring, jlong, jlong, jstring> constructor(clazz);
+        return constructor.invoke(env, static_cast<jint>(type), j_message, j_source,
+                                  static_cast<jlong>(line), static_cast<jlong>(column), j_stack).leak();
+    });
+}

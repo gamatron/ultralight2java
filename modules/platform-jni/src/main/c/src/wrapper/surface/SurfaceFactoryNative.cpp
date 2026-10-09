@@ -23,7 +23,7 @@ Java_net_gamatron_ujr_platform_jni_wrapper_surface_JNIUlSurfaceFactoryNative_nat
         auto j_ul_surface = ujr::JniLocalRef<jobject>::null(env);
 
         // Special case: Bitmap surface
-        if (auto *b_surface = dynamic_cast<ultralight::BitmapSurface *>(ul_surface); b_surface != nullptr) {
+        if (ul_surface && typeid(*ul_surface) == typeid(ultralight::BitmapSurface)) {
             j_ul_surface = JNIUlBitmapSurface::CLAZZ.alloc_object(env);
         } else {
             j_ul_surface = JNIUlSurfaceNative::CLAZZ.alloc_object(env);

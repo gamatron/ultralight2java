@@ -40,6 +40,9 @@ public interface UlPlatform {
 
     void setConfig(UlConfig config);
 
+    default net.gamatron.ujr.api.font.UltralightFontFile createFontFile(net.gamatron.ujr.api.font.UltralightFontSource source) { throw new UnsupportedOperationException("FontFile unavailable"); }
+    default void setFontLoader(net.gamatron.ujr.api.font.UltralightFontLoader loader) { throw new UnsupportedOperationException("FontLoader unavailable"); }
+    default net.gamatron.ujr.api.font.UltralightFontLoader fontLoader() { throw new UnsupportedOperationException("FontLoader unavailable"); }
     void usePlatformFontLoader();
 
     void setLogger(UltralightLogger logger);

@@ -344,6 +344,8 @@ namespace ujr {
         renderer->set_gc_listener(nullptr);
         gc_listener.reset();
 #endif
+        // Drain SDK caches on the renderer owner thread before JVM/native thread teardown.
+        renderer->PurgeMemory();
         renderer->Release();
     }
 } // namespace ujr

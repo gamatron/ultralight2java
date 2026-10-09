@@ -149,3 +149,32 @@ JNI method IDs are cached at installation. Actual OS handles are transferred to
 SDK ownership; a post-start Java error preserves successful creation and queues
 the original failure. Factory delegates remain reachable through native teardown.
 See THREAD_FACTORY.md for Windows/POSIX ABI and verification.
+
+
+Exception classification caches JavaScriptValueException through a weak JNI
+reference resolved during JNI_OnLoad with the initiating Java classloader.
+Attached SDK workers do not FindClass application exceptions while handling
+another error. Class-lookup failures are transferred directly rather than
+recursively resolving the classification class under its mutex. Linux
+FilesystemWorkerTest verifies exact throwable identity and buffer-release errors,
+and also paints/reads the SDK default surface. The weak reference is deleted
+explicitly on JNI unload; static teardown does not call JNI after JVM exit.
+Renderer destruction purges SDK caches on its owner thread before releasing it;
+Linux raw/page JavaScript and PNG examples exit cleanly with this ordering.
+
+
+FontLoader callbacks may overlap on renderer and worker threads. Java returns
+immutable UltralightFontSource descriptions rather than sharing thread-bound
+FontFile handles. Native callbacks copy strings/bytes, cache method IDs at
+installation and preserve original errors through the callback queue. Loader
+replacement is restricted to before renderer creation; native shutdown detaches
+it after renderer/cache cleanup while retaining the delegate. Protected callbacks
+reject closing the renderer/environment or replacing services. See FONTS.md.
+
+
+Raw JavaScriptCore class callbacks also enter protected callback scopes.
+Version-1000 class metadata is held in the owner runtime arena until all groups
+are destroyed, including saved static functions after Java class wrapper close.
+Finalizer errors queue the original Java throwable; shutdown clears class and
+callback metadata before propagating it. Static function dispatch accounts for
+SDK 2 beta.2's automatic-prototype legacy ABI; see RAW_JAVASCRIPT_SDK2.md.

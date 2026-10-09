@@ -9,6 +9,26 @@ import java.util.List;
 import java.util.Set;
 
 public interface JSCJSObject extends JSCJSValue {
+    default JSCJSValue[] getProperties(String[] names) throws JavaScriptValueException { throw new UnsupportedOperationException(); }
+    default boolean setProperties(String[] names, JSCJSValue[] values, Set<JSPropertyAttribute> attributes) throws JavaScriptValueException {
+        throw new UnsupportedOperationException();
+    }
+    default JSCOwnEntries getOwnEntries(long start, int capacity) throws JavaScriptValueException { throw new UnsupportedOperationException(); }
+    default boolean defineProperty(String name, JSCJSValue value, Set<JSPropertyAttribute> attributes) throws JavaScriptValueException {
+        throw new UnsupportedOperationException();
+    }
+    default boolean defineAccessor(String name, JSCJSObject getter, JSCJSObject setter, Set<JSPropertyAttribute> attributes) throws JavaScriptValueException {
+        throw new UnsupportedOperationException();
+    }
+
+    default net.gamatron.ujr.api.javascript.JSPromiseStatus getPromiseStatus() { throw new UnsupportedOperationException(); }
+    default JSCJSValue getPromiseResult() { throw new UnsupportedOperationException(); }
+    default boolean markPromiseAsHandled() { throw new UnsupportedOperationException(); }
+    default boolean freeze() throws JavaScriptValueException { throw new UnsupportedOperationException(); }
+    default boolean setExternalMemoryHint(long bytes) { throw new UnsupportedOperationException(); }
+    default boolean detachArrayBuffer() throws JavaScriptValueException { throw new UnsupportedOperationException(); }
+    default boolean isArrayBufferDetached() { throw new UnsupportedOperationException(); }
+
     JSCJSValue getPrototype();
 
     void setPrototype(JSCJSValue value);

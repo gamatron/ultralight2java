@@ -24,6 +24,7 @@ namespace {
 #endif
 
 #include "ujr/util/JniEnv.hpp"
+#include "ujr/util/JniException.hpp"
 
 extern "C" [[maybe_unused]] jint JNI_OnLoad(JavaVM *vm, void *) {
 #if defined(_WIN32) && (ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1)
@@ -35,6 +36,10 @@ extern "C" [[maybe_unused]] jint JNI_OnLoad(JavaVM *vm, void *) {
     }
 #endif
     ujr::JniEnv::init(vm);
+    if (!ujr::JniException::initialize(ujr::JniEnv::from_thread(false))) {
+        ujr::JniEnv::deinit();
+        return JNI_ERR;
+    }
 
     // Unload will not be called when the version is not supported, which
     // means that JniEnv::jvm will not be cleared. However, this is fine
@@ -44,5 +49,6 @@ extern "C" [[maybe_unused]] jint JNI_OnLoad(JavaVM *vm, void *) {
 }
 
 extern "C" [[maybe_unused]] void JNI_OnUnload(JavaVM *, void *) {
+    ujr::JniException::shutdown();
     ujr::JniEnv::deinit();
 }

@@ -34,6 +34,10 @@ namespace ujr {
         explicit JniException(std::variant<JniGlobalRef<jthrowable>, std::exception_ptr> exception);
 
     public:
+        /** Resolve exception classification with the native library's Java classloader. */
+        static bool initialize(const JniEnv &env);
+        static void shutdown();
+
         JniException(const JniException &other);
         JniException(JniException &&other) noexcept;
 

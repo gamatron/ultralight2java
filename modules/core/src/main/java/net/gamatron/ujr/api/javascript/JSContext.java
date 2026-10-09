@@ -19,6 +19,28 @@ public class JSContext implements AutoCloseable {
     }
 
     /**
+     * Creates a real Function with Java callback data retained until JavaScript collects it.
+     * The callback can capture its user data. Native finalization releases the callback without
+     * invoking Java user code. The returned function supports Function.prototype.bind/call/apply.
+     */
+    public JSObject makeFunctionWithData(String name,
+            net.gamatron.ujr.api.javascript.callbacks.JSObjectCallAsFunctionCallback callback) {
+        return new JSObject(context.makeFunctionWithData(name, java.util.Objects.requireNonNull(callback)));
+    }
+
+    /** Creates an object with UTF-8 property names (NUL is excluded). Values retain normal JS identity. */
+    public JSObject makeObjectWithProperties(String[] names, JSValue[] values) throws JavaScriptValueException {
+        var nativeValues = new JSCJSValue[values.length];
+        for (int i = 0; i < values.length; i++) nativeValues[i] = values[i].getValue();
+        return new JSObject(context.makeObjectWithProperties(names, nativeValues));
+    }
+
+    /** Creates an error of the requested category, with an optional message. */
+    public JSObject makeTypedError(JSErrorType type, String message) {
+        return new JSObject(context.makeTypedError(java.util.Objects.requireNonNull(type), message));
+    }
+
+    /**
      * Retrieves the group of this context.
      *
      * @return the group

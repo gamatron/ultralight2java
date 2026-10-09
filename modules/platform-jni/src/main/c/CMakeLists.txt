@@ -75,6 +75,7 @@ endif()
 # Add CMake targets #
 #####################
 set(UJR_SOURCES
+        src/Font.cpp
         src/ImageSource.cpp
         src/NativeThread.cpp
         src/ThreadFactory.cpp

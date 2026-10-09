@@ -42,6 +42,11 @@ public class UltralightPlatform {
     public String decodeComponent(String encoded) { return platform.decodeComponent(encoded); }
     // END SDK URL API
 
+    public net.gamatron.ujr.api.font.UltralightFontFile createFontFile(net.gamatron.ujr.api.font.UltralightFontSource source) { return platform.createFontFile(source); }
+    /** Install before creating the renderer. Null clears the loader. */
+    public void setFontLoader(net.gamatron.ujr.api.font.UltralightFontLoader loader) { platform.setFontLoader(loader); }
+    public net.gamatron.ujr.api.font.UltralightFontLoader fontLoader() { return platform.fontLoader(); }
+
     // We need the provider API to get the native platform instance
     private static final ApiProvider<UlPlatformProvider> PROVIDER_API = new ApiProvider<>(UlPlatformProvider.class);
 

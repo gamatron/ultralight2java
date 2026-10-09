@@ -28,6 +28,31 @@ public abstract class JNIJSCJSContext implements JSCJSContext {
         ObjectCollector.processRound();
     }
 
+    @Override public JSCJSObject makeFunctionWithData(String name,
+            net.gamatron.ujr.api.javascript.callbacks.JSObjectCallAsFunctionCallback callback) {
+        validateContext();
+        return nativeMakeFunctionWithData(name, new net.gamatron.ujr.platform.jni.impl.javascript.callbacks.JNIJSCFunctionCallback(
+                java.util.Objects.requireNonNull(callback)));
+    }
+    private native JSCJSObject nativeMakeFunctionWithData(String name,
+            net.gamatron.ujr.platform.jni.impl.javascript.callbacks.JNIJSCFunctionCallback callback);
+
+    @Override public JSCJSObject makeObjectWithProperties(String[] names, JSCJSValue[] values) throws JavaScriptValueException {
+        validateContext();
+        names = java.util.Objects.requireNonNull(names).clone();
+        values = java.util.Objects.requireNonNull(values).clone();
+        JNIJSCJSObject.validatePropertyInputs(names, values);
+        return nativeMakeObjectWithProperties(names, values);
+    }
+    private native JSCJSObject nativeMakeObjectWithProperties(String[] names, JSCJSValue[] values);
+
+    @Override
+    public JSCJSObject makeTypedError(net.gamatron.ujr.api.javascript.JSErrorType type, String message) {
+        validateContext();
+        return nativeMakeTypedError(java.util.Objects.requireNonNull(type).ordinal(), message);
+    }
+    private native JSCJSObject nativeMakeTypedError(int type, String message);
+
     @Override
     public JSCJSGlobalContext getGlobalContext() {
         validateContext();

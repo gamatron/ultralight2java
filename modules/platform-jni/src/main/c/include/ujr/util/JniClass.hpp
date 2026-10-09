@@ -83,7 +83,9 @@ namespace ujr {
                     return JniLocalRef<jclass>::wrap(env, nullptr);
                 } else {
                     // Some other exception occurred, we need to rethrow it
-                    JniException::throw_java_as_cpp(std::move(thrown_exception));
+                    // Class lookup errors cannot be JavaScript value exceptions. Avoid
+                    // recursively resolving the exception class while holding clazz_mutex.
+                    throw JniException::from_java(thrown_exception);
                 }
             }
 

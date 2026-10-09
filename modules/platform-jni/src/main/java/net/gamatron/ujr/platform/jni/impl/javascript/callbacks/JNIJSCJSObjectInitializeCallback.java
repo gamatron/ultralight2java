@@ -6,6 +6,7 @@ import net.gamatron.ujr.api.javascript.callbacks.JSObjectInitializeCallback;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSContext;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSObject;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.core.util.RendererCallbackScope;
 
 public class JNIJSCJSObjectInitializeCallback {
     private final JSObjectInitializeCallback delegate;
@@ -16,6 +17,11 @@ public class JNIJSCJSObjectInitializeCallback {
 
     @NativeAccess
     public void initialize(JSCJSContext context, JSCJSObject object) {
-        delegate.onInitialize(new JSContext(context), new JSObject(object));
+        RendererCallbackScope.enter();
+        try {
+            delegate.onInitialize(new JSContext(context), new JSObject(object));
+        } finally {
+            RendererCallbackScope.leave();
+        }
     }
 }

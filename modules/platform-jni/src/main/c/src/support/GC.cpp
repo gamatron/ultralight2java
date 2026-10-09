@@ -5,11 +5,12 @@
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/Platform.hpp"
 #include "ujr/Renderer.hpp"
+#include "ujr/javascript/JSJavaPrivateData.hpp"
 #include <algorithm>
 #include <vector>
 
 JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_gc_ObjectCollector_nativeCollect(
-    JNIEnv *env, jclass /* self */, jlongArray collectors
+    JNIEnv *env, jclass /* self */, jlongArray collectors, jboolean release_class_data
 ) {
     ujr::jni_entry_guard(env, [&](auto env) {
         // The contract of collectors states that it is never null, has at least one element
@@ -43,6 +44,7 @@ JNIEXPORT void JNICALL Java_net_gamatron_ujr_platform_jni_gc_ObjectCollector_nat
         }
 
         env->ReleaseLongArrayElements(collectors, collectors_ptr, JNI_ABORT);
+        if (release_class_data) ujr::clear_shared_class_data();
     });
 }
 

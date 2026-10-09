@@ -4,6 +4,7 @@ import net.gamatron.ujr.api.javascript.JSObject;
 import net.gamatron.ujr.api.javascript.callbacks.JSObjectFinalizeCallback;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSObject;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.core.util.RendererCallbackScope;
 
 public class JNIJSCJSObjectFinalizeCallback {
     private final JSObjectFinalizeCallback delegate;
@@ -14,6 +15,11 @@ public class JNIJSCJSObjectFinalizeCallback {
 
     @NativeAccess
     public void doFinalize(JSCJSObject object) {
-        delegate.onFinalize(new JSObject(object));
+        RendererCallbackScope.enter();
+        try {
+            delegate.onFinalize(new JSObject(object));
+        } finally {
+            RendererCallbackScope.leave();
+        }
     }
 }

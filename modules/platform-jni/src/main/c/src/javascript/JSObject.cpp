@@ -4,6 +4,7 @@
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
 
+#include <JavaScriptCore/JSTypedArray.h>
 #include <memory>
 #include <vector>
 
@@ -11,6 +12,7 @@
 #include "ujr/javascript/JSContext.hpp"
 #include "ujr/javascript/JSString.hpp"
 #include "ujr/javascript/JSUtil.hpp"
+#include "ujr/javascript/JSBulk.hpp"
 #include "ujr/javascript/JSValue.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 
@@ -409,3 +411,181 @@ namespace ujr {
         }
     }
 } // namespace ujr
+
+JNIEXPORT jint JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPromiseStatus(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSPromiseStatus status = kJSPromiseStatus_Pending;
+        return JSPromiseGetStatus(context, object, &status) ? static_cast<jint>(status) : -1;
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetPromiseResult(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        return ujr::JSValue::wrap(env, context, JSPromiseGetResult(context, object)).leak();
+    });
+}
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeMarkPromiseAsHandled(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        return JSPromiseMarkAsHandled(context, object);
+    });
+}
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetExternalMemoryHint(JNIEnv *env, jobject self, jlong bytes) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        return JSObjectSetExternalMemoryHint(context, object, static_cast<size_t>(bytes));
+    });
+}
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeIsArrayBufferDetached(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        return JSArrayBufferIsDetached(context, object);
+    });
+}
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeDetachArrayBuffer(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSValueRef exception = nullptr;
+        bool result = JSArrayBufferDetach(context, object, &exception);
+        ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
+        return result;
+    });
+}
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeFreeze(JNIEnv *env, jobject self) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSValueRef exception = nullptr;
+        bool result = JSObjectFreeze(context, object, &exception);
+        ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
+        return result;
+    });
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetProperties(JNIEnv *env, jobject self, jobjectArray names) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSValueRef exception = nullptr;
+        ujr::UTF8PropertyNames properties(env, names);
+        std::vector<JSValueRef> values(properties.pointers.size(), nullptr);
+        bool success = JSObjectGetPropertiesUTF8(context, object, properties.pointers.data(), values.size(), values.data(), &exception);
+        ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
+        if (!success) throw std::runtime_error("JavaScriptCore could not get properties");
+        return ujr::wrap_js_values(env, context, values).leak();
+    });
+}
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeSetProperties(JNIEnv *env, jobject self, jobjectArray names, jobjectArray input_values, jobjectArray attributes) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSValueRef exception = nullptr;
+        ujr::UTF8PropertyNames properties(env, names);
+        auto values = ujr::checked_js_values(env, context, input_values);
+        auto flags = ujr::JSUtil::property_attributes_to_js(env, env.wrap_argument(attributes));
+        bool success = JSObjectSetPropertiesUTF8(context, object, properties.pointers.data(), values.data(), values.size(), flags, &exception);
+        ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
+        return success;
+    });
+}
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeDefineProperty(JNIEnv *env, jobject self, jstring name, jobject value, jobjectArray attributes) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSValueRef exception = nullptr;
+        ujr::JSStringHolder string(ujr::JSString::from_java(env, env.wrap_argument(name)));
+        auto utf8 = ujr::JSString::to_cpp(string);
+        auto native_value = ujr::checked_js_value(env, context, value);
+        auto flags = ujr::JSUtil::property_attributes_to_js(env, env.wrap_argument(attributes));
+        bool success = JSObjectDefinePropertyUTF8(context, object, utf8.c_str(), native_value, flags, &exception);
+        ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
+        return success;
+    });
+}
+
+JNIEXPORT jboolean JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeDefineAccessor(JNIEnv *env, jobject self, jstring name, jobject getter, jobject setter, jobjectArray attributes) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSValueRef exception = nullptr;
+        ujr::JSStringHolder string(ujr::JSString::from_java(env, env.wrap_argument(name)));
+        auto utf8 = ujr::JSString::to_cpp(string);
+        auto native_getter = const_cast<JSObjectRef>(ujr::checked_js_value(env, context, getter));
+        auto native_setter = const_cast<JSObjectRef>(ujr::checked_js_value(env, context, setter));
+        auto flags = ujr::JSUtil::property_attributes_to_js(env, env.wrap_argument(attributes));
+        bool success = JSObjectDefineAccessorUTF8(context, object, utf8.c_str(), native_getter, native_setter, flags, &exception);
+        ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
+        return success;
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_nativeGetOwnEntries(JNIEnv *env, jobject self, jlong start, jint capacity) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSValue;
+        auto object = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, self));
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSValue::CONTEXT.get(env, self));
+        JSValueRef exception = nullptr;
+        ujr::OwnedJSStrings names(static_cast<size_t>(capacity));
+        std::vector<JSValueRef> values(static_cast<size_t>(capacity), nullptr);
+        size_t count = 0;
+        bool success = JSObjectGetOwnEntriesUTF8(context, object, static_cast<size_t>(start), names.values.data(),
+                values.data(), values.size(), &count, &exception);
+        ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
+        if (!success) throw std::runtime_error("JavaScriptCore could not enumerate own entries");
+        size_t size = count > static_cast<size_t>(start) ? std::min(values.size(), count - static_cast<size_t>(start)) : 0;
+        values.resize(size);
+        ujr::ProtectedJSValues protection(context, values);
+        static ujr::JniClass<"java/lang/String"> string_class;
+        static ujr::JniClass<"java/lang/String", jobjectArray, 1> string_array_class;
+        static ujr::JniClass<"net/gamatron/ujr/core/platform/abstraction/javascript/JSCJSValue", jobjectArray, 1> value_array_class;
+        static ujr::JniClass<"net/gamatron/ujr/core/platform/abstraction/javascript/JSCOwnEntries"> result_class;
+        static ujr::JniConstructor<decltype(result_class), decltype(string_array_class), decltype(value_array_class), jlong> constructor(result_class);
+        auto j_names = ujr::JniLocalRef<jobjectArray>::wrap(env, env->NewObjectArray(static_cast<jsize>(size), string_class.get(env), nullptr));
+        ujr::JniExceptionCheck::throw_if_pending(env);
+        for (size_t i = 0; i < size; ++i) {
+            auto name = ujr::JSString::to_java(env, names.values[i]);
+            env->SetObjectArrayElement(j_names, static_cast<jsize>(i), name);
+            ujr::JniExceptionCheck::throw_if_pending(env);
+        }
+        auto j_values = ujr::wrap_js_values(env, context, values);
+        return constructor.invoke(env, j_names, j_values, static_cast<jlong>(count)).leak();
+    });
+}

@@ -24,6 +24,37 @@ import static org.junit.jupiter.api.Assertions.*;
 class DOMTest {
     @TempDir Path cache;
 
+    private void verifyFontFiles() throws Exception {
+        var path = cache.resolve("font-🐎.ttc");
+        java.nio.file.Files.write(path, new byte[]{1,2,3,4});
+        long pathHash;
+        try (var file = net.gamatron.ujr.api.font.UltralightFontFile.fromFilePath(path.toString(), 2)) {
+            assertFalse(file.isInMemory()); assertEquals(path.toString(), file.filePath());
+            assertEquals(2, file.faceIndex()); assertNull(file.buffer()); pathHash = file.hash();
+            assertTrue(pathHash >= 0 && pathHash <= 0xffffffffL);
+        }
+        try (var file = net.gamatron.ujr.api.font.UltralightFontFile.fromFilePath(path.toString())) {
+            assertEquals(-1, file.faceIndex()); assertEquals(pathHash, file.hash(), "Path hash excludes face index");
+        }
+        var bytes = ByteBuffer.wrap(new byte[]{10,20,30,40}); bytes.position(1); bytes.limit(3);
+        var source = net.gamatron.ujr.api.font.UltralightFontSource.fromBuffer(bytes, 3);
+        assertEquals(1, bytes.position()); bytes.put(1, (byte)99);
+        var file = net.gamatron.ujr.api.font.UltralightFontFile.create(source);
+        assertTrue(file.isInMemory()); assertEquals("", file.filePath()); assertEquals(3, file.faceIndex());
+        var buffer = file.buffer(); assertNotNull(buffer); file.close(); assertTrue(file.isClosed());
+        assertThrows(IllegalStateException.class, file::faceIndex);
+        try (buffer) { var data = buffer.asByteBuffer(); assertEquals(2,data.remaining()); assertEquals(20,data.get(0)); assertEquals(30,data.get(1)); }
+        var original = new NioUltralightBuffer(ByteBuffer.wrap(new byte[]{5,6,7}));
+        try (var copy = net.gamatron.ujr.api.font.UltralightFontFile.fromBuffer(original)) {
+            original.asByteBuffer().put(0,(byte)99); original.close(); assertEquals(-1,copy.faceIndex());
+            try (var data = copy.buffer()) { assertEquals(5,data.asByteBuffer().get(0)); }
+        }
+        assertThrows(IllegalArgumentException.class, () -> net.gamatron.ujr.api.font.UltralightFontSource.fromFilePath("font.ttf", -2));
+        assertThrows(IllegalArgumentException.class, () -> net.gamatron.ujr.api.font.UltralightFontSource.fromFilePath(""));
+        assertThrows(NullPointerException.class, () -> net.gamatron.ujr.api.font.UltralightFontSource.fromBuffer(null));
+    }
+
+
     @Test void domWorksWithoutJavascriptAndCallbacksSurviveNavigation() throws Exception {
         try (var runtime = new UltralightJava(PlatformEnvironment.load())) {
             runtime.activate();
@@ -45,6 +76,7 @@ class DOMTest {
                 }
             });
             platform.usePlatformFontLoader();
+            verifyFontFiles();
             var surfaces = new java.util.ArrayList<PaddedSurface>();
             platform.setSurfaceFactory(new UltralightSurfaceFactory() {
                 @Override public UltralightSurface createSurface(long width, long height) {

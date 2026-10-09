@@ -13,6 +13,9 @@ public class JNIJSCJSClassFactory implements JSCJSClassFactory {
     @Override
     public JSCJSClass newClass(JSClassBuilder builder) {
         ObjectCollector.enterNativeBoundary();
+        JNIJSCJSObject.validateUTF8Name(builder.getName());
+        for (var value : builder.getStaticValues()) JNIJSCJSObject.validateUTF8Name(value.getName());
+        for (var function : builder.getStaticFunctions()) JNIJSCJSObject.validateUTF8Name(function.getName());
         if (builder.getParentClass() != null && builder.getParentClass().getClazz() instanceof NativeResource) {
             ((NativeResource) builder.getParentClass().getClazz()).validateNativeResource();
         }
@@ -30,8 +33,8 @@ public class JNIJSCJSClassFactory implements JSCJSClassFactory {
                 definition.staticValues[i] = new JNIJSCJSStaticValue();
                 definition.staticValues[i].name = value.getName();
                 definition.staticValues[i].attributes = value.getAttributes().toArray(new JSPropertyAttribute[0]);
-                definition.staticValues[i].getProperty = new JNIJSCJSObjectGetPropertyCallback(value.getGetPropertyCallback());
-                definition.staticValues[i].setProperty = new JNIJSCJSObjectSetPropertyCallback(value.getSetPropertyCallback());
+                definition.staticValues[i].getProperty = value.getGetPropertyCallback() == null ? null : new JNIJSCJSObjectGetPropertyCallback(value.getGetPropertyCallback());
+                definition.staticValues[i].setProperty = value.getSetPropertyCallback() == null ? null : new JNIJSCJSObjectSetPropertyCallback(value.getSetPropertyCallback());
 
                 i++;
             }

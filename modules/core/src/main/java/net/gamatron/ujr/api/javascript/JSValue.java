@@ -12,6 +12,12 @@ public class JSValue implements AutoCloseable {
         this.value = value;
     }
 
+    /** Tests for an actual function object; callable proxies return false. */
+    public boolean isFunctionObject() { return value.isFunctionObject(); }
+
+    /** Copies error details, including for non-error thrown values such as strings. */
+    public JSErrorDetails getErrorDetails() { return value.getErrorDetails(); }
+
     /**
      * Determines the JavaScript type of this value.
      *

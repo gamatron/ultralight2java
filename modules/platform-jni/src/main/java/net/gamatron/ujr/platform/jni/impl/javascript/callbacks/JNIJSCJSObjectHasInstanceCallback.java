@@ -9,6 +9,7 @@ import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSContext;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSObject;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSValue;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.core.util.RendererCallbackScope;
 
 public class JNIJSCJSObjectHasInstanceCallback {
     private final JSObjectHasInstanceCallback delegate;
@@ -19,10 +20,15 @@ public class JNIJSCJSObjectHasInstanceCallback {
 
     @NativeAccess
     public boolean hasInstance(JSCJSContext context, JSCJSObject constructor, JSCJSValue possibleInstance) throws JavaScriptValueException {
-        return delegate.onHasInstance(
-                new JSContext(context),
-                new JSObject(constructor),
-                new JSValue(possibleInstance)
-        );
+        RendererCallbackScope.enter();
+        try {
+            return delegate.onHasInstance(
+                    new JSContext(context),
+                    new JSObject(constructor),
+                    new JSValue(possibleInstance)
+            );
+        } finally {
+            RendererCallbackScope.leave();
+        }
     }
 }

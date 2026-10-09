@@ -3,6 +3,7 @@
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory.h"
 
 #include "ujr/javascript/JSGlobalContext.hpp"
+#include "ujr/javascript/JSContext.hpp"
 #include "ujr/javascript/JSJavaPrivateData.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
 
@@ -23,6 +24,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
 
         auto shared_data = js_global_class ? ujr::shared_data_for_class(js_global_class) : nullptr;
         ujr::JSClassCreationScope creation_scope(shared_data);
+        ujr::note_standalone_javascript();
         auto context = JSGlobalContextCreate(js_global_class);
         if (!context) throw std::runtime_error("Global JavaScript context could not be created");
         try {
@@ -34,6 +36,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
                         new ujr::JSJavaPrivateData(shared_data, env, ujr::JniLocalRef<jobject>::null(env))
                     );
                 }
+                ujr::register_class_static_methods(context, global_object, shared_data);
             }
         } catch (...) {
             JSGlobalContextRelease(context);
@@ -62,6 +65,7 @@ Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory_
         auto js_group = reinterpret_cast<JSContextGroupRef>(JNIJSCJSContextGroup::HANDLE.get(env, group));
         auto shared_data = js_global_class ? ujr::shared_data_for_class(js_global_class) : nullptr;
         ujr::JSClassCreationScope creation_scope(shared_data);
+        ujr::note_standalone_javascript();
         auto context = JSGlobalContextCreateInGroup(js_group, js_global_class);
         if (!context) throw std::runtime_error("Global JavaScript context could not be created");
         try {
@@ -73,6 +77,7 @@ Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSGlobalContextFactory_
                         new ujr::JSJavaPrivateData(shared_data, env, ujr::JniLocalRef<jobject>::null(env))
                     );
                 }
+                ujr::register_class_static_methods(context, global_object, shared_data);
             }
         } catch (...) {
             JSGlobalContextRelease(context);

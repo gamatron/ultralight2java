@@ -424,7 +424,10 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nati
         }
 
         // Test if the surface is a JNI surface
-        auto *jni_surface = dynamic_cast<ujr::Surface *>(surface);
+        // SDK Linux RTTI uses libc++ while this JNI build uses libstdc++.
+        // Exact type comparison avoids cross-runtime dynamic_cast traversal.
+        auto *jni_surface = typeid(*surface) == typeid(ujr::Surface)
+            ? static_cast<ujr::Surface *>(surface) : nullptr;
         if (jni_surface) {
             // Surface is a JNI surface, return the Java object
             return jni_surface->get_j_surface();
@@ -434,7 +437,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_JNIUlView_nati
         auto jni_surface_factory_ref = ujr::JniLocalRef<jobject>::null(env);
 
         // Special case: Bitmap surface
-        if (auto *b_surface = dynamic_cast<ultralight::BitmapSurface *>(surface); b_surface != nullptr) {
+        if (typeid(*surface) == typeid(ultralight::BitmapSurface)) {
             jni_surface_factory_ref = JNIUlBitmapSurface::CLAZZ.alloc_object(env);
         } else {
             jni_surface_factory_ref = JNIUlSurfaceNative::CLAZZ.alloc_object(env);

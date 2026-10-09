@@ -1,0 +1,17 @@
+Scope: SDK 2.0.0-beta.2 CAPI_FontFile.h (10 exports) and CAPI_FontLoader.h (3 callbacks).
+Typed C++ RefPtr adapters retain ownership rather than borrowing C API handles.
+ulFontFileCreateFromFilePath -> UltralightFontFile.fromFilePath(path)
+ulFontFileCreateFromBuffer -> UltralightFontFile.fromBuffer(buffer), copied snapshot
+ulFontFileCreateFromFilePathWithFaceIndex -> UltralightFontFile.fromFilePath(path,index)
+ulFontFileCreateFromBufferWithFaceIndex -> UltralightFontFile.fromBuffer(buffer,index), copied snapshot
+ulDestroyFontFile -> UltralightFontFile.close, NativeCollector FontFile RefPtr release
+ulFontFileIsInMemory -> UltralightFontFile.isInMemory
+ulFontFileGetFilePath -> UltralightFontFile.filePath, copied string
+ulFontFileGetBuffer -> UltralightFontFile.buffer, new owning Buffer RefPtr
+ulFontFileGetFaceIndex -> UltralightFontFile.faceIndex
+ulFontFileGetHash -> UltralightFontFile.hash, unsigned uint32 in Java long
+ULFontLoaderGetFallbackFont -> UltralightFontLoader.fallbackFont
+ULFontLoaderGetFallbackFontForCharacters -> UltralightFontLoader.fallbackFontForCharacters
+ULFontLoaderLoad -> UltralightFontLoader.load, immutable UltralightFontSource
+ulPlatformSetFontLoader -> UltralightPlatform.setFontLoader
+Pending in this scoped family: 0

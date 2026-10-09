@@ -41,6 +41,17 @@ public class JNIUlPlatform implements UlPlatform, NativeResource {
     @Override public net.gamatron.ujr.api.image.UltralightImageSource getImageSource(String id) { validateNativeResource(); checkImageId(id); return nativeGetImageSource(id); }
     private native net.gamatron.ujr.platform.jni.image.JNIUlImageSource nativeGetImageSource(String id);
 
+    private net.gamatron.ujr.api.font.UltralightFontLoader fontLoaderDelegate;
+    @Override public net.gamatron.ujr.api.font.UltralightFontFile createFontFile(net.gamatron.ujr.api.font.UltralightFontSource source) {
+        validateNativeResource(); return net.gamatron.ujr.platform.jni.font.JNIUlFontFile.create(source);
+    }
+    @Override public void setFontLoader(net.gamatron.ujr.api.font.UltralightFontLoader loader) {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy(); validateNativeResource();
+        nativeSetFontLoader(loader == null ? null : new net.gamatron.ujr.platform.jni.font.JNIUlFontLoader(loader)); fontLoaderDelegate = loader;
+    }
+    private native void nativeSetFontLoader(net.gamatron.ujr.platform.jni.font.JNIUlFontLoader loader);
+    @Override public net.gamatron.ujr.api.font.UltralightFontLoader fontLoader() { validateNativeResource(); return fontLoaderDelegate; }
+
     private net.gamatron.ujr.api.thread.UltralightThreadFactory threadFactoryDelegate;
     @Override public void setThreadFactory(net.gamatron.ujr.api.thread.UltralightThreadFactory factory) {
         net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy(); validateNativeResource();
@@ -123,7 +134,8 @@ public class JNIUlPlatform implements UlPlatform, NativeResource {
     @Override
     public void usePlatformFontLoader() {
         validateNativeResource();
-        nativeUsePlatformFontLoader();
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
+        nativeUsePlatformFontLoader(); fontLoaderDelegate = null;
     }
 
     private native void nativeUsePlatformFontLoader();
@@ -216,7 +228,7 @@ public class JNIUlPlatform implements UlPlatform, NativeResource {
 
     @Override
     public void invalidateNativeResource() {
-        profilerDelegate = null; profilerTracePath = null; audioOutputDelegate = null; threadFactoryDelegate = null;
+        fontLoaderDelegate = null; profilerDelegate = null; profilerTracePath = null; audioOutputDelegate = null; threadFactoryDelegate = null;
         handle = 0;
         nativeCollector = 0;
         loggerDelegate = null;
@@ -231,7 +243,7 @@ public class JNIUlPlatform implements UlPlatform, NativeResource {
     }
 
     @Override public long nativeCollectorHandle() { return nativeCollector; }
-    @Override public Object retainForNativeCleanup() { return new Object[]{profilerDelegate, audioOutputDelegate, threadFactoryDelegate}; }
+    @Override public Object retainForNativeCleanup() { return new Object[]{profilerDelegate, audioOutputDelegate, threadFactoryDelegate, fontLoaderDelegate}; }
 
     @Override
     public boolean equals(Object o) {

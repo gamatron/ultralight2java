@@ -6,6 +6,7 @@ import net.gamatron.ujr.api.javascript.callbacks.JSObjectGetPropertyNamesCallbac
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSContext;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSObject;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.core.util.RendererCallbackScope;
 
 import java.util.Objects;
 
@@ -18,9 +19,14 @@ public class JNIJSCJSObjectGetPropertyNamesCallback {
 
     @NativeAccess
     public String[] getPropertyNames(JSCJSContext context, JSCJSObject object) {
-        String[] result = delegate.onGetPropertyNames(new JSContext(context), new JSObject(object));
-        Objects.requireNonNull(result, "The result of the JSObjectGetPropertyNamesCallback must not be null");
+        RendererCallbackScope.enter();
+        try {
+            String[] result = delegate.onGetPropertyNames(new JSContext(context), new JSObject(object));
+            Objects.requireNonNull(result, "The result of the JSObjectGetPropertyNamesCallback must not be null");
 
-        return result;
+            return result;
+        } finally {
+            RendererCallbackScope.leave();
+        }
     }
 }

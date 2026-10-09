@@ -1,4 +1,5 @@
 #include "ujr/javascript/JSContext.hpp"
+#include "net_gamatron_ujr_platform_jni_impl_javascript_callbacks_JNIJSCFunctionCallback_native_access.hpp"
 #include "ujr/javascript/JSJavaPrivateData.hpp"
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSClass_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext.h"
@@ -6,7 +7,9 @@
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSObject_native_access.hpp"
 #include "net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSValue_native_access.hpp"
 
+#include <atomic>
 #include <vector>
+#include <memory>
 
 #include "ujr/javascript/JniJavaScriptValueException.hpp"
 #include "ujr/javascript/JSContextGroup.hpp"
@@ -14,8 +17,41 @@
 #include "ujr/javascript/JSObject.hpp"
 #include "ujr/javascript/JSString.hpp"
 #include "ujr/javascript/JSUtil.hpp"
+#include "ujr/javascript/JSBulk.hpp"
 #include "ujr/javascript/JSValue.hpp"
 #include "ujr/util/JniEntryGuard.hpp"
+
+
+namespace ujr {
+#ifdef __linux__
+    namespace {
+        std::atomic<bool> renderer_started { false };
+        std::atomic<bool> standalone_started_first { false };
+    }
+#endif
+    void note_standalone_javascript() {
+#ifdef __linux__
+        if (!renderer_started.load()) standalone_started_first.store(true);
+#endif
+    }
+    void validate_renderer_javascript_order(const JniEnv &env) {
+#ifdef __linux__
+        if (!renderer_started.load() && standalone_started_first.load()) {
+            auto type = JniLocalRef<jclass>::wrap(env, env->FindClass("java/lang/IllegalStateException"));
+            JniException::throw_if_pending(env);
+            env->ThrowNew(type.get(), "SDK 2.0.0-beta.2 Linux requires creating the renderer before standalone JavaScript contexts or groups in this process");
+            JniException::throw_if_pending(env);
+        }
+#else
+        (void)env;
+#endif
+    }
+    void note_renderer_created() {
+#ifdef __linux__
+        renderer_started.store(true);
+#endif
+    }
+}
 
 JNIEXPORT jobject JNICALL
 Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeGetGlobalContext(JNIEnv *env, jobject self) {
@@ -178,6 +214,7 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
             : nullptr;
         auto js_object = JSObjectMake(context, js_class, private_data);
         if (!js_object) delete private_data;
+        else if (shared_data) ujr::register_class_static_methods(context, js_object, shared_data);
 
         auto j_object = ujr::JSObject::wrap(env, context, js_object).leak();
 
@@ -416,3 +453,118 @@ namespace ujr {
         return JSGlobalContext::wrap(env, global_context);
     }
 } // namespace ujr
+
+JNIEXPORT jobject JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeTypedError(
+    JNIEnv *env, jobject self, jint type, jstring message) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSContext;
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSContext::HANDLE.get(env, self));
+        if (type < kJSTypedError_Error || type > kJSTypedError_EvalError)
+            throw std::invalid_argument("Invalid JavaScript error category");
+        ujr::JSStringHolder text(message ? ujr::JSString::from_java(env, env.wrap_argument(message)) : nullptr);
+        auto error = JSObjectMakeTypedError(context, static_cast<JSTypedErrorType>(type), text);
+        if (!error) throw std::runtime_error("JavaScriptCore could not create an error");
+        return ujr::JSObject::wrap(env, context, error).leak();
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeObjectWithProperties(
+    JNIEnv *env, jobject self, jobjectArray names, jobjectArray input_values) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSContext;
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSContext::HANDLE.get(env, self));
+        ujr::UTF8PropertyNames properties(env, names);
+        auto values = ujr::checked_js_values(env, context, input_values);
+        JSValueRef exception = nullptr;
+        auto object = JSObjectMakeWithPropertiesUTF8(context, properties.pointers.data(), values.data(), values.size(), &exception);
+        ujr::JniJavaScriptValueException::throw_if_valid(context, exception);
+        if (!object) throw std::runtime_error("JavaScriptCore could not create an object with properties");
+        return ujr::JSObject::wrap(env, context, object).leak();
+    });
+}
+
+
+namespace {
+    struct JavaFunctionData {
+        ujr::JniGlobalRef<jobject> callback;
+        ujr::JniGlobalRef<jstring> name;
+        JavaFunctionData(ujr::JniEnv env, jobject callback, jstring name)
+            : callback(env.wrap_argument(callback).clone_as_global()),
+              name(env.wrap_argument(name).clone_as_global()) {}
+    };
+    void finalize_java_function(void *data) {
+        // SDK holds the context-group lock. Only delete JNI references here: no JSC calls.
+        delete static_cast<JavaFunctionData *>(data);
+    }
+    JSValueRef call_java_function(JSContextRef context, void *data, JSObjectRef function,
+            JSObjectRef this_object, size_t argument_count, const JSValueRef arguments[], JSValueRef *exception) {
+        if (exception) *exception = nullptr;
+        try {
+            auto env = ujr::JniEnv::from_thread();
+            auto &state = *static_cast<JavaFunctionData *>(data);
+            auto j_context = ujr::JSContext::wrap(env, context);
+            auto j_function = ujr::JSObject::wrap(env, context, function);
+            auto j_this = ujr::JSObject::wrap(env, context, this_object);
+            std::vector<JSValueRef> values;
+            if (argument_count) values.assign(arguments, arguments + argument_count);
+            auto j_arguments = ujr::wrap_js_values(env, context, values);
+            auto result = ujr::native_access::JNIJSCFunctionCallback::CALL.invoke(
+                    env, state.callback, j_context, state.name.get(), j_function, j_this, j_arguments);
+            auto value = ujr::checked_js_value(env, context, result);
+            if (!value) throw std::invalid_argument("Java function callback returned a null value");
+            return value;
+        } catch (const ujr::JniJavaScriptValueException &error) {
+            if (exception) {
+                if (JSContextGetGroup(context) == JSContextGetGroup(error.get_context())) {
+                    *exception = error.get_value();
+                } else {
+                    ujr::JSStringHolder message(JSStringCreateWithUTF8CString("Callback exception belongs to a different JavaScript context group"));
+                    *exception = JSObjectMakeTypedError(context, kJSTypedError_TypeError, message);
+                }
+            }
+        } catch (const ujr::JniException &error) {
+            if (exception) {
+                try {
+                    auto env = ujr::JniEnv::from_thread();
+                    auto throwable = error.translate_to_java();
+                    static ujr::JniClass<"java/lang/Throwable"> throwable_class;
+                    static ujr::JniInstanceMethod<decltype(throwable_class), "toString", jstring> to_string(throwable_class);
+                    auto text = to_string.invoke(env, throwable);
+                    ujr::JSStringHolder message(ujr::JSString::from_java(env, text));
+                    *exception = JSObjectMakeTypedError(context, kJSTypedError_Error, message);
+                } catch (...) {
+                    ujr::JSStringHolder message(JSStringCreateWithUTF8CString("Java function callback failed"));
+                    *exception = JSObjectMakeTypedError(context, kJSTypedError_Error, message);
+                }
+            }
+        } catch (const std::exception &error) {
+            if (exception) {
+                ujr::JSStringHolder message(JSStringCreateWithUTF8CString(error.what()));
+                *exception = JSObjectMakeTypedError(context, kJSTypedError_Error, message);
+            }
+        } catch (...) {
+            if (exception) {
+                ujr::JSStringHolder message(JSStringCreateWithUTF8CString("Java function callback failed"));
+                *exception = JSObjectMakeTypedError(context, kJSTypedError_Error, message);
+            }
+        }
+        return JSValueMakeUndefined(context);
+    }
+}
+
+JNIEXPORT jobject JNICALL
+Java_net_gamatron_ujr_platform_jni_impl_javascript_JNIJSCJSContext_nativeMakeFunctionWithData(
+    JNIEnv *env, jobject self, jstring name, jobject callback) {
+    return ujr::jni_entry_guard(env, [&](auto env) {
+        using ujr::native_access::JNIJSCJSContext;
+        auto context = reinterpret_cast<JSContextRef>(JNIJSCJSContext::HANDLE.get(env, self));
+        auto data = std::make_unique<JavaFunctionData>(env, callback, name);
+        ujr::JSStringHolder text(name ? ujr::JSString::from_java(env, env.wrap_argument(name)) : nullptr);
+        auto function = JSObjectMakeFunctionWithData(context, text, call_java_function, data.get(), finalize_java_function);
+        if (!function) throw std::runtime_error("JavaScriptCore could not create a function with data");
+        data.release(); // SDK now owns finalization, including if wrapping the result fails.
+        return ujr::JSObject::wrap(env, context, function).leak();
+    });
+}

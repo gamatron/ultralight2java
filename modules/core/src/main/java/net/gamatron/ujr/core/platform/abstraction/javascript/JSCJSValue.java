@@ -7,6 +7,12 @@ import net.gamatron.ujr.api.javascript.JavaScriptValueException;
 public interface JSCJSValue extends AutoCloseable {
     JSType getType();
 
+    default boolean isFunctionObject() { throw new UnsupportedOperationException(); }
+
+    default net.gamatron.ujr.api.javascript.JSErrorDetails getErrorDetails() {
+        throw new UnsupportedOperationException();
+    }
+
     @Override
     void close();
 

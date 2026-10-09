@@ -1,0 +1,27 @@
+SDK2 raw JavaScriptCore header additions: 19
+Typed public mappings: 17
+Internal version-1000 class metadata mappings: 2
+Unclassified: 0
+
+JSObjectMakeFunctionWithData -> JSContext.makeFunctionWithData
+JSObjectGetPropertiesUTF8 -> JSObject.getProperties
+JSObjectSetPropertiesUTF8 -> JSObject.setProperties
+JSObjectMakeWithPropertiesUTF8 -> JSContext.makeObjectWithProperties
+JSObjectGetOwnEntriesUTF8 -> JSObject.getOwnEntries
+JSObjectDefineAccessorUTF8 -> JSObject.defineAccessor
+JSObjectDefinePropertyUTF8 -> JSObject.defineProperty
+JSObjectFreeze -> JSObject.freeze
+JSObjectMakeTypedError -> JSContext.makeTypedError
+JSPromiseGetStatus -> JSObject.getPromiseStatus
+JSPromiseGetResult -> JSObject.getPromiseResult
+JSPromiseMarkAsHandled -> JSObject.markPromiseAsHandled
+JSObjectSetExternalMemoryHint -> JSObject.setExternalMemoryHint
+JSArrayBufferDetach -> JSObject.detachArrayBuffer
+JSArrayBufferIsDetached -> JSObject.isArrayBufferDetached
+JSValueGetErrorDetails -> JSValue.getErrorDetails
+JSValueIsFunctionObject -> JSValue.isFunctionObject
+
+JSClassGetPrivate -> JSJavaClassCallbacks extended class metadata
+JSClassSetPrivate -> JSClassFactory internal metadata installation
+
+See RAW_JAVASCRIPT_SDK2.md for ownership, ABI and verification scope.

@@ -1,13 +1,16 @@
 #include "ujr/javascript/JSJavaPrivateData.hpp"
 
 #include <unordered_map>
+#include <Ultralight/Defines.h>
+#include <JavaScriptCore/JSStringRef.h>
 
 namespace ujr {
     namespace {
         thread_local std::shared_ptr<const JSClassJavaSharedData> pending_data;
+        thread_local std::unordered_map<JSObjectRef, JSStaticMethodData> static_methods;
 
         std::unordered_map<JSClassRef, std::shared_ptr<const JSClassJavaSharedData>> &class_data() {
-            static std::unordered_map<JSClassRef, std::shared_ptr<const JSClassJavaSharedData>> data;
+            static thread_local std::unordered_map<JSClassRef, std::shared_ptr<const JSClassJavaSharedData>> data;
             return data;
         }
     }
@@ -18,10 +21,62 @@ namespace ujr {
     }
 
     void register_shared_data(JSClassRef clazz, std::shared_ptr<const JSClassJavaSharedData> data) {
-        class_data()[clazz] = std::move(data);
+        auto inserted = class_data().emplace(clazz, std::move(data));
+#if ULTRALIGHT_VERSION_MAJOR >= 2
+        if (inserted.second) JSClassRetain(clazz);
+#endif
     }
 
-    void unregister_shared_data(JSClassRef clazz) { class_data().erase(clazz); }
+    void unregister_shared_data(JSClassRef clazz) {
+#if ULTRALIGHT_VERSION_MAJOR < 2
+        class_data().erase(clazz);
+#else
+        (void)clazz;
+        // SDK classes/static methods can outlive their Java class wrapper. Keep
+        // metadata in the owner runtime arena until all SDK groups are destroyed.
+#endif
+    }
+
+    void register_static_method(JSObjectRef function, JSClassRef clazz, const std::string &name) {
+        static_methods.insert_or_assign(function, JSStaticMethodData { clazz, name });
+    }
+
+    const JSStaticMethodData *static_method_data(JSObjectRef function) {
+        auto it = static_methods.find(function);
+        return it == static_methods.end() ? nullptr : &it->second;
+    }
+
+    void register_class_static_methods(JSContextRef context, JSObjectRef object, std::shared_ptr<const JSClassJavaSharedData> data) {
+        // JSObjectMake installs the automatic prototype AFTER initializeEx.
+        // Use the SDK's own functions and keep no JS values or contexts alive.
+        JSValueRef prototype = JSObjectGetPrototype(context, object);
+        while (data) {
+            if (!(data->attributes & kJSClassAttributeNoAutomaticPrototype)) {
+                if (!prototype || !JSValueIsObject(context, prototype)) break;
+                auto target = JSValueToObject(context, prototype, nullptr);
+                for (const auto &entry : data->static_function_callbacks) {
+                    auto name = JSStringCreateWithUTF8CString(entry.first.c_str());
+                    JSValueRef error = nullptr;
+                    auto value = JSObjectGetProperty(context, target, name, &error);
+                    JSStringRelease(name);
+                    if (!error && value && JSValueIsObject(context, value)) {
+                        auto function = JSValueToObject(context, value, nullptr);
+                        if (JSObjectIsFunction(context, function)) register_static_method(function, data->clazz, entry.first);
+                    }
+                }
+                prototype = JSObjectGetPrototype(context, target);
+            }
+            data = data->parent;
+        }
+    }
+
+    void clear_shared_class_data() {
+        static_methods.clear();
+#if ULTRALIGHT_VERSION_MAJOR >= 2
+        for (const auto &entry : class_data()) JSClassRelease(entry.first);
+#endif
+        class_data().clear();
+    }
 
     JSClassCreationScope::JSClassCreationScope(std::shared_ptr<const JSClassJavaSharedData> data)
         : previous(std::move(pending_data)) {

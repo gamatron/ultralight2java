@@ -31,6 +31,7 @@ public class JavaScriptExample {
 
             // We can set a name for the context. This is only useful for debugging.
             context.setName("TestContext");
+            runRawSDK2Example(context);
 
             try {
                 // Create the custom object and make it available on the global object
@@ -48,6 +49,23 @@ public class JavaScriptExample {
             } catch (JavaScriptValueException e) {
                 logger.error("Failed to run demo JavaScript code", e);
             }
+        }
+    }
+
+    private static void runRawSDK2Example(JSContext context) throws Exception {
+        int capturedData = 40;
+        try (var function = context.makeFunctionWithData("addCaptured", (ctx,name,fn,self,arguments) ->
+                     ctx.makeNumber(capturedData + arguments[0].toNumber()));
+             var number = context.makeNumber(2); var label = context.makeString("Java 🐎");
+             var object = context.makeObjectWithProperties(new String[]{"label", "add"}, new JSValue[]{label, function});
+             var result = function.callAsFunction(null, number);
+             var entries = object.getOwnEntries(0, 8);
+             var error = context.makeTypedError(JSErrorType.TYPE_ERROR, "SDK 2 copied details 🐎")) {
+            if (!function.isFunctionObject() || result.toNumber() != 42 || entries.totalCount() != 2)
+                throw new IllegalStateException("Raw SDK 2 function/bulk properties failed");
+            if (!"SDK 2 copied details 🐎".equals(error.getErrorDetails().message()))
+                throw new IllegalStateException("Raw SDK 2 error details failed");
+            System.out.println("SDK 2 raw JavaScriptCore example PASS: captured function=42, own entries=2, typed error");
         }
     }
 

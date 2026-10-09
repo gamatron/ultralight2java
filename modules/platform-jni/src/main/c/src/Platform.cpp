@@ -25,6 +25,7 @@
 #include <stdexcept>
 
 #include "ujr/Platform.hpp"
+#include "ujr/javascript/JSContext.hpp"
 #include <Ultralight/ImageSource.h>
 #include "ujr/wrapper/thread/ThreadFactory.hpp"
 #include "ujr/wrapper/audio/AudioOutput.hpp"
@@ -189,7 +190,9 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeUsePlatformFontLoade
         using ujr::native_access::JNIUlPlatform;
 
         auto *platform = reinterpret_cast<ultralight::Platform *>(JNIUlPlatform::HANDLE.get(env, self));
-        platform->set_font_loader(ultralight::GetPlatformFontLoader());
+        auto* collector = reinterpret_cast<ujr::PlatformCollector*>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        if (collector->renderer_created) throw std::invalid_argument("Install the font loader before creating the renderer");
+        platform->set_font_loader(ultralight::GetPlatformFontLoader()); collector->font_loader.reset();
     });
 }
 
@@ -403,8 +406,10 @@ Java_net_gamatron_ujr_platform_jni_impl_JNIUlPlatform_nativeCreateRenderer(JNIEn
     return ujr::jni_entry_guard(env, [&](auto env) -> jobject {
         using ujr::native_access::JNIUlPlatform;
         auto *collector = reinterpret_cast<ujr::PlatformCollector *>(JNIUlPlatform::NATIVE_COLLECTOR.get(env, self));
+        ujr::validate_renderer_javascript_order(env);
         collector->renderer_created = true;
         auto ul_renderer = ultralight::Renderer::Create();
+        ujr::note_renderer_created();
         auto renderer = ujr::Renderer::wrap(env, ul_renderer);
 
         return renderer.leak();
@@ -424,6 +429,7 @@ namespace ujr {
         auto &platform = ultralight::Platform::instance();
         for (const auto& id : image_source_ids) ultralight::ImageSourceProvider::instance().RemoveImageSource(ultralight::String(id.data(),id.size()));
         image_source_ids.clear();
+        platform.set_font_loader(nullptr); font_loader.reset();
         platform.set_thread_factory(nullptr); thread_factory.reset();
 #if UL_HAS(MEDIA)
         platform.set_audio_output(nullptr); audio_output.reset();

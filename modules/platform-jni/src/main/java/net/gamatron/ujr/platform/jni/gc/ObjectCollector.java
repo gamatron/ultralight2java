@@ -89,7 +89,7 @@ public class ObjectCollector {
 
         if (toCollect != null) {
             // Run native collectors
-            nativeCollect(toCollect);
+            nativeCollect(toCollect, false);
         }
     }
 
@@ -126,7 +126,7 @@ public class ObjectCollector {
         Object retained = object instanceof NativeResource ? ((NativeResource)object).retainForNativeCleanup() : null;
         found.invalidateIfReachable();
         found.clear();
-        try { nativeCollect(new long[] { collector, 0 }); }
+        try { nativeCollect(new long[] { collector, 0 }, false); }
         finally { java.lang.ref.Reference.reachabilityFence(retained); }
     }
 
@@ -163,7 +163,7 @@ public class ObjectCollector {
             reference.invalidateIfReachable();
             reference.clear();
         }
-        try { nativeCollect(collectors); }
+        try { nativeCollect(collectors, false); }
         finally { java.lang.ref.Reference.reachabilityFence(retained); }
     }
 
@@ -186,7 +186,7 @@ public class ObjectCollector {
             refs.get(i).clear();
         }
         try {
-            nativeCollect(handles);
+            nativeCollect(handles, true);
         } finally {
             java.lang.ref.Reference.reachabilityFence(retained);
             while (QUEUE.get().poll() != null) { /* discard already disposed references */ }
@@ -205,5 +205,5 @@ public class ObjectCollector {
 
     // This method requires the collectors array to contain at least one element
     // as it is terminated by a 0 value.
-    private static native void nativeCollect(long[] collectors);
+    private static native void nativeCollect(long[] collectors, boolean releaseClassData);
 }

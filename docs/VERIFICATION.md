@@ -1,4 +1,4 @@
-# Verification — 2026-10-08
+# Verification — 2026-10-09
 
 Bundled SDK: 2.0.0-beta.2 Free, Windows x64/Linux x64/macOS arm64. Download archive SHA-256 values are recorded in sdk/DOWNLOADS.json. Runtime reports 2.0.0, while CMake pins the beta package version.
 
@@ -440,3 +440,134 @@ The harness stopped before Linux DOM/pixel-buffer fixtures. Temporary diagnostic
 prints were removed from source; installed Linux diagnostics require a rebuild.
 No new build or test was started after the user's final shutdown request.
 See SDK2_REMAINING.md for the resume point. No processes remain running.
+
+
+## Linux worker exceptions, default surfaces and clean example shutdown (2026-10-09)
+
+All 6 JNI tests passed on Windows and Linux. FilesystemWorkerTest proves external
+CSS loading on a real daemon worker, exact original IllegalStateException transfer,
+buffer release errors and actual BGRA pixels through the default SDK BitmapSurface.
+The original Linux failure was recursive application-class resolution while a
+class cache mutex was held. Exception classification now resolves its weak type
+reference during JNI_OnLoad, where the initiating Java classloader is available.
+FindClass errors no longer reenter classification; JNI unload explicitly deletes
+the weak reference, without JNI calls from static destructors after JVM exit.
+
+The existing Linux page-script example exposed a separate cross-runtime RTTI
+traversal crash in View.surface(). The SDK binary contains libc++abi RTTI, while
+JNI is built with GCC/libstdc++. Exact surface type checks preserve Java/native
+surface recognition without dynamic_cast traversal across those implementations.
+
+After that repair, page-script and PNG completed their functional assertions but
+crashed after Java cleanup. Purging SDK caches before releasing the renderer on
+its owner thread resolves both process-exit failures. The page-script checks now
+cover ImageSource framebuffer changes, native DOM/page JS, shared arrays, namespaces,
+classes/finalization, async properties and a native Web Worker returning 42. Both
+custom and default thread factories showed the earlier failure; a direct SDK-only
+C++ image/font/worker probe did not reproduce it, so this is integration evidence,
+not a standalone SDK defect claim. Temporary example flags/traces were removed.
+
+Final evidence: build/sdk2-linux-fixes-final-tests.log (Linux 6 tests),
+build/sdk2-cache-drain-linux-examples.log (raw/page JavaScript and offline PNG,
+clean exits), build/sdk2-linux-fixes-windows-verified.log (Windows 6 tests and
+same examples), build/sdk2-linux-fixes-full-windows.log (full build, CPU/GPU smoke
+and GPU failure cleanup). GPU smoke submitted 1194 draws in 102 command lists and
+released resources. Linux PNG output differs from Windows because native fonts
+are platform-specific; byte identity across platforms is not claimed.
+
+macOS ARM, Linux GLFW GPU and paid-only runtime remain unverified. The following
+sections record subsequent font and raw JavaScriptCore completion.
+
+
+## FontFile and concurrent font-loader adapter
+
+All 10 FontFile C API operations and all 3 FontLoader callbacks are mapped to
+typed C++ RefPtr/Java adapters. Buffer inputs are snapshots; buffer getters own
+references that survive FontFile closure. Index -1/default and explicit face
+selection, Unicode paths, metadata/hash and closed-handle checks passed in the
+existing DOM fixture. A custom in-memory font loader rendered actual glyph ink
+using cambria.ttc face 1 on Windows and DejaVuSans.ttf face 0 on Linux. Its original
+IllegalStateException reaches Java, and callback lifecycle protections are checked.
+These are Free SDK runtime checks. SDK thread-safe loader callbacks cache method
+IDs at installation and return immutable path/byte descriptions.
+
+All 6 tests passed: build/sdk2-font-complete-windows-tests.log and
+build/sdk2-font-complete-linux-tests.log. Linux native build/install:
+build/sdk2-font-linux-build.log. FONTS.md documents source snapshots, native
+ownership, loader lifetime and limitations; FONT_BINDING_COVERAGE.txt reports 0
+pending declarations in this font family. The separate raw JavaScriptCore audit
+is recorded below.
+
+
+## Raw JavaScriptCore SDK 2 extensions (2026-10-09)
+
+The 19 new JS_EXPORT declarations were explicitly audited. 17 have typed public
+Java APIs for native functions with retained data, bulk properties, enumeration
+windows, descriptors, freeze, typed errors/details, actual-function distinction,
+Promise inspection, external memory hints and ArrayBuffer detachment. The 2
+version-1000 class metadata helpers are used internally, without public Java
+pointer setters. Raw Java JSClass uses the extended ABI; the pinned beta's
+automatic-prototype static functions receive a legacy thunk. Page native classes
+use the separate owning SDK API. See RAW_JAVASCRIPT_SDK2.md and
+RAW_JAVASCRIPT_BINDING_COVERAGE.txt for the exact adaptation boundary.
+
+JSContextLockTest now executes the raw additions on an actual page context and
+proves Unicode, copied error/source details, callable Proxy distinctions,
+all Promise states, detached byteLength, count-only and paged enumeration,
+non-enumerable attributes, inherited-setter bypass, exact JS exception identity,
+Unicode Java callback messages, partial writes and foreign-group rejection.
+A weak-reference oracle proves script retains callback data after Java wrapper
+closure and context-group destruction releases the native JNI reference.
+Foreign-group thrown errors are converted into a local TypeError. JNI enum
+attribute conversion now uses IsSameObject; class attributes use the correct
+class-attribute converter rather than the property-attribute converter.
+
+Windows full build/Javadocs/tests and raw/page examples passed:
+build/sdk2-raw-full-windows.log. Six JNI tests plus the raw example passed after
+the final foreign-exception guard: build/sdk2-raw-foreign-guard-windows.log.
+CPU/GPU smoke, GPU failure cleanup and offline PNG passed:
+build/sdk2-raw-final-windows-smoke.log. Fonts and all example modes had also passed
+build/sdk2-font-full-windows-verified.log.
+
+Strict Linux compile/link/install passed: build/sdk2-raw-linux-build.log.
+Six JNI tests (including the callback lifetime oracle) passed:
+build/sdk2-raw-final-linux-tests.log. Raw/page JavaScript and offline PNG passed
+with clean exits: build/sdk2-raw-final-linux-examples.log. The final isolated guard
+is checked again in build/sdk2-raw-foreign-guard-linux-build.log,
+build/sdk2-raw-foreign-guard-linux-tests.log and
+build/sdk2-raw-foreign-guard-linux-example.log.
+
+macOS ARM build/runtime, Linux GLFW GPU and paid-only runtime remain unverified.
+No commit or push was performed. Generated tracked example logs and PNG output
+are backed up under build/ and restored to the baseline after execution.
+
+
+## Extended raw class ABI and final verification (2026-10-09)
+
+Raw classes now use version-1000 callbacks and internal JSClassGetPrivate /
+JSClassSetPrivate metadata. Static methods, inherited global classes, direct
+prototype calls, NO_AUTOMATIC_PROTOTYPE, Unicode names and saved functions after
+Java class closure pass on Windows/Linux. Weak references prove callback release
+at runtime close. Initialize/finalizer exceptions preserve original identity;
+cleanup still permits activation of a fresh environment.
+
+The pinned SDK beta.2 calls automatic-prototype static functions with the legacy
+six-argument ABI instead of the Ex eight-argument ABI. A legacy thunk uses
+SDK-created function identities; direct static functions keep their Ex ABI.
+SDK-only probes reproduce this on Windows/Linux. A second SDK-only probe crashes
+on Linux when raw JSC initialization precedes the first renderer. JNI now rejects
+that process sequence with IllegalStateException; create the renderer first when
+using both APIs. RAW_JAVASCRIPT_SDK2.md and docs/probes record both diagnostics.
+
+Final Windows full build/Javadocs, seven JNI tests, CPU/GPU smoke, GPU failure
+cleanup, raw JavaScript and offline PNG:
+build/sdk2-class-full-windows-verified.log. The Linux-only eighth test is skipped
+on Windows. Page/DOM/native-class/worker example:
+build/sdk2-class-page-windows-verified.log.
+
+Final Linux strict native build/install: build/sdk2-class-complete-linux-build.log.
+All eight JNI tests: build/sdk2-class-complete-linux-tests.log.
+Raw/page JavaScript and offline PNG: build/sdk2-class-complete-linux-examples.log.
+macOS ARM native/runtime, Linux GLFW GPU and paid-only runtime remain unverified.
+No commit or push was performed; generated tracked logs/images are restored after
+backing up results under build/.

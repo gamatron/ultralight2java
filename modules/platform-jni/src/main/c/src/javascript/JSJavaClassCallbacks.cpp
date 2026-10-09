@@ -17,15 +17,18 @@
 
 #include <utility>
 
+
 #include "ujr/javascript/JniJavaScriptValueException.hpp"
 #include "ujr/javascript/JSContext.hpp"
 #include "ujr/javascript/JSJavaPrivateData.hpp"
 #include "ujr/javascript/JSObject.hpp"
 #include "ujr/javascript/JSString.hpp"
 #include "ujr/javascript/JSValue.hpp"
+#include "ujr/javascript/JSBulk.hpp"
 #include "ujr/util/JniEnv.hpp"
+#include "ujr/util/JniCallbackGuard.hpp"
 
-#if ULTRALIGHT_VERSION_PATCH >= 1
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
 #define UJR_CLASS_ARG JSClassRef js_class,
 #define UJR_CLASS_PRIVATE(object, js_class) JSClassGetPrivate(js_class)
 #define UJR_SHARED_DATA(object, js_class) reinterpret_cast<const ujr::JSClassJavaSharedData *>(UJR_CLASS_PRIVATE(object, js_class))
@@ -43,19 +46,19 @@ std::invoke_result_t<Cb, ujr::JniEnv> js_entry_guard(JSContextRef ctx, JSValueRe
     if (exception) {
         *exception = nullptr;
     } else {
-        try {
-            return std::forward<std::invoke_result_t<Cb, ujr::JniEnv>>(cb(ujr::JniEnv::from_thread()));
-        } catch (...) {}
-
-        return {};
+        return ujr::jni_callback_guard(std::forward<Cb>(cb));
     }
 
     try {
         return std::forward<std::invoke_result_t<Cb, ujr::JniEnv>>(cb(ujr::JniEnv::from_thread()));
     } catch (const ujr::JniJavaScriptValueException &e) {
         // We already have a JavaScript exception, so we can just use that one
-        JSValueRef existing_exception = e.get_value();
-        *exception = existing_exception;
+        if (JSContextGetGroup(ctx) == JSContextGetGroup(e.get_context())) {
+            *exception = e.get_value();
+        } else {
+            ujr::JSStringHolder message(JSStringCreateWithUTF8CString("Callback exception belongs to a different JavaScript context group"));
+            *exception = JSObjectMakeTypedError(ctx, kJSTypedError_TypeError, message);
+        }
 
         return {};
     } catch (const std::exception &e) {
@@ -88,10 +91,7 @@ void js_entry_guard(JSContextRef ctx, JSValueRef *exception, Cb &&cb)
     if (exception) {
         *exception = nullptr;
     } else {
-        try {
-            cb(ujr::JniEnv::from_thread());
-        } catch (...) {}
-
+        ujr::jni_callback_guard(std::forward<Cb>(cb));
         return;
     }
 
@@ -99,8 +99,12 @@ void js_entry_guard(JSContextRef ctx, JSValueRef *exception, Cb &&cb)
         cb(ujr::JniEnv::from_thread());
     } catch (const ujr::JniJavaScriptValueException &e) {
         // We already have a JavaScript exception, so we can just use that one
-        JSValueRef existing_exception = e.get_value();
-        *exception = existing_exception;
+        if (JSContextGetGroup(ctx) == JSContextGetGroup(e.get_context())) {
+            *exception = e.get_value();
+        } else {
+            ujr::JSStringHolder message(JSStringCreateWithUTF8CString("Callback exception belongs to a different JavaScript context group"));
+            *exception = JSObjectMakeTypedError(ctx, kJSTypedError_TypeError, message);
+        }
     } catch (const std::exception &e) {
         // Translate the C++ exception to a JavaScript exception
         const auto *message = e.what();
@@ -137,12 +141,12 @@ namespace ujr {
                 it != shared_data->static_property_callbacks.end() && it->second.get_property.is_valid(env)) {
                 auto j_context = JSContext::wrap(env, ctx);
                 auto j_object = JSObject::wrap(env, ctx, object);
-                auto j_property_name = JniLocalRef<jstring>::from_utf8(env, cpp_property_name.c_str());
+                auto j_property_name = JSString::to_java(env, property_name);
 
                 auto j_result = JNIJSCJSObjectGetPropertyCallback::GET_PROPERTY
                                     .invoke(env, it->second.get_property, j_context, j_object, j_property_name);
 
-                return reinterpret_cast<JSValueRef>(JNIJSCJSValue::HANDLE.get(env, j_result));
+                return checked_js_value(env, ctx, j_result);
             }
 
             return static_cast<JSValueRef>(nullptr);
@@ -168,7 +172,7 @@ namespace ujr {
                 it != shared_data->static_property_callbacks.end() && it->second.set_property.is_valid(env)) {
                 auto j_context = JSContext::wrap(env, ctx);
                 auto j_object = JSObject::wrap(env, ctx, object);
-                auto j_property_name = JniLocalRef<jstring>::from_utf8(env, cpp_property_name.c_str());
+                auto j_property_name = JSString::to_java(env, property_name);
                 auto j_value = JSValue::wrap(env, ctx, value);
 
                 auto j_result
@@ -186,17 +190,22 @@ namespace ujr {
         js_entry_guard(ctx, nullptr, [&](auto env) {
             using native_access::JNIJSCJSObjectInitializeCallback;
 
-#if ULTRALIGHT_VERSION_PATCH == 0
             if (!JSObjectGetPrivate(object)) {
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
                 auto pending_data = ujr::pending_class_data();
+                if (!pending_data) pending_data = ujr::shared_data_for_class(js_class);
+#else
+                auto pending_data = ujr::pending_class_data();
+#endif
                 if (!pending_data) return;
                 JSObjectSetPrivate(
                     object,
                     new JSJavaPrivateData(pending_data, env, JniLocalRef<jobject>::null(env))
                 );
             }
-#endif
             auto *shared_data = UJR_SHARED_DATA(object, js_class);
+
+
 
             if (shared_data->initialize_callback.is_valid(env)) {
                 auto j_context = JSContext::wrap(env, ctx);
@@ -209,24 +218,29 @@ namespace ujr {
     }
 
     void JSJavaClassCallbacks::finalize(
-#if ULTRALIGHT_VERSION_PATCH >= 1
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
         JSClassRef js_class,
 #endif
         JSObjectRef object) {
         using native_access::JNIJSCJSObjectFinalizeCallback;
 
-#if ULTRALIGHT_VERSION_PATCH == 0
-        std::unique_ptr<JSJavaPrivateData> private_data(
-            reinterpret_cast<JSJavaPrivateData *>(UJR_CLASS_PRIVATE(object, js_class))
-        );
+        std::unique_ptr<JSJavaPrivateData> private_data;
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
+        auto *object_data = reinterpret_cast<JSJavaPrivateData *>(JSObjectGetPrivate(object));
+        if (object_data && object_data->get_shared_data().get() == UJR_SHARED_DATA(object, js_class)) {
+            JSObjectSetPrivate(object, nullptr);
+            private_data.reset(object_data);
+        }
+#else
+        private_data.reset(reinterpret_cast<JSJavaPrivateData *>(UJR_CLASS_PRIVATE(object, js_class)));
 #endif
         auto *shared_data = UJR_SHARED_DATA(object, js_class);
-        auto env = JniEnv::from_thread();
-
-        if (shared_data->finalize_callback.is_valid(env)) {
-            auto j_object = JSObject::wrap(env, nullptr, object);
-            JNIJSCJSObjectFinalizeCallback::DO_FINALIZE.invoke(env, shared_data->finalize_callback, j_object);
-        }
+        jni_callback_guard([&](auto env) {
+            if (shared_data->finalize_callback.is_valid(env)) {
+                auto j_object = JSObject::wrap(env, nullptr, object);
+                JNIJSCJSObjectFinalizeCallback::DO_FINALIZE.invoke(env, shared_data->finalize_callback, j_object);
+            }
+        });
     }
 
     bool JSJavaClassCallbacks::has_property(
@@ -271,7 +285,7 @@ namespace ujr {
                     = JNIJSCJSObjectGetPropertyCallback::GET_PROPERTY
                           .invoke(env, shared_data->get_property_callback, j_context, j_object, j_property_name);
 
-                return reinterpret_cast<JSValueRef>(JNIJSCJSValue::HANDLE.get(env, j_result));
+                return checked_js_value(env, ctx, j_result);
             }
 
             return static_cast<JSValueRef>(nullptr);
@@ -366,10 +380,26 @@ namespace ujr {
         });
     }
 
+    JSValueRef JSJavaClassCallbacks::call_static_function_legacy(
+        JSContextRef ctx, JSObjectRef function, JSObjectRef this_object,
+        size_t argument_count, const JSValueRef *arguments, JSValueRef *exception
+    ) {
+        return js_entry_guard(ctx, exception, [&](auto) -> JSValueRef {
+            auto method = static_method_data(function);
+            if (!method) throw std::runtime_error("Static method metadata is unavailable");
+            // Copy before Java reentry can register another method and rehash the map.
+            auto clazz = method->clazz;
+            auto name = JSStringCreateWithUTF8CString(method->name.c_str());
+            auto result = call_as_function(ctx, clazz, name, function, this_object, argument_count, arguments, exception);
+            JSStringRelease(name);
+            return result;
+        });
+    }
+
     JSValueRef JSJavaClassCallbacks::call_as_function(
         JSContextRef ctx,
         UJR_CLASS_ARG
-#if ULTRALIGHT_VERSION_PATCH >= 1
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
         JSStringRef class_name,
 #endif
         JSObjectRef function,
@@ -384,14 +414,20 @@ namespace ujr {
 
             auto *shared_data = UJR_SHARED_DATA(function, js_class);
 
-            if (shared_data->call_as_function_callback.is_valid(env)) {
+            const ujr::JniGlobalRef<jobject> *callback = &shared_data->call_as_function_callback;
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
+            auto callback_name = class_name ? JSString::to_cpp(class_name) : std::string();
+            auto method = shared_data->static_function_callbacks.find(callback_name);
+            if (method != shared_data->static_function_callbacks.end()) callback = &method->second;
+#endif
+            if (callback->is_valid(env)) {
                 env->PushLocalFrame(static_cast<jsize>(argument_count + 16));
 
                 JSValueRef result;
                 try {
                     auto j_context = JSContext::wrap(env, ctx);
-#if ULTRALIGHT_VERSION_PATCH >= 1
-                    auto j_class_name = JSString::to_java(env, class_name);
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
+                    auto j_class_name = class_name ? JSString::to_java(env, class_name) : JniLocalRef<jstring>::null(env);
 #else
                     auto j_class_name = JniLocalRef<jstring>::null(env);
 #endif
@@ -408,7 +444,7 @@ namespace ujr {
 
                     auto j_result = JNIJSCJSObjectCallAsFunctionCallback::CALL_AS_FUNCTION.invoke(
                         env,
-                        shared_data->call_as_function_callback,
+                        *callback,
                         j_context,
                         j_class_name,
                         j_function,
@@ -416,7 +452,7 @@ namespace ujr {
                         j_arguments
                     );
 
-                    result = reinterpret_cast<JSValueRef>(JNIJSCJSValue::HANDLE.get(env, j_result));
+                    result = checked_js_value(env, ctx, j_result);
                 } catch (...) {
                     env->PopLocalFrame(nullptr);
                     throw;
@@ -468,7 +504,7 @@ namespace ujr {
                         j_arguments
                     );
 
-                    result = reinterpret_cast<JSObjectRef>(JNIJSCJSValue::HANDLE.get(env, j_result));
+                    result = const_cast<JSObjectRef>(checked_js_value(env, ctx, j_result));
                 } catch (...) {
                     env->PopLocalFrame(nullptr);
                     throw;
@@ -561,7 +597,7 @@ namespace ujr {
                 auto j_result = JNIJSCJSObjectConvertToTypeCallback::CONVERT_TO_TYPE
                                     .invoke(env, shared_data->convert_to_type_callback, j_context, j_object, j_type);
 
-                return reinterpret_cast<JSValueRef>(JNIJSCJSValue::HANDLE.get(env, j_result));
+                return checked_js_value(env, ctx, j_result);
             }
 
             return static_cast<JSValueRef>(nullptr);

@@ -7,6 +7,7 @@
 #include <JavaScriptCore/JSObjectRef.h>
 #include <Ultralight/Defines.h>
 
+#include <bit>
 #include <cstring>
 #include <stdexcept>
 #include <vector>
@@ -18,7 +19,7 @@
 #include "ujr/util/JniEntryGuard.hpp"
 #include "ujr/util/JniEnv.hpp"
 
-#if ULTRALIGHT_VERSION_PATCH >= 1
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
 #define UJR_STATIC_VALUE JSStaticValueEx
 #define UJR_STATIC_FUNCTION JSStaticFunctionEx
 #define UJR_STATIC_VALUES staticValuesEx
@@ -70,11 +71,13 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
         JSClassDefinition js_definition = kJSClassDefinitionEmpty;
         js_definition.className = name.c_str();
         js_definition.version = 0;
-#if ULTRALIGHT_VERSION_PATCH >= 1
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
         js_definition.version = 1000;
 #endif
         js_definition.attributes
-            = ujr::JSUtil::property_attributes_to_js(env, JNIJSCClassDefinition::ATTRIBUTES.get(env, definition));
+            = ujr::JSUtil::class_attributes_to_js(env, JNIJSCClassDefinition::ATTRIBUTES.get(env, definition));
+
+        shared_data->attributes = js_definition.attributes;
 
         auto j_parent_class = JNIJSCClassDefinition::PARENT_CLASS.get(env, definition);
         if (j_parent_class.is_valid()) {
@@ -136,6 +139,14 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
                 static_functions[i].name = inserted.first->first.c_str();
                 static_functions[i].attributes = ujr::JSUtil::property_attributes_to_js(env, function_attributes);
                 static_functions[i].UJR_CALL_AS_FUNCTION = &ujr::JSJavaClassCallbacks::call_as_function;
+#if ULTRALIGHT_VERSION_MAJOR >= 2
+                // Pinned SDK 2.0.0-beta.2 copies Ex static functions to automatic
+                // prototypes but calls them through the legacy six-argument ABI.
+                if (!(js_definition.attributes & kJSClassAttributeNoAutomaticPrototype)) {
+                    static_functions[i].callAsFunctionEx = std::bit_cast<JSObjectCallAsFunctionCallbackEx>(
+                        &ujr::JSJavaClassCallbacks::call_static_function_legacy);
+                }
+#endif
             }
 
             js_definition.UJR_STATIC_FUNCTIONS = static_functions.data();
@@ -229,19 +240,27 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
             }
         }
 
-#if ULTRALIGHT_VERSION_PATCH >= 1
+        js_definition.UJR_INITIALIZE = &ujr::JSJavaClassCallbacks::initialize;
+        js_definition.UJR_FINALIZE = &ujr::JSJavaClassCallbacks::finalize;
+
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
+        // The SDK also copies this slot into its automatic prototype class.
         js_definition.privateData = shared_data.get();
 #endif
-
         JSClassRef js_class = JSClassCreate(&js_definition);
 
         if (!js_class) {
             throw std::runtime_error("Class could not be created");
         }
 
-#if ULTRALIGHT_VERSION_PATCH == 0
-        ujr::register_shared_data(js_class, std::move(shared_data));
+#if ULTRALIGHT_VERSION_MAJOR >= 2 || ULTRALIGHT_VERSION_PATCH >= 1
+        if (!JSClassSetPrivate(js_class, shared_data.get())) {
+            JSClassRelease(js_class);
+            throw std::runtime_error("Extended class metadata could not be installed");
+        }
 #endif
+        shared_data->clazz = js_class;
+        ujr::register_shared_data(js_class, std::move(shared_data));
         return ujr::JSClass::wrap(env, js_class).leak();
     });
 }

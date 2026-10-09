@@ -13,6 +13,14 @@ namespace ujr {
     std::shared_ptr<const JSClassJavaSharedData> shared_data_for_class(JSClassRef clazz);
     void register_shared_data(JSClassRef clazz, std::shared_ptr<const JSClassJavaSharedData> data);
     void unregister_shared_data(JSClassRef clazz);
+    void clear_shared_class_data();
+    struct JSStaticMethodData {
+        JSClassRef clazz;
+        std::string name;
+    };
+    void register_static_method(JSObjectRef function, JSClassRef clazz, const std::string &name);
+    const JSStaticMethodData *static_method_data(JSObjectRef function);
+    void register_class_static_methods(JSContextRef context, JSObjectRef object, std::shared_ptr<const JSClassJavaSharedData> data);
 
     class JSClassCreationScope {
     private:
@@ -51,6 +59,8 @@ namespace ujr {
         std::unordered_map<std::string, JniGlobalRef<jobject>> static_function_callbacks;
 
         std::shared_ptr<const JSClassJavaSharedData> parent;
+        JSClassRef clazz = nullptr;
+        JSClassAttributes attributes = kJSClassAttributeNone;
 
         JniGlobalRef<jobject> initialize_callback;
         JniGlobalRef<jobject> finalize_callback;

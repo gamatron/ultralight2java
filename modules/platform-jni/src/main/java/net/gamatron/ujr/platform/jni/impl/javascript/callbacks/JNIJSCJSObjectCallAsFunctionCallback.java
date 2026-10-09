@@ -9,6 +9,7 @@ import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSContext;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSObject;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSValue;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.core.util.RendererCallbackScope;
 
 import java.util.Objects;
 
@@ -27,22 +28,27 @@ public class JNIJSCJSObjectCallAsFunctionCallback {
             JSCJSObject thisObject,
             JSCJSValue[] arguments
     ) throws JavaScriptValueException {
-        JSValue[] argumentValues = new JSValue[arguments.length];
-        for (int i = 0; i < arguments.length; i++) {
-            argumentValues[i] = new JSValue(arguments[i]);
+        RendererCallbackScope.enter();
+        try {
+            JSValue[] argumentValues = new JSValue[arguments.length];
+            for (int i = 0; i < arguments.length; i++) {
+                argumentValues[i] = new JSValue(arguments[i]);
+            }
+
+            JSValue result = delegate.onCallAsFunction(
+                    new JSContext(context),
+                    functionName,
+                    new JSObject(function),
+                    new JSObject(thisObject),
+                    argumentValues
+            );
+
+            Objects.requireNonNull(result, "JSObjectCallAsFunctionCallback should never return Java null\n" +
+                    "If you want to return JavaScript null, use context.makeNull() instead");
+
+            return result.getValue();
+        } finally {
+            RendererCallbackScope.leave();
         }
-
-        JSValue result = delegate.onCallAsFunction(
-                new JSContext(context),
-                functionName,
-                new JSObject(function),
-                new JSObject(thisObject),
-                argumentValues
-        );
-
-        Objects.requireNonNull(result, "JSObjectCallAsFunctionCallback should never return Java null\n" +
-                "If you want to return JavaScript null, use context.makeNull() instead");
-
-        return result.getValue();
     }
 }

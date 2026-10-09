@@ -14,6 +14,8 @@ namespace ujr {
 
     static JniClass<"net/gamatron/ujr/api/javascript/JavaScriptValueException", jthrowable>
         JAVA_SCRIPT_VALUE_EXCEPTION_CLASS;
+    // Explicitly released on JNI unload, never from a C++ static destructor after JVM exit.
+    static jweak java_script_exception_type = nullptr;
 
     static JniClass<"net/gamatron/ujr/api/javascript/JSValue", jobject> JS_VALUE_CLASS;
     static JniInstanceField<
@@ -26,6 +28,23 @@ namespace ujr {
         JAVA_SCRIPT_VALUE_EXCEPTION_VALUE_FIELD(JAVA_SCRIPT_VALUE_EXCEPTION_CLASS);
 
     static JniClass<"java/io/IOException", jthrowable> IO_EXCEPTION_CLASS;
+
+    bool JniException::initialize(const JniEnv &env) {
+        // JNI_OnLoad has the initiating Java classloader; attached SDK workers do not.
+        auto local = env->FindClass("net/gamatron/ujr/api/javascript/JavaScriptValueException");
+        if (!local) return false;
+        auto global = env->NewWeakGlobalRef(local);
+        env->DeleteLocalRef(local);
+        if (!global) return false;
+        java_script_exception_type = global;
+        return true;
+    }
+
+    void JniException::shutdown() {
+        auto env = JniEnv::from_thread(false);
+        if (env.is_valid() && java_script_exception_type) env->DeleteWeakGlobalRef(java_script_exception_type);
+        java_script_exception_type = nullptr;
+    }
 
     JniException::JniException()
         : exception(nullptr) {}
@@ -125,7 +144,9 @@ namespace ujr {
         const auto &env = exception.associated_env();
 
         // Special case, subclasses of JniException
-        if (env->IsInstanceOf(exception.get(), JAVA_SCRIPT_VALUE_EXCEPTION_CLASS.get(env))) {
+        auto exception_type = JniLocalRef<jclass>::wrap(env,
+            static_cast<jclass>(env->NewLocalRef(java_script_exception_type)));
+        if (exception_type && env->IsInstanceOf(exception.get(), exception_type.get())) {
             // Translate directly to a JNI JavaScript value exception
 
             JSContextRef context = nullptr;

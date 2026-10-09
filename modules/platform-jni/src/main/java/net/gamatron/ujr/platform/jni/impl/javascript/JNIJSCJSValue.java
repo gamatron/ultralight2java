@@ -27,6 +27,22 @@ public class JNIJSCJSValue implements JSCJSValue, NativeResource {
     }
 
     @Override
+    public boolean isFunctionObject() {
+        validateContext();
+        return nativeIsFunctionObject();
+    }
+
+    private native boolean nativeIsFunctionObject();
+
+    @Override
+    public net.gamatron.ujr.api.javascript.JSErrorDetails getErrorDetails() {
+        validateContext();
+        return nativeGetErrorDetails();
+    }
+
+    private native net.gamatron.ujr.api.javascript.JSErrorDetails nativeGetErrorDetails();
+
+    @Override
     public JSType getType() {
         validateContext();
         return nativeGetType();

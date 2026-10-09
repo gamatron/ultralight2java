@@ -3,6 +3,19 @@ package net.gamatron.ujr.core.platform.abstraction.javascript;
 import net.gamatron.ujr.api.javascript.JavaScriptValueException;
 
 public interface JSCJSContext extends AutoCloseable {
+    default JSCJSObject makeFunctionWithData(String name,
+            net.gamatron.ujr.api.javascript.callbacks.JSObjectCallAsFunctionCallback callback) {
+        throw new UnsupportedOperationException();
+    }
+
+    default JSCJSObject makeObjectWithProperties(String[] names, JSCJSValue[] values) throws JavaScriptValueException {
+        throw new UnsupportedOperationException();
+    }
+
+    default JSCJSObject makeTypedError(net.gamatron.ujr.api.javascript.JSErrorType type, String message) {
+        throw new UnsupportedOperationException();
+    }
+
     JSCJSGlobalContext getGlobalContext();
 
     JSCJSContextGroup getGroup();

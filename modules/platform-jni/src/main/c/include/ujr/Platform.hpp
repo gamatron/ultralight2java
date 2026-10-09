@@ -2,6 +2,7 @@
 
 #include <Ultralight/platform/Clipboard.h>
 #include <Ultralight/platform/FileSystem.h>
+#include <Ultralight/platform/FontLoader.h>
 #include <Ultralight/platform/Logger.h>
 #include <Ultralight/platform/Platform.h>
 #include <memory>
@@ -28,6 +29,7 @@ namespace ujr {
 
     class PlatformCollector : public NativeCollector {
     public:
+        std::shared_ptr<ultralight::FontLoader> font_loader;
         std::shared_ptr<ultralight::ThreadFactory> thread_factory;
 #if UL_HAS(MEDIA)
         std::shared_ptr<ultralight::AudioOutput> audio_output;

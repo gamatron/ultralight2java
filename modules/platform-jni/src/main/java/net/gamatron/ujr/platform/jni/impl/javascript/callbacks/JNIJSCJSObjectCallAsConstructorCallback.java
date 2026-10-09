@@ -9,6 +9,7 @@ import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSContext;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSObject;
 import net.gamatron.ujr.core.platform.abstraction.javascript.JSCJSValue;
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.core.util.RendererCallbackScope;
 
 import java.util.Objects;
 
@@ -25,20 +26,25 @@ public class JNIJSCJSObjectCallAsConstructorCallback {
             JSCJSObject constructor,
             JSCJSValue[] arguments
     ) throws JavaScriptValueException {
-        JSValue[] argumentValues = new JSValue[arguments.length];
-        for (int i = 0; i < arguments.length; i++) {
-            argumentValues[i] = new JSValue(arguments[i]);
+        RendererCallbackScope.enter();
+        try {
+            JSValue[] argumentValues = new JSValue[arguments.length];
+            for (int i = 0; i < arguments.length; i++) {
+                argumentValues[i] = new JSValue(arguments[i]);
+            }
+
+            JSObject result = delegate.onCallAsConstructor(
+                    new JSContext(context),
+                    new JSObject(constructor),
+                    argumentValues
+            );
+
+            Objects.requireNonNull(result, "JSObjectCallAsConstructorCallback should never return Java null\n" +
+                    "If you want to return JavaScript null, use context.makeNull() instead");
+
+            return result.getObject();
+        } finally {
+            RendererCallbackScope.leave();
         }
-
-        JSObject result = delegate.onCallAsConstructor(
-                new JSContext(context),
-                new JSObject(constructor),
-                argumentValues
-        );
-
-        Objects.requireNonNull(result, "JSObjectCallAsConstructorCallback should never return Java null\n" +
-                "If you want to return JavaScript null, use context.makeNull() instead");
-
-        return result.getObject();
     }
 }

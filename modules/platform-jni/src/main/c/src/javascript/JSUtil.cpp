@@ -35,13 +35,14 @@ namespace ujr {
         unsigned js_attributes = kJSPropertyAttributeNone;
 
         for (jsize i = 0; i < env->GetArrayLength(attributes); i++) {
-            auto attribute = env->GetObjectArrayElement(attributes, i);
+            auto attribute = JniLocalRef<jobject>::wrap(env, env->GetObjectArrayElement(attributes, i));
+            JniExceptionCheck::throw_if_pending(env);
 
-            if (attribute == JSPropertyAttribute::READ_ONLY.get(env)) {
+            if (env->IsSameObject(attribute, JSPropertyAttribute::READ_ONLY.get(env))) {
                 js_attributes |= kJSPropertyAttributeReadOnly;
-            } else if (attribute == JSPropertyAttribute::DONT_ENUM.get(env)) {
+            } else if (env->IsSameObject(attribute, JSPropertyAttribute::DONT_ENUM.get(env))) {
                 js_attributes |= kJSPropertyAttributeDontEnum;
-            } else if (attribute == JSPropertyAttribute::DONT_DELETE.get(env)) {
+            } else if (env->IsSameObject(attribute, JSPropertyAttribute::DONT_DELETE.get(env))) {
                 js_attributes |= kJSPropertyAttributeDontDelete;
             }
         }
@@ -59,9 +60,10 @@ namespace ujr {
         unsigned js_attributes = kJSClassAttributeNone;
 
         for (jsize i = 0; i < env->GetArrayLength(attributes); i++) {
-            auto attribute = env->GetObjectArrayElement(attributes, i);
+            auto attribute = JniLocalRef<jobject>::wrap(env, env->GetObjectArrayElement(attributes, i));
+            JniExceptionCheck::throw_if_pending(env);
 
-            if (attribute == JSClassAttribute::NO_AUTOMATIC_PROTOTYPE.get(env)) {
+            if (env->IsSameObject(attribute, JSClassAttribute::NO_AUTOMATIC_PROTOTYPE.get(env))) {
                 js_attributes |= kJSClassAttributeNoAutomaticPrototype;
             }
         }
