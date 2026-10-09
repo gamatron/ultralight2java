@@ -83,7 +83,7 @@ jobs:
             definition.className = ex ? "Extended" : "Legacy";
             if (ex) definition.finalizeEx = extended; else definition.finalize = legacy;
             auto clazz = JSClassCreate(&definition);
-            auto context = JSGlobalContextCreate(nullptr);
+            auto context = JSGlobalContextCreateInGroup(nullptr, nullptr);
             JSObjectMake(context, clazz, nullptr);
             JSClassRelease(clazz);
             JSGlobalContextRelease(context);

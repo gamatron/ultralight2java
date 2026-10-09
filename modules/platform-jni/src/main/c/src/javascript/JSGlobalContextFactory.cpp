@@ -25,7 +25,11 @@ JNIEXPORT jobject JNICALL Java_net_gamatron_ujr_platform_jni_impl_javascript_JNI
         auto shared_data = js_global_class ? ujr::shared_data_for_class(js_global_class) : nullptr;
         ujr::JSClassCreationScope creation_scope(shared_data);
         ujr::note_standalone_javascript();
-        auto context = JSGlobalContextCreate(js_global_class);
+        // JSGlobalContextCreate can select a process-wide compatibility VM on
+        // macOS when JavaScriptCore is supplied by WebCore rather than Apple's
+        // framework. A standalone context must own a fresh group so releasing
+        // its last reference runs finalizers before runtime metadata is freed.
+        auto context = JSGlobalContextCreateInGroup(nullptr, js_global_class);
         if (!context) throw std::runtime_error("Global JavaScript context could not be created");
         try {
             if (js_global_class) {
