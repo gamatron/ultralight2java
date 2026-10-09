@@ -65,39 +65,6 @@ jobs:
         run: ./gradlew -p buildSrc test
         shell: bash
 
-      - name: Diagnose macOS SDK class finalization
-        if: matrix.os == 'macos'
-        shell: bash
-        run: |
-          sdk="$GITHUB_WORKSPACE/.gradle-user-home/ultralight-sdk/2.0.0-beta.2/macos-arm64"
-          cat > "$RUNNER_TEMP/finalize.cpp" <<'CPP'
-          #include <JavaScriptCore/JavaScript.h>
-          #include <cstdio>
-          #include <CoreFoundation/CoreFoundation.h>
-          static int legacy_count, extended_count;
-          static void legacy(JSObjectRef) { ++legacy_count; }
-          static void extended(JSClassRef, JSObjectRef) { ++extended_count; }
-          static void run(bool ex) {
-            auto definition = kJSClassDefinitionEmpty;
-            definition.version = ex ? 1000 : 0;
-            definition.className = ex ? "Extended" : "Legacy";
-            if (ex) definition.finalizeEx = extended; else definition.finalize = legacy;
-            auto clazz = JSClassCreate(&definition);
-            auto context = JSGlobalContextCreateInGroup(nullptr, nullptr);
-            JSObjectMake(context, clazz, nullptr);
-            JSClassRelease(clazz);
-            JSGlobalContextRelease(context);
-          }
-          int main() {
-            run(false); run(true);
-            std::printf("SDK release: legacy=%d extended=%d\n", legacy_count, extended_count);
-            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.2, false);
-            std::printf("SDK after runloop: legacy=%d extended=%d\n", legacy_count, extended_count);
-          }
-          CPP
-          clang++ -std=c++20 -I"$sdk/include" "$RUNNER_TEMP/finalize.cpp" -L"$sdk/bin" -lWebCore -lUltralightCore -framework CoreFoundation -Wl,-rpath,"$sdk/bin" -o "$RUNNER_TEMP/finalize"
-          "$RUNNER_TEMP/finalize"
-
       - name: Build libraries
         run: |
           ./gradlew \
