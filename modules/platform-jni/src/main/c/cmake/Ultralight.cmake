@@ -69,9 +69,9 @@ foreach(lib AppCore Ultralight UltralightCore WebCore)
             IMPORTED_LOCATION "${runtime_file}")
     endif()
     target_link_libraries(ultralight INTERFACE ultralight_${lib})
-    install(FILES "${runtime_file}" DESTINATION lib)
+
 endforeach()
-install(DIRECTORY "${ULTRALIGHT_DIR}/resources/" DESTINATION share)
+
 if(WIN32)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/ultralight.ident" "win-x64")
 elseif(APPLE)

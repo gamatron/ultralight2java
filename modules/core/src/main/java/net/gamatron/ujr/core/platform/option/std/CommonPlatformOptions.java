@@ -15,6 +15,7 @@ import java.nio.file.Paths;
 public final class CommonPlatformOptions implements PlatformEnvironmentOption.PreparationHook {
     private Path temporaryDirectory; // If null, will be automatically determined and created
     private Path persistentDirectory; // If null, will default to the temporary directory
+    private Path ultralightDirectory;
 
     private PlatformIdentification platformIdentification; // If null, will be auto detected
 
@@ -24,6 +25,17 @@ public final class CommonPlatformOptions implements PlatformEnvironmentOption.Pr
     public CommonPlatformOptions() {
         this.temporaryDirectory = null;
         this.persistentDirectory = null;
+    }
+
+    /** Sets the external SDK runtime root containing VERSION.txt, bin/ and resources/. */
+    public CommonPlatformOptions ultralightDirectory(Path directory) {
+        this.ultralightDirectory = directory;
+        return this;
+    }
+
+    /** Returns the external SDK runtime root, resolved during preparation. */
+    public Path ultralightDirectory() {
+        return ultralightDirectory;
     }
 
     /**
@@ -97,6 +109,10 @@ public final class CommonPlatformOptions implements PlatformEnvironmentOption.Pr
 
     @Override
     public void prepare() {
+        if (ultralightDirectory == null) {
+            ultralightDirectory = Paths.get(System.getProperty("ujr.ultralightDir", "ultralight"));
+        }
+        ultralightDirectory = ultralightDirectory.toAbsolutePath().normalize();
         if (this.temporaryDirectory == null) {
             String tempDirectory = System.getProperty("java.io.tmpdir");
             if (tempDirectory != null) {

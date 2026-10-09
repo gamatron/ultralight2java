@@ -24,6 +24,8 @@ try {
         $launcher = Join-Path $projectRoot 'examples/glfw/build/install/ultralight-java-example-glfw/bin/ultralight-java-example-glfw.bat'
     }
     if (-not (Test-Path $launcher)) { throw 'Build the demo first with scripts/build.ps1.' }
+    $distributionRoot = Split-Path (Split-Path $launcher -Parent) -Parent
+    $env:JAVA_OPTS += ' "-Dujr.ultralightDir=' + (Join-Path $distributionRoot 'ultralight') + '"'
     & $launcher @DemoArgs
     if ($LASTEXITCODE -ne 0) { throw "Demo failed with exit code $LASTEXITCODE" }
 } finally {

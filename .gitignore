@@ -1,6 +1,8 @@
 .gradle
+.kotlin/
 .gradle-user-home/
 .tools/
+sdk/
 build/
 cmake-build-*/
 

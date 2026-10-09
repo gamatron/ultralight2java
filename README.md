@@ -4,17 +4,17 @@
 
 This repository is a maintained fork of [Janrupf/ultralight-java-reborn](https://github.com/Janrupf/ultralight-java-reborn), which is itself derived from the original [LabyMod/ultralight-java](https://github.com/LabyMod/ultralight-java) project.
 
-It packages the Java wrapper together with the Ultralight 2.0.0-beta.2 SDK and builds the JNI platform libraries for Windows, Linux and macOS. The repository also contains small Java examples using LWJGL.
+It builds Java bindings and JNI libraries against Ultralight 2.0.0-beta.2 for Windows x64, Linux x64 and macOS arm64. The SDK is downloaded as a build input and supplied separately by applications at runtime. The repository also contains small Java examples using LWJGL.
 
 ## Project layout
 
 - `modules/core` contains the Java API and platform abstractions.
 - `modules/platform-jni` contains the JNI implementation and native library build.
 - `modules/native-ap` contains the annotation processor used by the JNI bindings.
-- `sdk` contains the Ultralight SDK used as a build input.
+- `gradle/ultralight-sdk.properties` pins the SDK version and Free package SHA-256 checksums.
 - `examples` contains the GLFW, JavaScript and PNG examples.
 
-The SDK libraries in `sdk` are build inputs. Project outputs are written below `build` and are packaged into the platform-specific JNI artifacts.
+Only our JNI shared library is packaged into native artifacts. SDK libraries, ICU data and certificates are supplied externally.
 
 ## Building
 
@@ -27,11 +27,17 @@ Requirements:
 
 On Windows, install the Visual Studio 2022 x64 C++ Build Tools and Windows SDK.
 
-Place the matching Ultralight 2.0.0-beta.2 SDK in `sdk/`, then run:
+Run the build; the matching Free Ultralight 2.0.0-beta.2 SDK is downloaded automatically:
 
 ```powershell
 ./scripts/build.ps1
 ```
+
+The SDK cache is `.gradle-user-home/ultralight-sdk/<version>/<platform>/`. Downloads use the [official SDK API](https://ultralig.ht/docs/2.0/getting-the-sdk), verified against the checked-in SHA-256 manifest and unpacked with Java libraries; no system 7-Zip is needed. Run `./scripts/build.ps1 prepareUltralightSdk` to fill the cache. `--offline` builds reuse it and cached Gradle dependencies, or fail with the missing SDK directory. `help` and Java-only tasks do not download SDKs or configure CMake.
+
+Pass `-Pujr.sdkDir=C:/SDK/Ultralight` to use your own compatible SDK, including a paid edition, without downloading. Relative paths resolve from the repository root. Standalone CMake builds must provide `UJR_SDK_DIR` themselves.
+
+See [Distributing your application](docs/DISTRIBUTION.md) for the runtime layout, required files, platform requirements and Java/JVM path configuration.
 
 The GLFW demo can be run with either the CPU or GPU rendering path:
 
@@ -71,7 +77,7 @@ dependencies {
 }
 ```
 
-The platform JNI artifact contains the Java JNI implementation. Its classified runtime artifacts contain the native libraries for one supported platform.
+The platform JNI artifact contains the Java JNI implementation. Its classified runtime artifacts contain only our JNI shared library for one supported platform. Applications must supply the matching external SDK runtime.
 
 ### Maven
 
@@ -110,4 +116,4 @@ Replace `linux-x64` with `win-x64` or `mac-arm64` as needed.
 
 ## Licensing
 
-The Java wrapper is licensed under LGPLv3; see [`LICENSE`](LICENSE). The Ultralight SDK and its native binaries are proprietary and subject to the [Ultralight license](https://github.com/ultralight-ux/Ultralight/blob/master/license/LICENSE.txt). Check the Ultralight license before using the bundled SDK in a commercial product.
+The Java wrapper is licensed under LGPLv3; see [`LICENSE`](LICENSE). The Ultralight SDK and its native binaries are proprietary and subject to the [Ultralight license](https://github.com/ultralight-ux/Ultralight/blob/master/license/LICENSE.txt). Select the SDK edition appropriate for your application and retain its licensing files in your distribution.

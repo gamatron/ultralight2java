@@ -76,6 +76,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    dependsOn(rootProject.tasks.named("prepareUltralightSdk"))
+    systemProperty("ujr.ultralightDir", rootProject.extensions.getByType(UltralightSdk::class.java).directory.absolutePath)
     jvmArgs("-Xcheck:jni")
     providers.gradleProperty("ujr.runtimeJavaHome").orNull?.let { runtimeHome ->
         executable = file("$runtimeHome/bin/" + if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java").absolutePath
@@ -140,15 +142,20 @@ val prebuiltNativesDir =
     )
 val importPrebuiltNatives = providers.gradleProperty("ujr.importPrebuiltNatives").orNull?.toBoolean() ?: false
 
+tasks.named<Copy>("processResources") {
+    // Copy does not remove obsolete files, including when switching to imported JNI builds.
+    doFirst { delete(destinationDir.resolve("META-INF/resources/net.gamatron.ujr")) }
+}
+
 if (!importPrebuiltNatives) {
     val nativeConfiguration =
         if (providers.gradleProperty("ujr.nativeReleaseBuild").orNull?.toBoolean() == true) "Release" else "Debug"
 
-    // During gradle configuration, also perform CMake configuration
+    // CMake runs only when native outputs are requested.
     val nativeDir = layout.buildDirectory.dir("native").get().asFile.toPath()
 
     val cmakeRunDir = nativeDir.resolve("cmake")
-    val cmake = findCMake()
+    val cmake = providers.provider { findCMake().toString() }
 
     val cmakeSource = file("src/main/c").path
     val cmakeBinaryDir = cmakeRunDir.toString()
@@ -157,8 +164,8 @@ if (!importPrebuiltNatives) {
     val compactedDir = nativeDir.resolve("compacted")
 
     val buildNativeTask = tasks.register<Exec>("buildNative") {
-        dependsOn("compileJava")
-        executable = cmake.toString()
+        dependsOn("configureNative")
+        doFirst { executable = cmake.get() }
         args = listOf(
             "--build", cmakeBinaryDir,
             "--parallel", Runtime.getRuntime().availableProcessors().toString(),
@@ -169,7 +176,7 @@ if (!importPrebuiltNatives) {
     val installNativeTask = tasks.register<Exec>("installNative") {
         dependsOn(buildNativeTask)
 
-        executable = cmake.toString()
+        doFirst { executable = cmake.get() }
         args = listOf(
             "--install", cmakeBinaryDir,
             "--prefix", installDir,
@@ -196,11 +203,12 @@ if (!importPrebuiltNatives) {
             val addFiles = { type: String, dir: File ->
                 val dirPath = dir.toPath()
 
-                Files.walk(dirPath).forEach { found ->
+                Files.walk(dirPath).use { paths -> paths.forEach { found ->
                     if (found.isDirectory()) {
                         return@forEach
                     }
 
+                    if (found.fileName.toString() != System.mapLibraryName("ultralight-java")) return@forEach
                     val hash = calculateFileHash(found).joinToString("") { "%02x".format(it) }
                     val knownFile = knownFiles[hash]
 
@@ -211,12 +219,11 @@ if (!importPrebuiltNatives) {
                         // New file found, add it to the map
                         knownFiles[hash] = FileInformation(found, type, mutableListOf(dirPath.relativize(found).toString()))
                     }
-                }
+                } }
             }
 
-            // Find all files in the lib and resources directories
+            // Only package our JNI shared library, never SDK files.
             addFiles("library", libsDir)
-            addFiles("resource", file("$installDir/share"))
 
             if (!Files.isDirectory(compactedDir)) {
                 Files.createDirectories(compactedDir)
@@ -254,38 +261,26 @@ if (!importPrebuiltNatives) {
         }
     }
 
-    gradle.afterProject {
-        val javaHome = tasks.getByName<JavaCompile>("compileJava")
-            .javaCompiler.get()
-            .metadata
-            .installationPath
-            .toString()
-            .replace(File.separatorChar, '/')
-
-        // Run CMake after project evaluation and configuration has finished
-        val cmakeResult = providers.exec {
-            commandLine(
-                cmake.toString(),
-                "-S", cmakeSource,
-                "-B", cmakeBinaryDir,
-                "-DUJR_JNI_HEADER_DIR=${tasks.getByName<JavaCompile>("compileJava").options.headerOutputDirectory.get()}",
-                "-DJAVA_HOME=$javaHome",
+    tasks.register<Exec>("configureNative") {
+        dependsOn("compileJava", rootProject.tasks.named("prepareUltralightSdk"))
+        doFirst {
+            val compilation = tasks.named<JavaCompile>("compileJava").get()
+            executable = cmake.get()
+            args = listOf(
+                "-S", cmakeSource, "-B", cmakeBinaryDir,
+                "-DUJR_JNI_HEADER_DIR=${compilation.options.headerOutputDirectory.get().asFile.invariantSeparatorsPath}",
+                "-DJAVA_HOME=${compilation.javaCompiler.get().metadata.installationPath.asFile.invariantSeparatorsPath}",
                 "-DCMAKE_BUILD_TYPE=$nativeConfiguration",
-                "-DUJR_SDK_DIR=${rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk").invariantSeparatorsPath}",
+                "-DUJR_SDK_DIR=${rootProject.extensions.getByType(UltralightSdk::class.java).directory.invariantSeparatorsPath}"
             )
-        }.result.get()
-
-        if (cmakeResult.exitValue != 0) {
-            throw GradleException("CMake configuration failed with exit code ${cmakeResult.exitValue}")
         }
-
-        tasks.register<Copy>("exportPrebuiltNatives") {
-            val systemIdent = Files.readAllLines(cmakeRunDir.resolve("ultralight.ident")).first()
-            into(prebuiltNativesDir.resolve(systemIdent))
-
-            dependsOn(compactNativeTask)
-            from(compactedDir)
-        }
+    }
+    tasks.register<Sync>("exportPrebuiltNatives") {
+        dependsOn(compactNativeTask)
+        into(providers.provider {
+            prebuiltNativesDir.resolve(Files.readAllLines(cmakeRunDir.resolve("ultralight.ident")).first())
+        })
+        from(compactedDir)
     }
 } else {
     val javaComponent = project.components["java"] as AdhocComponentWithVariants
@@ -301,6 +296,23 @@ if (!importPrebuiltNatives) {
 
         // Create a jar from all the files in the directory
         val jarTaskForSystem = tasks.register<Jar>("jar-$systemIdent") {
+            doFirst {
+                val jniName = when (systemIdent) {
+                    "win-x64" -> "ultralight-java.dll"
+                    "linux-x64" -> "libultralight-java.so"
+                    "mac-arm64" -> "libultralight-java.dylib"
+                    else -> error("Unsupported JNI classifier: $systemIdent")
+                }
+                val lines = it.resolve("ultralight-natives.dat").toFile().readLines().filter { line -> line.isNotBlank() }
+                check(lines.size == 1) { "Prebuilt $systemIdent must contain only the JNI library; rebuild old SDK-bundled prebuilts" }
+                val fields = lines.single().split(" ")
+                check(fields.size == 4 && fields[0] == systemIdent && fields[1] == "library" && fields[3] == jniName) {
+                    "Invalid JNI-only metadata for $systemIdent"
+                }
+                check(it.toFile().list()!!.toSet() == setOf("ultralight-natives.dat", fields[2])) {
+                    "Unexpected files in prebuilt $systemIdent"
+                }
+            }
             from(it) {
                 into("META-INF/resources/net.gamatron.ujr")
             }

@@ -34,8 +34,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          lfs: true
 
       - name: Setup SDK 2 runtime Java
         uses: actions/setup-java@v6
@@ -61,6 +59,10 @@ jobs:
             '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
             -Pujr.nativeReleaseBuild=true \
             :modules:ultralight-java-platform-jni:exportPrebuiltNatives
+        shell: bash
+
+      - name: Test SDK cache and archive handling
+        run: ./gradlew -p buildSrc test
         shell: bash
 
       - name: Build libraries

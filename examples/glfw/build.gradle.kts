@@ -76,20 +76,22 @@ distributions {
             from(rootProject.file("docs/DOM.md")) { into("docs") }
             from(rootProject.file("docs/VERIFICATION.md")) { into("docs") }
             from(rootProject.file("docs/DEMO.md")) { rename { "README.md" } }
+            from(rootProject.file("docs/DISTRIBUTION.md")) { into("docs") }
             from(rootProject.file("LICENSE")) { into("licenses/wrapper") }
-            from(rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk").resolve("license")) {
+            from(rootProject.extensions.getByType(UltralightSdk::class.java).directory.resolve("license")) {
                 into("licenses/ultralight")
             }
         }
     }
 }
 
-val sdkRoot = rootProject.file(project.findProperty("ujr.sdkDir") ?: "sdk")
+val sdkRoot = rootProject.extensions.getByType(UltralightSdk::class.java).directory
 val extractedShaders = layout.buildDirectory.dir("generated/ultralight-shaders")
 val sdkShaderHeaders = fileTree(sdkRoot.resolve("platform/shaders/generated/headers/glsl")) {
     include("*_vs.h", "*_fs.h")
 }
 val extractShaders = tasks.register("extractUltralightShaders") {
+    dependsOn(rootProject.tasks.named("prepareUltralightSdk"))
     inputs.files(sdkShaderHeaders)
     outputs.dir(extractedShaders)
     doLast {

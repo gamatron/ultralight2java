@@ -34,8 +34,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          lfs: true
 
       - name: Set environment variables for publish
         run: |
@@ -82,8 +80,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          lfs: true
 
       - name: Download prebuilt libraries
         uses: actions/download-artifact@v8

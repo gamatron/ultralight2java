@@ -1,3 +1,5 @@
+plugins { id("ujr.sdk-conventions") }
+
 group = "net.gamatron"
 version = determineProjectVersion()
 
@@ -36,6 +38,21 @@ fun determineProjectVersion(): String {
 }
 
 subprojects {
+    plugins.withId("application") {
+        val sdk = rootProject.extensions.getByType(UltralightSdk::class.java)
+        val runtime = tasks.register<Sync>("prepareUltralightRuntime") {
+            dependsOn(rootProject.tasks.named("prepareUltralightSdk"))
+            into(layout.buildDirectory.dir("ultralight-runtime"))
+            from(sdk.directory) { include("VERSION.txt", "bin/**", "resources/**", "license/**") }
+        }
+        extensions.getByType(org.gradle.api.distribution.DistributionContainer::class.java).named("main") {
+            contents.from(runtime) { into("ultralight") }
+        }
+        tasks.named<Javadoc>("javadoc") {
+            classpath = files(project.extensions.getByType(SourceSetContainer::class.java).getByName("main").output,
+                configurations["compileClasspath"], project(":modules:ultralight-java-core").tasks.named<Jar>("jar"))
+        }
+    }
     plugins.withId("java") {
         extensions.getByType(JavaPluginExtension::class.java).apply {
             sourceCompatibility = JavaVersion.VERSION_17
@@ -49,7 +66,15 @@ subprojects {
             options.encoding = "UTF-8"
         }
 
+        tasks.withType<Test>().configureEach {
+            val testTemporaryDirectory = layout.buildDirectory.dir("tmp/test-runtime").get().asFile
+            systemProperty("java.io.tmpdir", testTemporaryDirectory.absolutePath)
+            doFirst { testTemporaryDirectory.mkdirs() }
+        }
+
         tasks.withType(JavaExec::class.java).configureEach {
+            dependsOn(rootProject.tasks.named("prepareUltralightSdk"))
+            systemProperty("ujr.ultralightDir", rootProject.extensions.getByType(UltralightSdk::class.java).directory.absolutePath)
             providers.gradleProperty("ujr.runtimeJavaHome").orNull?.let { home ->
                 setExecutable(file("$home/bin/java${if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""}").absolutePath)
                 jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")

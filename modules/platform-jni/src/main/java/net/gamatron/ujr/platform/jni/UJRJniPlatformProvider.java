@@ -61,10 +61,11 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
 
         final Path nativesDir;
         try {
+            ExternalSdk.validate(commonPlatformOptions.ultralightDirectory());
             nativesDir = prepareNativeDirectory(natives);
             nativeExtractionDirectory = nativesDir;
         } catch (IOException e) {
-            throw new InvalidPlatformEnvironmentException("Failed to prepare native libraries", e);
+            throw new InvalidPlatformEnvironmentException("Failed to prepare native libraries: " + e.getMessage(), e);
         }
 
         // Specific load order
@@ -85,7 +86,8 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
         // And finally: load the libraries
         for (String library : librariesToLoad) {
             String mappedName = System.mapLibraryName(library);
-            Path libraryPath = nativesDir.resolve(mappedName);
+            Path libraryPath = library.equals("ultralight-java") ? nativesDir.resolve(mappedName)
+                    : commonPlatformOptions.ultralightDirectory().resolve("bin").resolve(mappedName);
 
             // Some files don't exist on all platforms, so we need to check for their existence
             if (Files.exists(libraryPath)) {
@@ -93,8 +95,10 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
                     System.load(libraryPath.toAbsolutePath().toString());
                 } catch (Throwable e) {
                     if (ownsExtractionDirectory) cleanupDirectory(nativesDir);
-                    throw new InvalidPlatformEnvironmentException("Failed to load native library", e);
+                    throw new InvalidPlatformEnvironmentException("Failed to load native library " + libraryPath, e);
                 }
+            } else if (library.equals("ultralight-java")) {
+                throw new InvalidPlatformEnvironmentException("Missing JNI library: " + libraryPath);
             }
         }
     }
@@ -105,8 +109,7 @@ public class UJRJniPlatformProvider implements PlatformEnvironmentProvider {
             return interfaceClass.cast(new JNIUlPlatformProvider());
         } else if (interfaceClass == UlResourceProvider.class) {
             return interfaceClass.cast(new JNIUlResourceProvider(
-                    this.commonPlatformOptions.platformIdentification(),
-                    bundledResources
+                    this.commonPlatformOptions.ultralightDirectory().resolve("resources")
             ));
         } else if (interfaceClass == UlKeyboard.class) {
             return interfaceClass.cast(new JNIUlKeyboard());
