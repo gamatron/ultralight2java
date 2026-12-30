@@ -1,6 +1,6 @@
 [Ultralight](https://ultralig.ht) | [Ultralight Discord](https://chat.ultralig.ht) | [Ultralight SDK](https://docs.ultralig.ht)
 
-# Ultralight Java with SDK
+# Ultralight 2 Java
 
 This repository is a maintained fork of [Janrupf/ultralight-java-reborn](https://github.com/Janrupf/ultralight-java-reborn), which is itself derived from the original [LabyMod/ultralight-java](https://github.com/LabyMod/ultralight-java) project.
 
@@ -56,7 +56,7 @@ Native DOM usage and current API coverage are in [`docs/DOM.md`](docs/DOM.md).
 
 ## Using the published artifacts
 
-Releases are published to [GitHub Packages](https://github.com/gamatron/ultralight-java-with-sdk/packages). GitHub Packages requires authentication with a GitHub token that has package read access.
+Releases are published to [GitHub Packages](https://github.com/gamatron/ultralight2java/packages). GitHub Packages requires authentication with a GitHub token that has package read access.
 
 ### Gradle
 
@@ -64,7 +64,7 @@ Releases are published to [GitHub Packages](https://github.com/gamatron/ultralig
 repositories {
     maven {
         name = "GitHubPackages"
-        url = uri("https://maven.pkg.github.com/gamatron/ultralight-java-with-sdk")
+        url = uri("https://maven.pkg.github.com/gamatron/ultralight2java")
         credentials {
             username = providers.gradleProperty("gpr.user").orNull
                 ?: System.getenv("BUILD_USERNAME")
@@ -75,12 +75,12 @@ repositories {
 }
 
 dependencies {
-    implementation("net.gamatron:ultralight-java-core:VERSION")
+    implementation("net.gamatron:ultralight2java-core:VERSION")
     // JDK 25, default when both backends are installed
-    implementation("net.gamatron:ultralight-java-platform-ffm:VERSION")
+    implementation("net.gamatron:ultralight2java-platform-ffm:VERSION")
     // Optional JNI backend, also available on Java 17
-    implementation("net.gamatron:ultralight-java-platform-jni:VERSION")
-    runtimeOnly("net.gamatron:ultralight-java-platform-jni:VERSION:linux-x64")
+    implementation("net.gamatron:ultralight2java-platform-jni:VERSION")
+    runtimeOnly("net.gamatron:ultralight2java-platform-jni:VERSION:linux-x64")
     // Use win-x64 or mac-arm64 for the corresponding platform.
 }
 ```
@@ -94,7 +94,7 @@ Configure the GitHub Packages repository:
 ```xml
 <repository>
     <id>github</id>
-    <url>https://maven.pkg.github.com/gamatron/ultralight-java-with-sdk</url>
+    <url>https://maven.pkg.github.com/gamatron/ultralight2java</url>
 </repository>
 ```
 
@@ -103,17 +103,17 @@ Then add the same artifacts using the usual Maven coordinates:
 ```xml
 <dependency>
     <groupId>net.gamatron</groupId>
-    <artifactId>ultralight-java-core</artifactId>
+    <artifactId>ultralight2java-core</artifactId>
     <version>VERSION</version>
 </dependency>
 <dependency>
     <groupId>net.gamatron</groupId>
-    <artifactId>ultralight-java-platform-jni</artifactId>
+    <artifactId>ultralight2java-platform-jni</artifactId>
     <version>VERSION</version>
 </dependency>
 <dependency>
     <groupId>net.gamatron</groupId>
-    <artifactId>ultralight-java-platform-jni</artifactId>
+    <artifactId>ultralight2java-platform-jni</artifactId>
     <version>VERSION</version>
     <classifier>linux-x64</classifier>
     <scope>runtime</scope>

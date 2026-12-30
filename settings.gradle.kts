@@ -1,4 +1,4 @@
-rootProject.name = "ultralight-java-with-sdk"
+rootProject.name = "ultralight2java"
 
 fun addExample(name: String) {
     val projName = ":examples:${name}"

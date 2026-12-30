@@ -10,7 +10,7 @@ publishing {
         if (buildUsername != null && buildToken != null) {
             maven {
                 name = "githubPackages"
-                url = uri("https://maven.pkg.github.com/gamatron/ultralight-java-with-sdk")
+                url = uri("https://maven.pkg.github.com/gamatron/ultralight2java")
 
                 credentials {
                     username = buildUsername
@@ -28,9 +28,10 @@ publishing {
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
+            artifactId = project.name.replaceFirst("ultralight-java-", "ultralight2java-")
 
             pom {
-                url.set("https://github.com/gamatron/ultralight-java-with-sdk")
+                url.set("https://github.com/gamatron/ultralight2java")
 
                 licenses {
                     license {
@@ -48,9 +49,9 @@ publishing {
                 }
 
                 scm {
-                    connection.set("scm:git:https://github.com/gamatron/ultralight-java-with-sdk.git")
-                    developerConnection.set("scm:git:ssh://github.com/gamatron/ultralight-java-with-sdk.git")
-                    url.set("https://github.com/gamatron/ultralight-java-with-sdk")
+                    connection.set("scm:git:https://github.com/gamatron/ultralight2java.git")
+                    developerConnection.set("scm:git:ssh://github.com/gamatron/ultralight2java.git")
+                    url.set("https://github.com/gamatron/ultralight2java")
                 }
             }
         }

@@ -62,7 +62,7 @@ jobs:
       - name: Upload prebuilt libraries
         uses: actions/upload-artifact@v7
         with:
-          name: ultralight-java-with-sdk-platform-jni-prebuilts-${{ matrix.os }}-${{ matrix.arch }}
+          name: ultralight2java-platform-jni-prebuilts-${{ matrix.os }}-${{ matrix.arch }}
           path: ${{ runner.temp }}/prebuilt-natives
           if-no-files-found: error
           retention-days: 1
@@ -84,7 +84,7 @@ jobs:
       - name: Download prebuilt libraries
         uses: actions/download-artifact@v8
         with:
-          pattern: ultralight-java-with-sdk-platform-jni-prebuilts-*
+          pattern: ultralight2java-platform-jni-prebuilts-*
           path: ${{ runner.temp }}/prebuilt-natives
           merge-multiple: true
 
@@ -121,7 +121,7 @@ jobs:
       - name: Upload built libraries
         uses: actions/upload-artifact@v7
         with:
-          name: ultralight-java-with-sdk-core
+          name: ultralight2java-core
           path: |
             modules/core/build/libs/*.jar
             modules/platform-ffm/build/libs/*.jar
@@ -139,5 +139,5 @@ jobs:
         shell: bash
         if: env.UJR_PUBLISH
         env:
-          BUILD_USERNAME: ${{ vars.BUILD_USERNAME }}
-          BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}
+          BUILD_USERNAME: ${{ github.actor }}
+          BUILD_TOKEN: ${{ secrets.GITHUB_TOKEN }}
