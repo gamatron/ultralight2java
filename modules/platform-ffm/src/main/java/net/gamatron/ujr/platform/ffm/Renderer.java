@@ -1,6 +1,7 @@
 package net.gamatron.ujr.platform.ffm;
 
 import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
 import java.net.InetAddress;
 import java.util.*;
 import net.gamatron.ujr.api.UltralightView;
@@ -11,6 +12,15 @@ import static java.lang.foreign.ValueLayout.*;
 import static net.gamatron.ujr.platform.ffm.Native.*;
 
 final class Renderer extends Resource implements UlRenderer {
+    private static final MethodHandle UPDATE = bind("ulUpdate", null, ADDRESS);
+    private static final MethodHandle REFRESH_DISPLAY = bind("ulRefreshDisplay", null, ADDRESS, JAVA_INT);
+    private static final MethodHandle REFRESH_DISPLAY_WITH_TIMESTAMP = bind(
+            "ulRefreshDisplayWithTimestamp", null, ADDRESS, JAVA_INT, JAVA_DOUBLE);
+    private static final MethodHandle SET_DISPLAY_REFRESH_RATE = bind(
+            "ulRendererSetDisplayRefreshRate", null, ADDRESS, JAVA_INT, JAVA_DOUBLE);
+    private static final MethodHandle GET_DISPLAY_REFRESH_RATE = bind(
+            "ulRendererGetDisplayRefreshRate", JAVA_DOUBLE, ADDRESS, JAVA_INT);
+    private static final MethodHandle RENDER = bind("ulRender", null, ADDRESS);
     private final boolean gpu;
     final Set<Resource> children = new LinkedHashSet<>();
 
@@ -68,19 +78,31 @@ final class Renderer extends Resource implements UlRenderer {
         }
     }
 
-    @Override public void update() { run("ulUpdate", handle()); platform.rethrow(); }
-    @Override public void refreshDisplay(long id) { run("ulRefreshDisplay", handle(), Config.uint(id)); platform.rethrow(); }
+    @Override public void update() {
+        try { UPDATE.invokeExact(handle()); } catch (Throwable t) { throw failure(t); }
+        platform.rethrow();
+    }
+    @Override public void refreshDisplay(long id) {
+        try { REFRESH_DISPLAY.invokeExact(handle(), Config.uint(id)); } catch (Throwable t) { throw failure(t); }
+        platform.rethrow();
+    }
     @Override public void refreshDisplay(long id, double target) {
-        run("ulRefreshDisplayWithTimestamp", handle(), Config.uint(id), target);
+        try { REFRESH_DISPLAY_WITH_TIMESTAMP.invokeExact(handle(), Config.uint(id), target); }
+        catch (Throwable t) { throw failure(t); }
         platform.rethrow();
     }
     @Override public void setDisplayRefreshRate(long id, double rate) {
-        run("ulRendererSetDisplayRefreshRate", handle(), Config.uint(id), rate);
+        try { SET_DISPLAY_REFRESH_RATE.invokeExact(handle(), Config.uint(id), rate); }
+        catch (Throwable t) { throw failure(t); }
     }
     @Override public double displayRefreshRate(long id) {
-        return number("ulRendererGetDisplayRefreshRate", handle(), Config.uint(id));
+        try { return (double) GET_DISPLAY_REFRESH_RATE.invokeExact(handle(), Config.uint(id)); }
+        catch (Throwable t) { throw failure(t); }
     }
-    @Override public void render() { run("ulRender", handle()); platform.rethrow(); }
+    @Override public void render() {
+        try { RENDER.invokeExact(handle()); } catch (Throwable t) { throw failure(t); }
+        platform.rethrow();
+    }
     @Override public void renderOnly(UltralightView[] views) {
         try (var arena = Arena.ofConfined()) {
             var pointers = arena.allocate(ADDRESS, views.length);

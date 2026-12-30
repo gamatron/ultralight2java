@@ -10,7 +10,7 @@ import static net.gamatron.ujr.api.gpu.GPUCommandLayout.*;
 import static net.gamatron.ujr.platform.ffm.Native.*;
 
 /** CAPI_GPUDriver.h uses naturally aligned structures, unlike the packed C++ driver. */
-final class Gpu {
+final class Gpu implements AutoCloseable {
     private static final StructLayout BUFFER = MemoryLayout.structLayout(JAVA_INT, JAVA_INT, JAVA_INT,
             JAVA_BOOLEAN, JAVA_BOOLEAN, MemoryLayout.paddingLayout(2));
     private static final StructLayout VERTICES = MemoryLayout.structLayout(JAVA_INT, JAVA_INT, ADDRESS);
@@ -20,42 +20,53 @@ final class Gpu {
             MemoryLayout.sequenceLayout(6, JAVA_INT), MemoryLayout.sequenceLayout(4, JAVA_FLOAT), JAVA_INT);
     private static final MethodHandle GET_TARGET = bind("ulViewGetRenderTarget", TARGET, ADDRESS);
     private static final MethodHandle PROJECT = bind("ulApplyProjection", MATRIX, MATRIX, JAVA_FLOAT, JAVA_FLOAT, JAVA_BOOLEAN);
+    private static final MethodHandle BITMAP_WIDTH = bind("ulBitmapGetWidth", JAVA_INT, ADDRESS);
+    private static final MethodHandle BITMAP_HEIGHT = bind("ulBitmapGetHeight", JAVA_INT, ADDRESS);
+    private static final MethodHandle BITMAP_STRIDE = bind("ulBitmapGetRowBytes", JAVA_INT, ADDRESS);
+    private static final MethodHandle BITMAP_FORMAT = bind("ulBitmapGetFormat", JAVA_INT, ADDRESS);
+    private static final MethodHandle BITMAP_EMPTY = bind("ulBitmapIsEmpty", JAVA_BOOLEAN, ADDRESS);
+    private static final MethodHandle BITMAP_SIZE = bind("ulBitmapGetSize", JAVA_LONG, ADDRESS);
+    private static final MethodHandle LOCK = bind("ulBitmapLockPixels", ADDRESS, ADDRESS);
+    private static final MethodHandle UNLOCK = bind("ulBitmapUnlockPixels", null, ADDRESS);
     private static final int C_COMMAND_SIZE = 844;
     private final UltralightGPUDriver driver;
     private int textureId, bufferId, geometryId;
+    private Arena storage;
+    private MemorySegment packed = NULL;
+    private SegmentAllocator projection;
+    private boolean submitting;
 
     Gpu(UltralightGPUDriver driver) { this.driver = driver; }
 
     static UltralightRenderTarget target(MemorySegment view) {
-        try (var arena = Arena.ofConfined()) {
-            var data = (MemorySegment) GET_TARGET.invoke(arena, view);
-            var packed = ByteBuffer.allocate(42).order(ByteOrder.nativeOrder());
-            packed.put(data.get(JAVA_BYTE, 0)).put(data.asSlice(4, 20).asByteBuffer());
-            packed.put((byte) data.get(JAVA_INT, 24)).put(data.asSlice(28, 20).asByteBuffer());
-            return new UltralightRenderTarget(packed.array());
+        try (var arena = Scratch.acquire()) {
+            var data = (MemorySegment) GET_TARGET.invokeExact((SegmentAllocator) arena, view);
+            var bytes = new byte[42];
+            bytes[0] = data.get(JAVA_BYTE, 0);
+            MemorySegment.copy(data, JAVA_BYTE, 4, bytes, 1, 20);
+            bytes[21] = (byte) data.get(JAVA_INT, 24);
+            MemorySegment.copy(data, JAVA_BYTE, 28, bytes, 22, 20);
+            return new UltralightRenderTarget(bytes);
         } catch (Throwable t) { throw failure(t); }
     }
 
     void install(Callbacks c) {
         Callbacks.install("ulPlatformSetGPUDriver",
-                c.stub(_ -> { driver.beginSynchronize(); return null; }, null),
-                c.stub(_ -> { driver.endSynchronize(); return null; }, null),
-                c.stub(_ -> ++textureId, JAVA_INT),
-                c.stub(this::texture, null, JAVA_INT, ADDRESS, JAVA_INT),
-                c.stub(this::texture, null, JAVA_INT, ADDRESS, Surface.RECT),
-                c.stub(a -> { driver.destroyTexture((int) a[0]); return null; }, null, JAVA_INT),
-                c.stub(_ -> ++bufferId, JAVA_INT),
-                c.stub(a -> {
-                    var b = (MemorySegment) a[1];
-                    driver.createRenderBuffer((int) a[0], b.get(JAVA_INT, 0), b.get(JAVA_INT, 4), b.get(JAVA_INT, 8));
-                    return null;
-                }, null, JAVA_INT, BUFFER),
-                c.stub(a -> { driver.destroyRenderBuffer((int) a[0]); return null; }, null, JAVA_INT),
-                c.stub(_ -> ++geometryId, JAVA_INT),
-                c.stub(a -> geometry(a, true), null, JAVA_INT, VERTICES, INDICES),
-                c.stub(a -> geometry(a, false), null, JAVA_INT, VERTICES, INDICES),
-                c.stub(a -> { driver.destroyGeometry((int) a[0]); return null; }, null, JAVA_INT),
-                c.stub(this::commands, null, INDICES),
+                c.gpuStub((_, _, _, _) -> driver.beginSynchronize()),
+                c.gpuStub((_, _, _, _) -> driver.endSynchronize()),
+                c.gpuId(() -> ++textureId),
+                c.gpuStub(this::texture, JAVA_INT, ADDRESS, JAVA_INT),
+                c.gpuStub(this::texture, JAVA_INT, ADDRESS, Surface.RECT),
+                c.gpuStub((id, _, _, _) -> driver.destroyTexture(id), JAVA_INT),
+                c.gpuId(() -> ++bufferId),
+                c.gpuStub((id, b, _, _) -> driver.createRenderBuffer(id, b.get(JAVA_INT, 0),
+                        b.get(JAVA_INT, 4), b.get(JAVA_INT, 8)), JAVA_INT, BUFFER),
+                c.gpuStub((id, _, _, _) -> driver.destroyRenderBuffer(id), JAVA_INT),
+                c.gpuId(() -> ++geometryId),
+                c.gpuStub((id, v, i, _) -> geometry(id, v, i, true), JAVA_INT, VERTICES, INDICES),
+                c.gpuStub((id, v, i, _) -> geometry(id, v, i, false), JAVA_INT, VERTICES, INDICES),
+                c.gpuStub((id, _, _, _) -> driver.destroyGeometry(id), JAVA_INT),
+                c.gpuStub((_, list, _, _) -> commands(list), INDICES),
                 NULL);
     }
 
@@ -63,64 +74,95 @@ final class Gpu {
         return data.reinterpret(bytes, scope, null).asByteBuffer().order(ByteOrder.nativeOrder());
     }
 
-    private Object texture(Object[] a) {
-        int id = (int) a[0];
-        var bitmap = (MemorySegment) a[1];
-        int w = integer("ulBitmapGetWidth", bitmap);
-        int h = integer("ulBitmapGetHeight", bitmap);
-        int stride = integer("ulBitmapGetRowBytes", bitmap);
-        int format = integer("ulBitmapGetFormat", bitmap);
-        boolean locked = !bool("ulBitmapIsEmpty", bitmap);
+    private void texture(int id, MemorySegment bitmap, MemorySegment dirty, int flags) throws Throwable {
+        int w = (int) BITMAP_WIDTH.invokeExact(bitmap);
+        int h = (int) BITMAP_HEIGHT.invokeExact(bitmap);
+        int stride = (int) BITMAP_STRIDE.invokeExact(bitmap);
+        int format = (int) BITMAP_FORMAT.invokeExact(bitmap);
+        boolean empty = (boolean) BITMAP_EMPTY.invokeExact(bitmap);
+        var data = empty ? null : (MemorySegment) LOCK.invokeExact(bitmap);
         try (var scope = Arena.ofConfined()) {
-            var pixels = locked ? borrowed(scope, ptr("ulBitmapLockPixels", bitmap), size("ulBitmapGetSize", bitmap)) : null;
-            if (a[2] instanceof Integer flags) {
+            var pixels = empty ? null : borrowed(scope, data, (long) BITMAP_SIZE.invokeExact(bitmap));
+            if (dirty == null) {
                 driver.createTexture(id, w, h, stride, format, pixels, flags);
             } else {
-                var dirty = (MemorySegment) a[2];
                 driver.updateTexture(id, w, h, stride, format, pixels, dirty.get(JAVA_INT, 0),
                         dirty.get(JAVA_INT, 4), dirty.get(JAVA_INT, 8), dirty.get(JAVA_INT, 12));
             }
         } finally {
-            if (locked) run("ulBitmapUnlockPixels", bitmap);
+            if (!empty) UNLOCK.invokeExact(bitmap);
         }
-        return null;
     }
 
-    private Object geometry(Object[] a, boolean create) {
-        var v = (MemorySegment) a[1];
-        var i = (MemorySegment) a[2];
+    private void geometry(int id, MemorySegment v, MemorySegment i, boolean create) {
         try (var scope = Arena.ofConfined()) {
             var vertices = borrowed(scope, v.get(ADDRESS, 8), Integer.toUnsignedLong(v.get(JAVA_INT, 4)));
             var indices = borrowed(scope, i.get(ADDRESS, 8), Integer.toUnsignedLong(i.get(JAVA_INT, 0)));
-            if (create) driver.createGeometry((int) a[0], v.get(JAVA_INT, 0), vertices, indices);
-            else driver.updateGeometry((int) a[0], v.get(JAVA_INT, 0), vertices, indices);
+            if (create) driver.createGeometry(id, v.get(JAVA_INT, 0), vertices, indices);
+            else driver.updateGeometry(id, v.get(JAVA_INT, 0), vertices, indices);
         }
-        return null;
     }
 
-    private Object commands(Object[] args) throws Throwable {
-        var list = (MemorySegment) args[0];
+    private void reserve(int bytes) {
+        if (packed.byteSize() >= bytes) return;
+        long capacity = Math.max(bytes, packed.byteSize() * 2);
+        close();
+        storage = Arena.ofConfined();
+        projection = SegmentAllocator.prefixAllocator(storage.allocate(MATRIX));
+        packed = storage.allocate(capacity);
+    }
+
+    @Override public void close() {
+        if (storage != null) {
+            storage.close();
+            storage = null;
+            packed = NULL;
+            projection = null;
+        }
+    }
+
+    private void commands(MemorySegment list) throws Throwable {
         int count = list.get(JAVA_INT, 0);
-        if (count == 0) return null;
+        if (count == 0) return;
         var source = list.get(ADDRESS, 8).reinterpret(Math.multiplyExact(count, C_COMMAND_SIZE));
+        int bytes = Math.multiplyExact(count, SIZE);
         try (var scope = Arena.ofConfined()) {
-            var packed = scope.allocate(Math.multiplyExact(count, SIZE));
-            for (int i = 0; i < count; i++) {
-                var c = source.asSlice(i * C_COMMAND_SIZE, C_COMMAND_SIZE);
-                var out = packed.asSlice(i * SIZE, SIZE);
-                out.set(JAVA_BYTE, TYPE, c.get(JAVA_BYTE, 0));
-                MemorySegment.copy(c, 4, out, WIDTH, RENDER_BUFFER - WIDTH);
-                MemorySegment.copy(c, 84, out, RENDER_BUFFER, CLIPS - RENDER_BUFFER);
-                MemorySegment.copy(c, 300, out, CLIPS, SCISSOR_RECT - CLIPS);
-                MemorySegment.copy(c, 816, out, SCISSOR_RECT, SIZE - SCISSOR_RECT);
-                if (c.get(JAVA_BYTE, 0) == 1) {
-                    var projected = (MemorySegment) PROJECT.invoke(scope, c.asSlice(12, 64),
-                            (float) c.get(JAVA_INT, 4), (float) c.get(JAVA_INT, 8), true);
-                    MemorySegment.copy(projected, 0, out, TRANSFORM, 64);
+            // A reentrant render must not resize or overwrite the outer callback's buffer.
+            if (submitting) {
+                var nested = scope.allocate(bytes);
+                pack(source, count, nested, projection);
+                driver.updateCommandList(nested.asByteBuffer().order(ByteOrder.nativeOrder()));
+            } else {
+                reserve(bytes);
+                pack(source, count, packed, projection);
+                submitting = true;
+                try {
+                    driver.updateCommandList(borrowed(scope, packed, bytes));
+                } finally {
+                    submitting = false;
                 }
             }
-            driver.updateCommandList(packed.asByteBuffer().order(ByteOrder.nativeOrder()));
         }
-        return null;
+    }
+
+    private static void pack(MemorySegment source, int count, MemorySegment out, SegmentAllocator matrix) throws Throwable {
+        for (int i = 0; i < count; i++) {
+            int src = i * C_COMMAND_SIZE;
+            int dst = i * SIZE;
+            byte type = source.get(JAVA_BYTE, src);
+            out.set(JAVA_BYTE, dst + TYPE, type);
+            if (type == 1) {
+                MemorySegment.copy(source, src + 4, out, dst + WIDTH, TRANSFORM - WIDTH);
+                var projected = (MemorySegment) PROJECT.invokeExact(matrix, source.asSlice(src + 12, 64),
+                        (float) source.get(JAVA_INT, src + 4), (float) source.get(JAVA_INT, src + 8), true);
+                MemorySegment.copy(projected, 0, out, dst + TRANSFORM, 64);
+                MemorySegment.copy(source, src + 76, out, dst + TEXTURING, RENDER_BUFFER - TEXTURING);
+            } else {
+                MemorySegment.copy(source, src + 4, out, dst + WIDTH, RENDER_BUFFER - WIDTH);
+            }
+            MemorySegment.copy(source, src + 84, out, dst + RENDER_BUFFER, CLIPS - RENDER_BUFFER);
+            MemorySegment.copy(source, src + 300, out, dst + CLIPS, SCISSOR_RECT - CLIPS);
+            MemorySegment.copy(source, src + 816, out, dst + SCISSOR_RECT, SIZE - SCISSOR_RECT);
+        }
     }
 }

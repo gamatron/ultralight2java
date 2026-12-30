@@ -1,7 +1,8 @@
 package net.gamatron.ujr.api.dom;
 
 import java.lang.ref.Cleaner;
-import java.util.concurrent.atomic.AtomicLong;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import java.util.function.LongConsumer;
 
 /** An SDK handle. Page DOM operations use the acquiring renderer thread; thread-safe
@@ -15,10 +16,27 @@ public abstract class DomObject implements AutoCloseable {
     private final Cleaner.Cleanable cleanable;
 
     private static final class State implements Runnable {
-        final AtomicLong handle;
-        final LongConsumer destroy;
-        State(long handle, LongConsumer destroy) { this.handle = new AtomicLong(handle); this.destroy = destroy; }
-        @Override public void run() { long value = handle.getAndSet(0); if (value != 0) destroy.accept(value); }
+        private static final VarHandle HANDLE;
+        static {
+            try {
+                HANDLE = MethodHandles.lookup().findVarHandle(State.class, "handle", long.class);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+
+        private volatile long handle;
+        private final LongConsumer destroy;
+
+        State(long handle, LongConsumer destroy) {
+            this.handle = handle;
+            this.destroy = destroy;
+        }
+
+        @Override public void run() {
+            long value = (long) HANDLE.getAndSet(this, 0L);
+            if (value != 0) destroy.accept(value);
+        }
     }
 
     protected DomObject(long handle, LongConsumer destroy) {
@@ -31,7 +49,7 @@ public abstract class DomObject implements AutoCloseable {
         if (object == null) return 0;
         object.checkThread();
         object.checkScope();
-        long handle = object.state.handle.get();
+        long handle = object.state.handle;
         if (handle == 0) throw new IllegalStateException("DOM handle is closed");
         return handle;
     }
@@ -47,13 +65,13 @@ public abstract class DomObject implements AutoCloseable {
      */
     protected final long checkedHandleForAnyThreadOperation() {
         checkScope();
-        long handle = state.handle.get();
+        long handle = state.handle;
         if (handle == 0) throw new IllegalStateException("DOM handle is closed");
         return handle;
     }
     protected Object operationLock() { return this; }
     protected void checkScope() {}
 
-    public final boolean isClosed() { return state.handle.get() == 0; }
+    public final boolean isClosed() { return state.handle == 0; }
     @Override public final void close() { synchronized (operationLock()) { if (!permitsCloseFromAnyThread()) checkThread(); cleanable.clean(); } }
 }

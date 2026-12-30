@@ -1,14 +1,22 @@
 package net.gamatron.ujr.platform.ffm;
 
 import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
 import net.gamatron.ujr.api.dom.*;
 
 import static java.lang.foreign.ValueLayout.*;
 import static net.gamatron.ujr.platform.ffm.Native.*;
 
 final class DomSupport {
+    private static final MemoryLayout RECT = MemoryLayout.structLayout(
+            JAVA_DOUBLE, JAVA_DOUBLE, JAVA_DOUBLE, JAVA_DOUBLE);
+    static final MethodHandle ELEMENT_RECT = bind("ulDOMElementGetBoundingClientRect", RECT, ADDRESS);
+    static final MethodHandle RANGE_RECT = bind("ulDOMRangeGetBoundingClientRect", RECT, ADDRESS);
+    private static final MethodHandle CLIENT_RECTS = bind("ulDOMRangeGetClientRects", JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG);
+    private static final MethodHandle VALIDITY = bind("ulDOMElementGetValidity", JAVA_BOOLEAN, ADDRESS, ADDRESS);
+
     // ULDOMNodeOrString is a node pointer, UTF-8 data pointer and size_t length.
-    static MemorySegment items(Arena scope, DomItem[] items) {
+    static MemorySegment items(SegmentAllocator scope, DomItem[] items) {
         var entries = scope.allocate(24L * items.length, 8);
         for (int i = 0; i < items.length; i++) {
             var item = items[i];
@@ -56,42 +64,45 @@ final class DomSupport {
     }
 
     private static DomRect unpack(MemorySegment data) {
-        return DomRect.fromNative(data.toArray(JAVA_DOUBLE));
+        return new DomRect(data.get(JAVA_DOUBLE, 0), data.get(JAVA_DOUBLE, 8),
+                data.get(JAVA_DOUBLE, 16), data.get(JAVA_DOUBLE, 24));
     }
 
-    static DomRect rect(String name, MemorySegment handle) {
-        try (var arena = Arena.ofConfined()) {
-            var get = bind(name, MemoryLayout.structLayout(JAVA_DOUBLE, JAVA_DOUBLE, JAVA_DOUBLE, JAVA_DOUBLE), ADDRESS);
-            return unpack((MemorySegment) get.invoke(arena, handle));
+    static DomRect rect(MethodHandle get, MemorySegment handle) {
+        try (var arena = Scratch.acquire()) {
+            return unpack((MemorySegment) get.invokeExact((SegmentAllocator) arena, handle));
         } catch (Throwable t) {
             throw failure(t);
         }
     }
 
     static DomRect[] rects(MemorySegment range) {
-        try (var arena = Arena.ofConfined()) {
-            String name = "ulDOMRangeGetClientRects";
-            long count = size(name, range, NULL, 0L);
+        try (var arena = Scratch.acquire()) {
+            long count = (long) CLIENT_RECTS.invokeExact(range, NULL, 0L);
             for (int i = 0; i < 8; i++) {
                 long capacity = Math.toIntExact(count);
                 var data = arena.allocate(capacity * 32, 8);
-                count = size(name, range, data, capacity);
+                count = (long) CLIENT_RECTS.invokeExact(range, data, capacity);
                 if (count > capacity) continue;
                 var result = new DomRect[(int) count];
                 for (int j = 0; j < count; j++) result[j] = unpack(data.asSlice(j * 32L, 32));
                 return result;
             }
             throw new IllegalStateException("DOM rectangles did not stabilize");
+        } catch (Throwable t) {
+            throw failure(t);
         }
     }
 
     static DomValidity validity(MemorySegment handle) {
-        try (var arena = Arena.ofConfined()) {
+        try (var arena = Scratch.acquire()) {
             var data = arena.allocate(11);
-            if (!bool("ulDOMElementGetValidity", handle, data)) return null;
+            if (!(boolean) VALIDITY.invokeExact(handle, data)) return null;
             var b = data.toArray(JAVA_BYTE);
             return new DomValidity(b[0]!=0, b[1]!=0, b[2]!=0, b[3]!=0, b[4]!=0, b[5]!=0,
                     b[6]!=0, b[7]!=0, b[8]!=0, b[9]!=0, b[10]!=0);
+        } catch (Throwable t) {
+            throw failure(t);
         }
     }
 }

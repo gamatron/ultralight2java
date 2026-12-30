@@ -36,11 +36,15 @@ clipboard, sessions, views, load callbacks, basic view callbacks, input, CPU pix
 Use the renderer thread and close handles in dependency order. Keep the application GPU driver alive
 through environment cleanup. See [GPU driver](GPU.md) for the packed Java buffer contract.
 C command records are repacked and projected using `ulApplyProjection`. Borrowed buffers expire at
-callback return. Java exceptions are captured at the native boundary and reported back on the renderer thread.
+callback return, even when the driver reuses the same command storage for later submissions.
+Java exceptions are captured at the native boundary and reported back on the renderer thread.
 
 Page DOM support includes selectors, traversal, lists, mutation, classes, styles, form controls, ranges
 and selection. Attribute reads reuse a per-thread buffer, retry large reads and preserve embedded NUL
 in returned values. Attribute names are C strings. The names `class`, `style` and `id` are encoded once.
+Generated DOM and page JS calls use exact method handle signatures. Temporary argument and error
+slots are private to each thread and nesting depth so that callbacks can enter the binding again.
+Only synchronous downcalls may use these slots. Copy any data that must survive the call.
 Run `python3 scripts/generate-ffm-dom.py` after regenerating the core DOM declarations and JNI call sites.
 The generator reads the checked-in sources. Building and running the module needs neither Python nor JNI.
 

@@ -112,6 +112,13 @@ class BackendTest {
                         () -> context.evaluate("throw new Error('test')", "bridge.js"));
                 assertEquals("test", error.getMessage());
                 assertEquals("bridge.js", error.sourceURL());
+                // Reusing the argument and exception slots must not leak the previous call's state.
+                try (var noArgs = function.call(bridge, new DomJSValue[0]);
+                     var number = context.createValueNumber(1.25);
+                     var echoed = function.call(bridge, new DomJSValue[]{number})) {
+                    assertEquals("undefined", noArgs.toScriptString());
+                    assertEquals(1.25, echoed.toNumber());
+                }
             }
         }
     }
@@ -155,6 +162,7 @@ class BackendTest {
                     assertEquals(view.width(), target.width);
                     try (var doc = view.domDocument(); var el = doc.querySelector("#hud")) {
                         assertEquals("ž🐎", el.getTextContent());
+                        assertTrue(el.getBoundingClientRect().width() > 0);
                         el.replaceChildren(new DomItem[] { DomItem.text("one"), DomItem.text("two") });
                         assertEquals("onetwo", el.getTextContent());
                         el.replaceChildren(new DomItem[0]);
@@ -179,6 +187,20 @@ class BackendTest {
                             assertEquals("a\0b", el.getTextContent());
                         }
                         assertEquals("hud", el.getAttribute("id"));
+                        try (var node = el.asNode(); var same = node.asElement()) {
+                            assertTrue(el.isSame(same));
+                            assertEquals(new DomBooleanResult(true, true), same.toggleAttribute("hidden", true));
+                            assertEquals(new DomBooleanResult(true, false), el.toggleAttribute("hidden", null));
+                            assertFalse(same.hasAttribute("hidden"));
+                        }
+                        // A large temporary must neither alias a returned byte array nor corrupt a later short read.
+                        byte[] saved = el.getAttributeUTF8("class");
+                        String large = "☀🐎".repeat(4096);
+                        assertTrue(el.setAttribute("class", large));
+                        assertEquals(large, el.getAttribute("class"));
+                        assertTrue(el.setAttribute("class", "x"));
+                        assertEquals("x", el.getAttribute("class"));
+                        assertArrayEquals(unicode.getBytes(UTF_8), saved);
                     }
                     view.setLoadListener(null);
                 }

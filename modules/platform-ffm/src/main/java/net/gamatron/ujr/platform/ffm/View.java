@@ -1,6 +1,7 @@
 package net.gamatron.ujr.platform.ffm;
 
 import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
 import net.gamatron.ujr.api.UltralightView;
 import net.gamatron.ujr.api.dom.DomDocument;
 import net.gamatron.ujr.api.dom.DomJSContext;
@@ -17,6 +18,15 @@ import static java.lang.foreign.ValueLayout.*;
 import static net.gamatron.ujr.platform.ffm.Native.*;
 
 final class View extends Resource implements UlView {
+    private static final MethodHandle GET_WIDTH = bind("ulViewGetWidth", JAVA_INT, ADDRESS);
+    private static final MethodHandle GET_HEIGHT = bind("ulViewGetHeight", JAVA_INT, ADDRESS);
+    private static final MethodHandle GET_DEVICE_SCALE = bind("ulViewGetDeviceScale", JAVA_DOUBLE, ADDRESS);
+    private static final MethodHandle IS_ACCELERATED = bind("ulViewIsAccelerated", JAVA_BOOLEAN, ADDRESS);
+    private static final MethodHandle IS_SETTLED = bind("ulViewIsSettled", JAVA_BOOLEAN, ADDRESS);
+    private static final MethodHandle IS_VISIBLE = bind("ulViewIsVisible", JAVA_BOOLEAN, ADDRESS);
+    private static final MethodHandle SET_VISIBLE = bind("ulViewSetVisible", null, ADDRESS, JAVA_BOOLEAN);
+    private static final MethodHandle SET_NEEDS_PAINT = bind("ulViewSetNeedsPaint", null, ADDRESS, JAVA_BOOLEAN);
+    private static final MethodHandle NEEDS_PAINT = bind("ulViewGetNeedsPaint", JAVA_BOOLEAN, ADDRESS);
     private final Renderer renderer;
     private final Callbacks callbacks;
     private final java.util.Set<String> registered = new java.util.HashSet<>();
@@ -43,16 +53,36 @@ final class View extends Resource implements UlView {
     @Override public DomDocument domDocument() { return FfmDomDocument.wrap(ptr("ulViewGetDOMDocument", handle())); }
     @Override public String url() { return read(ptr("ulViewGetURL", handle())); }
     @Override public String title() { return read(ptr("ulViewGetTitle", handle())); }
-    @Override public long width() { return Integer.toUnsignedLong(integer("ulViewGetWidth", handle())); }
-    @Override public long height() { return Integer.toUnsignedLong(integer("ulViewGetHeight", handle())); }
-    @Override public double deviceScale() { return number("ulViewGetDeviceScale", handle()); }
+    @Override public long width() {
+        try { return Integer.toUnsignedLong((int) GET_WIDTH.invokeExact(handle())); }
+        catch (Throwable t) { throw failure(t); }
+    }
+    @Override public long height() {
+        try { return Integer.toUnsignedLong((int) GET_HEIGHT.invokeExact(handle())); }
+        catch (Throwable t) { throw failure(t); }
+    }
+    @Override public double deviceScale() {
+        try { return (double) GET_DEVICE_SCALE.invokeExact(handle()); }
+        catch (Throwable t) { throw failure(t); }
+    }
     @Override public void setDeviceScale(double scale) { run("ulViewSetDeviceScale", handle(), scale); }
-    @Override public boolean isAccelerated() { return bool("ulViewIsAccelerated", handle()); }
+    @Override public boolean isAccelerated() {
+        try { return (boolean) IS_ACCELERATED.invokeExact(handle()); }
+        catch (Throwable t) { throw failure(t); }
+    }
     @Override public boolean isTransparent() { return bool("ulViewIsTransparent", handle()); }
     @Override public boolean isLoading() { return bool("ulViewIsLoading", handle()); }
-    @Override public boolean isSettled() { return bool("ulViewIsSettled", handle()); }
-    @Override public boolean isVisible() { return bool("ulViewIsVisible", handle()); }
-    @Override public void setVisible(boolean visible) { run("ulViewSetVisible", handle(), visible); }
+    @Override public boolean isSettled() {
+        try { return (boolean) IS_SETTLED.invokeExact(handle()); }
+        catch (Throwable t) { throw failure(t); }
+    }
+    @Override public boolean isVisible() {
+        try { return (boolean) IS_VISIBLE.invokeExact(handle()); }
+        catch (Throwable t) { throw failure(t); }
+    }
+    @Override public void setVisible(boolean visible) {
+        try { SET_VISIBLE.invokeExact(handle(), visible); } catch (Throwable t) { throw failure(t); }
+    }
     @Override public long displayId() { return Integer.toUnsignedLong(integer("ulViewGetDisplayId", handle())); }
     @Override public void setDisplayId(long id) { run("ulViewSetDisplayId", handle(), Config.uint(id)); }
     @Override public UltralightRenderTarget renderTarget() { return Gpu.target(handle()); }
@@ -112,29 +142,66 @@ final class View extends Resource implements UlView {
     @Override public void unfocus() { run("ulViewUnfocus", handle()); }
     @Override public boolean hasFocus() { return bool("ulViewHasFocus", handle()); }
     @Override public boolean hasInputFocus() { return bool("ulViewHasInputFocus", handle()); }
-    @Override public void setNeedsPaint(boolean value) { run("ulViewSetNeedsPaint", handle(), value); }
-    @Override public boolean needsPaint() { return bool("ulViewGetNeedsPaint", handle()); }
+    @Override public void setNeedsPaint(boolean value) {
+        try { SET_NEEDS_PAINT.invokeExact(handle(), value); } catch (Throwable t) { throw failure(t); }
+    }
+    @Override public boolean needsPaint() {
+        try { return (boolean) NEEDS_PAINT.invokeExact(handle()); }
+        catch (Throwable t) { throw failure(t); }
+    }
     @Override public void createLocalInspectorView() { run("ulViewCreateLocalInspectorView", handle()); }
 
-    private void fire(String kind, Object... args) {
-        var view = handle();
-        var event = ptr("ulCreate" + kind + "Event", args);
+    private static final MethodHandle CREATE_MOUSE = bind("ulCreateMouseEvent", ADDRESS,
+            JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT);
+    private static final MethodHandle CREATE_SCROLL = bind("ulCreateScrollEvent", ADDRESS,
+            JAVA_INT, JAVA_INT, JAVA_INT);
+    private static final MethodHandle CREATE_KEY = bind("ulCreateKeyEvent", ADDRESS,
+            JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS, JAVA_BOOLEAN, JAVA_BOOLEAN, JAVA_BOOLEAN);
+    private static final MethodHandle FIRE_MOUSE = bind("ulViewFireMouseEvent", null, ADDRESS, ADDRESS);
+    private static final MethodHandle FIRE_SCROLL = bind("ulViewFireScrollEvent", null, ADDRESS, ADDRESS);
+    private static final MethodHandle FIRE_KEY = bind("ulViewFireKeyEvent", null, ADDRESS, ADDRESS);
+    private static final MethodHandle DESTROY_MOUSE = bind("ulDestroyMouseEvent", null, ADDRESS);
+    private static final MethodHandle DESTROY_SCROLL = bind("ulDestroyScrollEvent", null, ADDRESS);
+    private static final MethodHandle DESTROY_KEY = bind("ulDestroyKeyEvent", null, ADDRESS);
+
+    private void fire(MemorySegment view, MemorySegment event, MethodHandle send, MethodHandle destroy) throws Throwable {
         try {
-            run("ulViewFire" + kind + "Event", view, event);
+            send.invokeExact(view, event);
             platform.rethrow();
         } finally {
-            run("ulDestroy" + kind + "Event", event);
+            destroy.invokeExact(event);
         }
     }
-    @Override public void fireMouseEvent(UlMouseEvent e) { fire("Mouse", e.type.ordinal(), e.x, e.y, e.button.ordinal()); }
-    @Override public void fireScrollEvent(UlScrollEvent e) { fire("Scroll", e.type.ordinal(), e.deltaX, e.deltaY); }
+
+    @Override public void fireMouseEvent(UlMouseEvent e) {
+        try {
+            fire(handle(), (MemorySegment) CREATE_MOUSE.invokeExact(e.type.ordinal(), e.x, e.y, e.button.ordinal()),
+                    FIRE_MOUSE, DESTROY_MOUSE);
+        } catch (Throwable t) {
+            throw failure(t);
+        }
+    }
+
+    @Override public void fireScrollEvent(UlScrollEvent e) {
+        try {
+            fire(handle(), (MemorySegment) CREATE_SCROLL.invokeExact(e.type.ordinal(), e.deltaX, e.deltaY),
+                    FIRE_SCROLL, DESTROY_SCROLL);
+        } catch (Throwable t) {
+            throw failure(t);
+        }
+    }
+
     @Override public void fireKeyEvent(UlKeyEvent e) {
         try (var arena = Arena.ofConfined()) {
             int modifiers = 0;
             if (e.modifiers != null) for (var m : e.modifiers) modifiers |= 1 << m.ordinal();
-            fire("Key", e.type.ordinal(), modifiers, e.virtualKeyCode, e.nativeKeyCode,
-                    string(arena, e.text == null ? "" : e.text), string(arena, e.unmodifiedText == null ? "" : e.unmodifiedText),
-                    e.isKeypad, e.isAutoRepeat, e.isSystemKey);
+            var text = string(arena, e.text == null ? "" : e.text);
+            var unmodified = string(arena, e.unmodifiedText == null ? "" : e.unmodifiedText);
+            fire(handle(), (MemorySegment) CREATE_KEY.invokeExact(e.type.ordinal(), modifiers, e.virtualKeyCode,
+                    e.nativeKeyCode, text, unmodified, e.isKeypad, e.isAutoRepeat, e.isSystemKey),
+                    FIRE_KEY, DESTROY_KEY);
+        } catch (Throwable t) {
+            throw failure(t);
         }
     }
 

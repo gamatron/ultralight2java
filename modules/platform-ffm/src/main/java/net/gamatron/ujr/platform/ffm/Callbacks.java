@@ -3,6 +3,7 @@ package net.gamatron.ujr.platform.ffm;
 import java.lang.foreign.*;
 import java.lang.invoke.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.IntSupplier;
 import net.gamatron.ujr.core.util.RendererCallbackScope;
 
 import static java.lang.foreign.ValueLayout.*;
@@ -39,6 +40,66 @@ final class Callbacks implements AutoCloseable {
                     MethodType.methodType(Object.class, Action.class, Object.class, Object[].class));
             var target = dispatch.bindTo(this).bindTo(action).bindTo(fallback)
                     .asCollector(Object[].class, params.length).asType(descriptor.toMethodType());
+            return LINKER.upcallStub(target, descriptor, arena);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** GPU callbacks have a small, fixed set of signatures. Bind the matching overload once, so the
+     * per-call guard receives native arguments directly without a collector or boxed IDs. */
+    @FunctionalInterface interface GpuAction {
+        void invoke(int id, MemorySegment data, MemorySegment extra, int flags) throws Throwable;
+    }
+
+    private void gpu(GpuAction action, int id, MemorySegment data, MemorySegment extra, int flags) {
+        try {
+            RendererCallbackScope.enter();
+            try {
+                action.invoke(id, data, extra, flags);
+            } finally {
+                RendererCallbackScope.leave();
+            }
+        } catch (Throwable t) {
+            failure.compareAndSet(null, t);
+        }
+    }
+
+    private void gpu(GpuAction action) { gpu(action, 0, null, null, 0); }
+    private void gpu(GpuAction action, int id) { gpu(action, id, null, null, 0); }
+    private void gpu(GpuAction action, MemorySegment data) { gpu(action, 0, data, null, 0); }
+    private void gpu(GpuAction action, int id, MemorySegment data) { gpu(action, id, data, null, 0); }
+    private void gpu(GpuAction action, int id, MemorySegment data, int flags) { gpu(action, id, data, null, flags); }
+    private void gpu(GpuAction action, int id, MemorySegment data, MemorySegment extra) {
+        gpu(action, id, data, extra, 0);
+    }
+
+    private int gpu(IntSupplier nextId) {
+        try {
+            RendererCallbackScope.enter();
+            try {
+                return nextId.getAsInt();
+            } finally {
+                RendererCallbackScope.leave();
+            }
+        } catch (Throwable t) {
+            failure.compareAndSet(null, t);
+            return 0;
+        }
+    }
+
+    MemorySegment gpuStub(GpuAction action, MemoryLayout... params) {
+        return gpuStub(GpuAction.class, action, FunctionDescriptor.ofVoid(params));
+    }
+
+    MemorySegment gpuId(IntSupplier nextId) {
+        return gpuStub(IntSupplier.class, nextId, FunctionDescriptor.of(JAVA_INT));
+    }
+
+    private <T> MemorySegment gpuStub(Class<T> type, T action, FunctionDescriptor descriptor) {
+        try {
+            var signature = descriptor.toMethodType().insertParameterTypes(0, type);
+            var target = MethodHandles.lookup().bind(this, "gpu", signature).bindTo(action);
             return LINKER.upcallStub(target, descriptor, arena);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);

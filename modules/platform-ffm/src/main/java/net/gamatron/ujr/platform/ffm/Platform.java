@@ -23,7 +23,7 @@ final class Platform implements UlPlatform, AutoCloseable {
     private final Callbacks callbacks = new Callbacks(failure);
     private UltralightFilesystem filesystem;
     private UltralightLogger logger;
-    private boolean gpu;
+    private Gpu gpu;
     private UltralightFontLoader fonts;
     private UltralightClipboard clipboard;
     private Renderer renderer;
@@ -97,13 +97,11 @@ final class Platform implements UlPlatform, AutoCloseable {
 
     @Override public void setGPUDriver(UltralightGPUDriver driver) {
         configure();
-        if (driver == null) {
-            if (gpu) Callbacks.clear("ulPlatformSetGPUDriver", 15);
-            gpu = false;
-            return;
-        }
-        new Gpu(driver).install(callbacks);
-        gpu = true;
+        var replacement = driver == null ? null : new Gpu(driver);
+        if (replacement != null) replacement.install(callbacks);
+        else if (gpu != null) Callbacks.clear("ulPlatformSetGPUDriver", 15);
+        if (gpu != null) gpu.close();
+        gpu = replacement;
     }
 
     @Override public void setLogger(UltralightLogger logger) {
@@ -184,7 +182,7 @@ final class Platform implements UlPlatform, AutoCloseable {
         configure();
         if (filesystem == null) throw new IllegalStateException("Install a filesystem first");
         if (config.address() == 0) setConfig(new UlConfig());
-        renderer = new Renderer(this, ptr("ulCreateRenderer", config), gpu);
+        renderer = new Renderer(this, ptr("ulCreateRenderer", config), gpu != null);
         rethrow();
         return renderer;
     }
@@ -198,7 +196,10 @@ final class Platform implements UlPlatform, AutoCloseable {
         } finally {
             if (config.address() != 0) run("ulDestroyConfig", config);
             // The SDK keeps copies of the tables on the process-wide platform.
-            if (gpu) Callbacks.clear("ulPlatformSetGPUDriver", 15);
+            if (gpu != null) {
+                Callbacks.clear("ulPlatformSetGPUDriver", 15);
+                gpu.close();
+            }
             if (fonts != null) Callbacks.clear("ulPlatformSetFontLoader", 3);
             if (clipboard != null) Callbacks.clear("ulPlatformSetClipboard", 4);
             if (filesystem != null) Callbacks.clear("ulPlatformSetFileSystem", 4);
