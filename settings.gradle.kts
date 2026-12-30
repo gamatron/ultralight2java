@@ -26,3 +26,8 @@ addExample("png")
 addModule("core")
 addModule("native-ap")
 addModule("platform-jni")
+
+// Keep the existing Java 21 build independent of the optional JDK 25 toolchain.
+if (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_25) || providers.gradleProperty("ujr.ffm").isPresent) {
+    addModule("platform-ffm")
+}

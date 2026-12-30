@@ -1,6 +1,7 @@
 package net.gamatron.ujr.platform.jni.gc;
 
 import net.gamatron.ujr.platform.jni.ffi.NativeAccess;
+import net.gamatron.ujr.platform.jni.impl.JNIUlRenderer;
 import net.gamatron.ujr.core.UltralightJava;
 
 import java.lang.ref.ReferenceQueue;
@@ -130,6 +131,16 @@ public class ObjectCollector {
         finally { java.lang.ref.Reference.reachabilityFence(retained); }
     }
 
+    /** Release references held by callback wrappers as well as application-created views. */
+    public static void releaseRendererChildren() {
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
+        var refs = new ArrayList<>(LIVE.get());
+        Collections.reverse(refs);
+        for (var ref : refs) {
+            if (ref.getLiveObject() instanceof RendererChildResource child) dispose(child, ref.getCollector());
+        }
+    }
+
     /** Releases all live View and Session wrappers before releasing their renderer. */
     public static void disposeRenderer(Object renderer, long rendererCollector) {
         net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
@@ -171,6 +182,17 @@ public class ObjectCollector {
      * All objects from this environment are invalid after this call. */
     public static void collectAll() {
         net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
+        try {
+            for (var ref : new ArrayList<>(LIVE.get())) {
+                if (ref.getLiveObject() instanceof JNIUlRenderer renderer)
+                    renderer.drainGpuViews();
+            }
+        } finally {
+            releaseAll();
+        }
+    }
+
+    private static void releaseAll() {
         processJavaCleanup();
         ArrayList<NativeCollectedObjectReference> refs = new ArrayList<>(LIVE.get());
         Collections.reverse(refs);

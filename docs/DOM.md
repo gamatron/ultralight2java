@@ -114,7 +114,8 @@ SDK serialization: lowercase `#rrggbb` or `#rrggbbaa`, quantized to 8-bit channe
 Unset and invalid colors serialize as empty text. These are also exposed through
 `UltralightPlatform.parseColor()` and `colorToHexString()`.
 
-Element.getTextContentUTF8() and getAttributeUTF8() copy exact UTF-8 bytes into byte arrays. A missing attribute returns null; a present empty attribute returns an empty array. The String getters remain available.
+Element.getTextContentUTF8() and getAttributeUTF8() copy exact UTF-8 bytes into byte arrays. A missing attribute returns null; a present empty attribute returns an empty array. The String getter `getAttribute(name)` also distinguishes missing (`null`) from present but empty (`""`) on both providers.
+Older JNI builds returned `""` in both cases. See [FFM coverage](FFM.md) for provider-specific limitations.
 
 ## Data snapshots and actions
 

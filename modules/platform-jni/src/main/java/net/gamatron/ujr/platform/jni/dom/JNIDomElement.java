@@ -70,7 +70,11 @@ public final class JNIDomElement extends DomElement {
     }
     private static native long nativeClosest(long handle, String selectors);
     @Override public String getAttribute(String name) {
-        try { return nativeGetAttribute(checkedHandle(this), name); }
+        try {
+            if (name.indexOf(0) >= 0) throw new IllegalArgumentException("Embedded NUL in name");
+            String value = nativeGetAttribute(checkedHandle(this), name);
+            return value.isEmpty() && !hasAttribute(name) ? null : value;
+        }
         finally { java.lang.ref.Reference.reachabilityFence(this); }
     }
     private static native String nativeGetAttribute(long handle, String name);

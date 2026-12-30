@@ -9,6 +9,9 @@ import net.gamatron.ujr.core.platform.option.PlatformEnvironmentOptionContainer;
  * with specific options.
  */
 public interface PlatformEnvironmentProviderFactory {
+    /** Stable identifier for explicit selection with the ujr.backend system property. */
+    default String backendName() { return getClass().getName(); }
+
     /**
      * Creates a new instance of the platform environment provider.
      *

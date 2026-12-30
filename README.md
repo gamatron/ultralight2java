@@ -9,6 +9,7 @@ It builds Java bindings and JNI libraries against Ultralight 2.0.0-beta.2 for Wi
 ## Project layout
 
 - `modules/core` contains the Java API and platform abstractions.
+- `modules/platform-ffm` calls the SDK C API directly on JDK 25. See [FFM setup and coverage](docs/FFM.md).
 - `modules/platform-jni` contains the JNI implementation and native library build.
 - `modules/native-ap` contains the annotation processor used by the JNI bindings.
 - `gradle/ultralight-sdk.properties` pins the SDK version and Free package SHA-256 checksums.
@@ -17,6 +18,10 @@ It builds Java bindings and JNI libraries against Ultralight 2.0.0-beta.2 for Wi
 Only our JNI shared library is packaged into native artifacts. SDK libraries, ICU data and certificates are supplied externally.
 
 ## Building
+
+Core and JNI target Java 17. On JDK 25, `PlatformEnvironment.load()` prefers the FFM provider when
+both provider JARs are present. Use `-Dujr.backend=jni` or `-Dujr.backend=ffm` to require a specific backend.
+See [FFM setup and coverage](docs/FFM.md) before switching an existing application.
 
 Requirements:
 
@@ -71,6 +76,9 @@ repositories {
 
 dependencies {
     implementation("net.gamatron:ultralight-java-core:VERSION")
+    // JDK 25, default when both backends are installed
+    implementation("net.gamatron:ultralight-java-platform-ffm:VERSION")
+    // Optional JNI backend, also available on Java 17
     implementation("net.gamatron:ultralight-java-platform-jni:VERSION")
     runtimeOnly("net.gamatron:ultralight-java-platform-jni:VERSION:linux-x64")
     // Use win-x64 or mac-arm64 for the corresponding platform.

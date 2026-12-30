@@ -338,3 +338,5 @@ if (!importPrebuiltNatives) {
         }
     }
 }
+
+sourceSets.test { java.srcDir("../backend-tests") }

@@ -351,8 +351,14 @@ for ret, fn, params_text in functions:
     elif ret == 'ULDOMRect': expression = 'DomRect.fromNative(' + expression + ')'
     if boolean_output: expression = 'DomBooleanResult.fromNative(' + expression + ')'
     body = prelude + ('return ' if ret != 'void' else '') + expression + ';' + after
+    if fn == "ulDOMElementGetAttribute":
+        # dom_string converts a null ULString to empty text. Only disambiguate empty results.
+        body = ('\n            if (name.indexOf(0) >= 0) throw new IllegalArgumentException("Embedded NUL in name");'
+                '\n            String value = ' + expression + ';'
+                '\n            return value.isEmpty() && !hasAttribute(name) ? null : value;\n       ')
     fences = ['this'] + [n for t, n in exposed if t in handles or t == 'const ULDOMNodeOrString*']
-    impls[owner].append('    @Override public ' + return_java + ' ' + method + '(' + args_java + ') {\n        try { ' + body + ' }\n        finally { ' + ' '.join('java.lang.ref.Reference.reachabilityFence(' + n + ');' for n in fences) + ' }\n    }\n    private static native ' + rawret + ' native' + method[0].upper() + method[1:] + '(' + ', '.join(native_args) + ');')
+    try_body = body if body.startswith('\n') else ' ' + body
+    impls[owner].append('    @Override public ' + return_java + ' ' + method + '(' + args_java + ') {\n        try {' + try_body + ' }\n        finally { ' + ' '.join('java.lang.ref.Reference.reachabilityFence(' + n + ');' for n in fences) + ' }\n    }\n    private static native ' + rawret + ' native' + method[0].upper() + method[1:] + '(' + ', '.join(native_args) + ');')
     return_jni = 'jint' if boolean_output else jni(ret)
     cpp.append('JNIEXPORT ' + return_jni + ' JNICALL Java_net_gamatron_ujr_platform_jni_dom_JNI' + cls(owner) + '_native' + method[0].upper() + method[1:] + '(JNIEnv* raw, jclass, jlong handle' + ''.join(', ' + jni(t) + ' ' + n for t, n in exposed) + ') {')
     cpp.append('    ' + ('return ' if ret != 'void' else '') + 'ujr::jni_entry_guard(raw, [&](ujr::JniEnv env)' + (' -> ' + return_jni if ret != 'void' else '') + ' {')

@@ -6,6 +6,7 @@ import net.gamatron.ujr.core.platform.option.std.CommonPlatformOptions;
 import net.gamatron.ujr.core.platform.provider.PlatformEnvironmentProvider;
 import net.gamatron.ujr.core.platform.provider.PlatformEnvironmentProviderFactory;
 
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.ServiceLoader;
 
@@ -60,7 +61,13 @@ public class PlatformEnvironment {
 
         ServiceLoader<PlatformEnvironmentProviderFactory> loader = ServiceLoader.load(PlatformEnvironmentProviderFactory.class);
 
-        for (PlatformEnvironmentProviderFactory factory : loader) {
+        String requested = System.getProperty("ujr.backend");
+        // Prefer FFM when supported independently of classpath order.
+        var factories = loader.stream().map(ServiceLoader.Provider::get)
+                .filter(factory -> requested == null || requested.equals(factory.backendName()))
+                .sorted(Comparator.comparing(factory -> !"ffm".equals(factory.backendName())))
+                .toList();
+        for (PlatformEnvironmentProviderFactory factory : factories) {
             PlatformEnvironmentProvider provider = factory.create(options);
 
             if (provider.supportsThisEnvironment()) {
@@ -69,7 +76,8 @@ public class PlatformEnvironment {
             }
         }
 
-        throw new UnsupportedPlatformEnvironmentException("No suitable platform environment provider found");
+        throw new UnsupportedPlatformEnvironmentException("No suitable platform environment provider found for "
+                + (requested == null ? "automatic selection" : requested));
     }
 
     /**

@@ -10,6 +10,8 @@ import net.gamatron.ujr.core.platform.provider.PlatformEnvironmentProviderFactor
  * This class is provided as service in META-INF/services.
  */
 public class UJRJniPlatformProviderFactory implements PlatformEnvironmentProviderFactory {
+    @Override public String backendName() { return "jni"; }
+
     @Override
     public PlatformEnvironmentProvider create(PlatformEnvironmentOptionContainer options) {
         return new UJRJniPlatformProvider(options);

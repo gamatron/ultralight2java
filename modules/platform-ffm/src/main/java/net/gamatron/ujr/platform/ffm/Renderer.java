@@ -1,0 +1,108 @@
+package net.gamatron.ujr.platform.ffm;
+
+import java.lang.foreign.*;
+import java.net.InetAddress;
+import java.util.*;
+import net.gamatron.ujr.api.UltralightView;
+import net.gamatron.ujr.api.config.UlViewConfig;
+import net.gamatron.ujr.core.platform.abstraction.*;
+
+import static java.lang.foreign.ValueLayout.*;
+import static net.gamatron.ujr.platform.ffm.Native.*;
+
+final class Renderer extends Resource implements UlRenderer {
+    private final boolean gpu;
+    final Set<Resource> children = new LinkedHashSet<>();
+
+    Renderer(Platform platform, MemorySegment pointer, boolean gpu) {
+        super(platform, pointer, "ulDestroyRenderer");
+        this.gpu = gpu;
+    }
+
+    @Override void beforeDestroy() {
+        for (var child : List.copyOf(children).reversed()) child.close();
+        if (gpu) run("ulUpdate", handle());
+        run("ulPurgeMemory", handle());
+        // Submit queued resource deletions while the driver callbacks are still valid.
+        if (gpu) run("ulRender", handle());
+    }
+
+    @Override void afterDestroy() { platform.rethrow(); }
+
+    private final class Session extends Resource implements UlSession {
+        Session(MemorySegment value, boolean owned) {
+            super(Renderer.this.platform, value, owned ? "ulDestroySession" : null);
+            children.add(this);
+        }
+
+        @Override public boolean isPersistent() { return bool("ulSessionIsPersistent", handle()); }
+        @Override public String name() { return read(ptr("ulSessionGetName", handle())); }
+        @Override public long id() { return size("ulSessionGetId", handle()); }
+        @Override public String diskPath() { return read(ptr("ulSessionGetDiskPath", handle())); }
+        @Override void afterDestroy() { children.remove(this); }
+    }
+
+    @Override public UlSession createSession(boolean persistent, String name) {
+        try (var arena = Arena.ofConfined()) {
+            return new Session(ptr("ulCreateSession", handle(), persistent, string(arena, name)), true);
+        }
+    }
+
+    @Override public UlSession defaultSession() { return new Session(ptr("ulDefaultSession", handle()), false); }
+
+    @Override public UlView createView(int width, int height, UlViewConfig settings, UlSession session) {
+        var renderer = handle();
+        if (width <= 0 || height <= 0) throw new IllegalArgumentException("Invalid view dimensions");
+        if (settings.isAccelerated && !gpu) throw new IllegalStateException("Install a GPU driver first");
+        if (session != null && !children.contains(session)) throw new IllegalArgumentException("Foreign session");
+        var config = Config.create(settings);
+        try {
+            var value = ptr("ulCreateView", renderer, width, height, config,
+                    session == null ? NULL : ((Session) session).handle());
+            var view = new View(this, value);
+            children.add(view);
+            platform.rethrow();
+            return view;
+        } finally {
+            run("ulDestroyViewConfig", config);
+        }
+    }
+
+    @Override public void update() { run("ulUpdate", handle()); platform.rethrow(); }
+    @Override public void refreshDisplay(long id) { run("ulRefreshDisplay", handle(), Config.uint(id)); platform.rethrow(); }
+    @Override public void refreshDisplay(long id, double target) {
+        run("ulRefreshDisplayWithTimestamp", handle(), Config.uint(id), target);
+        platform.rethrow();
+    }
+    @Override public void setDisplayRefreshRate(long id, double rate) {
+        run("ulRendererSetDisplayRefreshRate", handle(), Config.uint(id), rate);
+    }
+    @Override public double displayRefreshRate(long id) {
+        return number("ulRendererGetDisplayRefreshRate", handle(), Config.uint(id));
+    }
+    @Override public void render() { run("ulRender", handle()); platform.rethrow(); }
+    @Override public void renderOnly(UltralightView[] views) {
+        try (var arena = Arena.ofConfined()) {
+            var pointers = arena.allocate(ADDRESS, views.length);
+            for (int i = 0; i < views.length; i++) {
+                var view = (View) views[i].getImplementation();
+                if (!children.contains(view)) throw new IllegalArgumentException("Foreign view");
+                pointers.setAtIndex(ADDRESS, i, view.handle());
+            }
+            run("ulRenderOnly", handle(), pointers, (long) views.length);
+            platform.rethrow();
+        }
+    }
+    @Override public void purgeMemory() { run("ulPurgeMemory", handle()); }
+    @Override public void logMemoryUsage() { run("ulLogMemoryUsage", handle()); }
+    @Override public boolean startRemoteInspectorServer(InetAddress address, int port) {
+        try (var arena = Arena.ofConfined()) {
+            return bool("ulStartRemoteInspectorServer", handle(), arena.allocateFrom(address.getHostAddress()), port);
+        }
+    }
+    @Override public void setGamepadDetails(long index, String id, long axes, long buttons) {
+        try (var arena = Arena.ofConfined()) {
+            run("ulSetGamepadDetails", handle(), Config.uint(index), string(arena, id), Config.uint(axes), Config.uint(buttons));
+        }
+    }
+}

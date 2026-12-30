@@ -75,7 +75,7 @@ jobs:
       packages: write
 
     runs-on: ubuntu-latest
-    name: Build core
+    name: Build and publish Java bindings
 
     steps:
       - name: Checkout repository
@@ -99,16 +99,22 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
-          java-version: 21 # buildSrc requires a Java 21 toolchain; the project targets Java 17
+          # Keep Gradle and buildSrc on 21. FFM uses the 25 toolchain.
+          java-version: |
+            25
+            21
           distribution: temurin
 
       - name: Build libraries
         run: |
           ./gradlew \
             '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
+            -Pujr.ffm \
+            "-Porg.gradle.java.installations.paths=$JAVA_HOME_25_X64" \
             -Pujr.importPrebuiltNatives=true \
             -Pujr.version=${{ env.UJR_VERSION }} \
             :modules:ultralight-java-core:build \
+            :modules:ultralight-java-platform-ffm:build \
             :modules:ultralight-java-platform-jni:build
         shell: bash
 
@@ -118,6 +124,7 @@ jobs:
           name: ultralight-java-with-sdk-core
           path: |
             modules/core/build/libs/*.jar
+            modules/platform-ffm/build/libs/*.jar
             modules/platform-jni/build/libs/*.jar
 
       - name: Publish libraries
@@ -125,6 +132,8 @@ jobs:
           ./gradlew \
             -Pujr.version=${{ env.UJR_VERSION }} \
             '-Pujr.prebuiltNativesDir=${{ runner.temp }}/prebuilt-natives' \
+            -Pujr.ffm \
+            "-Porg.gradle.java.installations.paths=$JAVA_HOME_25_X64" \
             -Pujr.importPrebuiltNatives=true \
             publish
         shell: bash

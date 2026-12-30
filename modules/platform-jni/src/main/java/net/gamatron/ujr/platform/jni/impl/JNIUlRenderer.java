@@ -15,6 +15,25 @@ import java.util.Objects;
 
 public class JNIUlRenderer implements UlRenderer, NativeResource {
     private net.gamatron.ujr.api.listener.UltralightGCListener gcListenerDelegate;
+    private boolean accelerated;
+    private boolean renderCompleted;
+
+    /** SDK 2 defers GPU view destruction until the next update, even after the last view closes. */
+    public void drainGpuViews() {
+        if (!accelerated || collector == 0) return;
+        net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
+        UltralightJava.getActiveInstance().validateThread();
+        ObjectCollector.validateOwner(collector);
+        accelerated = false;
+        ObjectCollector.releaseRendererChildren();
+        nativeUpdate();
+        // Never re-enter a failed GPU driver during teardown.
+        if (renderCompleted) {
+            nativePurgeMemory();
+            nativeRender();
+        }
+    }
+
     @Override public void setGCListener(net.gamatron.ujr.api.listener.UltralightGCListener listener) {
         net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy(); validateNativeResource();
         nativeSetGCListener(listener == null ? null : new net.gamatron.ujr.platform.jni.wrapper.listener.JNIUlGCListener(this, listener));
@@ -66,7 +85,9 @@ public class JNIUlRenderer implements UlRenderer, NativeResource {
     public UlView createView(int width, int height, UlViewConfig config, UlSession session) {
         validateNativeResource();
         if (session instanceof NativeResource) ((NativeResource) session).validateNativeResource();
-        return nativeCreateView(width, height, config, (JNIUlSession) session);
+        UlView view = nativeCreateView(width, height, config, (JNIUlSession) session);
+        accelerated |= config.isAccelerated;
+        return view;
     }
 
     private native UlView nativeCreateView(int width, int height, UlViewConfig config, JNIUlSession session);
@@ -82,7 +103,9 @@ public class JNIUlRenderer implements UlRenderer, NativeResource {
     @Override
     public void render() {
         validateNativeResource();
+        renderCompleted = false;
         nativeRender();
+        renderCompleted = true;
     }
 
     private native void nativeRender();
@@ -98,7 +121,9 @@ public class JNIUlRenderer implements UlRenderer, NativeResource {
             nativeViews[i] = (JNIUlView) Objects.requireNonNull(views[i], "views contains null").getImplementation();
             nativeViews[i].validateNativeResource();
         }
+        renderCompleted = false;
         nativeRenderOnly(nativeViews);
+        renderCompleted = true;
     }
 
     private native void nativeRenderOnly(JNIUlView[] views);
@@ -160,7 +185,11 @@ public class JNIUlRenderer implements UlRenderer, NativeResource {
         net.gamatron.ujr.core.util.RendererCallbackScope.checkCanDestroy();
         if (collector == 0) return;
         UltralightJava.getActiveInstance().validateThread();
-        ObjectCollector.disposeRenderer(this, collector);
+        try {
+            drainGpuViews();
+        } finally {
+            ObjectCollector.disposeRenderer(this, collector);
+        }
     }
 
     @Override
